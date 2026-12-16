@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>기성 계약정합성 검토 가이드 (신규 공무직원용)</title>
+<style>
+  :root{--bg:#f4f6f9;--card:#fff;--ink:#1c2433;--mute:#667085;--line:#dfe3ea;--accent:#2457c5;--red:#c62828;--redbg:#fdecec;--yel:#8a6100;--yelbg:#fff4d6;--grn:#1b7a3d;--grnbg:#e6f5ea;--gry:#555;--grybg:#eceff3}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55}
+  header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 24px}
+  header h1{margin:0;font-size:18px}
+  header p{margin:2px 0 0;color:var(--mute);font-size:13px}
+  nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px 24px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  nav button{border:1px solid var(--line);background:#fff;border-radius:18px;padding:6px 14px;cursor:pointer;font:inherit}
+  nav button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  nav button .st{margin-left:6px;font-size:12px}
+  main{max-width:1100px;margin:0 auto;padding:18px 24px 40px}
+  section{display:none} section.on{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+  .card h2{margin:0 0 8px;font-size:16px} .card h3{margin:14px 0 6px;font-size:14px}
+  .rules{background:#eef3ff;border-color:#c9d8fb}
+  ul{margin:6px 0 6px 18px;padding:0}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{background:#fafbfc;color:var(--mute);font-weight:600}
+  td.n,th.n{text-align:right;white-space:nowrap}
+  code{background:var(--grybg);padding:1px 5px;border-radius:4px;font-size:12px}
+  button.btn{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.btn:disabled{opacity:.45;cursor:not-allowed}
+  input[type=text]{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:6px}
+  .tag{display:inline-block;padding:2px 9px;border-radius:10px;font-size:12px;font-weight:600;white-space:nowrap}
+  .tag.r{background:var(--redbg);color:var(--red)} .tag.y{background:var(--yelbg);color:var(--yel)} .tag.g{background:var(--grnbg);color:var(--grn)} .tag.u{background:var(--grybg);color:var(--gry)}
+  .slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+  .slot{border:1.5px dashed #b8c0d0;border-radius:8px;padding:10px;font-size:13px}
+  .slot.ok{border-style:solid;border-color:var(--grn);background:var(--grnbg)}
+  .slot.bad{border-style:solid;border-color:var(--red);background:var(--redbg)}
+  .slot small{color:var(--mute);display:block;margin:2px 0 6px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}
+  .kpi{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:#fff}
+  .kpi b{font-size:22px;display:block}
+  .msg{padding:8px 12px;border-radius:6px;margin:6px 0;font-size:13px}
+  .msg.err{background:var(--redbg);color:var(--red)} .msg.warn{background:var(--yelbg);color:var(--yel)} .msg.ok{background:var(--grnbg);color:var(--grn)}
+  .help{color:var(--mute);font-size:12px;margin-top:3px}
+  details{margin:6px 0} summary{cursor:pointer;font-weight:600}
+  label.chk{display:block;margin:6px 0}
+  .row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  textarea{width:100%;min-height:160px;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:6px;padding:8px}
+  .empty{color:var(--mute);padding:24px;text-align:center}
+
+  /* ---- 디자인 개선 ---- */
+  :root{--navy:#14284b;--navy2:#1f3d75;--shadow:0 1px 2px rgba(20,40,75,.06),0 4px 14px rgba(20,40,75,.06)}
+  body{background:linear-gradient(180deg,#eef2f8 0,#f6f8fb 260px);letter-spacing:-.01em}
+  header{background:linear-gradient(120deg,var(--navy),var(--navy2));color:#fff;border:0;padding:22px 24px 26px}
+  header .eyebrow{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;background:rgba(255,255,255,.16);padding:3px 10px;border-radius:12px;margin-bottom:8px}
+  header h1{font-size:22px;font-weight:800}
+  header p{color:rgba(255,255,255,.82);max-width:820px;margin-top:6px}
+  nav{gap:4px;padding:10px 24px;box-shadow:0 2px 8px rgba(20,40,75,.07);overflow-x:auto;flex-wrap:nowrap}
+  nav button{display:flex;align-items:center;gap:8px;border:0;background:transparent;border-radius:20px;padding:6px 14px 6px 8px;color:var(--mute);font-weight:600;white-space:nowrap;transition:background .15s,color .15s}
+  nav button:hover{background:#eef2fb;color:var(--ink)}
+  nav button .num{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;background:#e3e8f1;color:var(--mute)}
+  nav button.on{background:#e8efff;color:var(--accent)}
+  nav button.on .num{background:var(--accent);color:#fff}
+  nav button.done .num{background:var(--grn);color:#fff}
+  nav button.fail .num{background:var(--red);color:#fff}
+  main{padding-top:22px}
+  .card{border-radius:12px;box-shadow:var(--shadow);padding:20px 22px;border-color:#e4e8ef}
+  .card h2{font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .card h2::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--accent)}
+  .card.rules{background:linear-gradient(180deg,#f3f7ff,#eaf1ff);border-color:#c9d8fb;border-left:4px solid var(--accent)}
+  .card.rules li{margin:5px 0}
+  table{border-collapse:separate;border-spacing:0}
+  th{font-size:12px;letter-spacing:.02em;border-top:1px solid var(--line);background:#f6f8fc}
+  th:first-child{border-left:1px solid var(--line);border-top-left-radius:8px} th:last-child{border-right:1px solid var(--line);border-top-right-radius:8px}
+  tbody tr:nth-child(even) td,table tr:nth-child(even) td{background:#fbfcfe}
+  tbody tr:hover td{background:#f0f5ff}
+  td{padding:9px 10px}
+  .btn{transition:transform .08s,box-shadow .15s,background .15s}
+  button.btn{border-radius:8px;font-weight:600;padding:9px 16px}
+  button.btn:hover:not(:disabled){box-shadow:0 2px 8px rgba(20,40,75,.12);transform:translateY(-1px)}
+  button.btn.primary{background:linear-gradient(180deg,#2f66d6,#2457c5);box-shadow:0 2px 6px rgba(36,87,197,.3)}
+  :focus-visible{outline:3px solid rgba(36,87,197,.35);outline-offset:2px;border-radius:4px}
+  input[type=text]{border-radius:8px;padding:8px 11px}
+  input[type=text]:focus{border-color:var(--accent);outline:3px solid rgba(36,87,197,.18)}
+  input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent);vertical-align:-3px}
+  .slot{border-radius:10px;padding:14px;background:#fbfcfe;transition:border-color .15s,background .15s}
+  .slot:hover{border-color:var(--accent)}
+  .slot b{font-size:14px}
+  .slot input[type=file]{font-size:12px;max-width:100%}
+  .slot input[type=file]::file-selector-button{font:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 10px;margin-right:8px;cursor:pointer}
+  .kpi{border-radius:10px;padding:12px 14px;border-left:4px solid var(--line);box-shadow:var(--shadow)}
+  .kpi b{font-size:28px;line-height:1.1;margin-bottom:2px}
+  .kpi.g{border-left-color:var(--grn)} .kpi.g b{color:var(--grn)}
+  .kpi.y{border-left-color:#e0a100} .kpi.y b{color:var(--yel)}
+  .kpi.r{border-left-color:var(--red)} .kpi.r b{color:var(--red)}
+  .kpi.u{border-left-color:#8b95a7} .kpi.u b{color:var(--gry)}
+  .msg{border-radius:8px;border-left:4px solid currentColor;padding:10px 14px}
+  .tag{padding:3px 10px}
+  details{background:#fafbfd;border:1px solid var(--line);border-radius:8px;padding:8px 14px}
+  details[open]{background:#fff}
+  details p{margin:8px 0 4px}
+  summary{padding:2px 0}
+  textarea{border-radius:8px}
+  code{background:#eef1f7;color:#26324d}
+  .empty{border:1.5px dashed var(--line);border-radius:10px;background:#fbfcfe}
+  footer.end{max-width:1100px;margin:0 auto;padding:0 24px 30px;color:var(--mute);font-size:12px}
+  @media(max-width:700px){header{padding:16px}main{padding:14px 12px 30px}.card{padding:14px}nav{padding:8px 12px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">공무 · 기성 검토</div>
+  <h1>기성 계약정합성 검토 가이드</h1>
+  <p>신규 공무직원도 순서대로 따라 하면 협력사 기성을 계약단가표와 현장설명서에 대조해 검토서 초안까지 만들 수 있습니다. 모든 처리는 이 브라우저 안에서만 이루어지고 외부로 전송되지 않습니다.</p>
+</header>
+<nav id="nav"></nav>
+<main>
+
+<!-- 1. 시작 -->
+<section id="s1">
+  <div class="card rules">
+    <h2>꼭 지킬 3가지</h2>
+    <ul>
+      <li><b>틀린 값 0건.</b> 숫자는 이 도구의 규칙 계산만 믿고, 직접 짐작해서 채우지 않습니다. 모르는 값은 "미확인"으로 두고 원본을 확인합니다.</li>
+      <li><b>가명만 사용.</b> 협력사명과 현장명은 "협력사 A"처럼 가명으로 씁니다. 파일 이름에도 실명을 쓰지 않습니다.</li>
+      <li><b>자동 발송 없음.</b> 이 도구는 초안까지만 만듭니다. 원본과 대조해 승인하고, 협력사 발송은 담당자가 직접 합니다.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>이 업무는 무엇인가요?</h2>
+    <p>협력사가 매월 제출하는 <b>기성</b>(공사한 만큼 대금을 청구하는 서류)이 계약 내용과 맞는지 확인하는 일입니다. 월 1회 하며, 결과물은 <b>정합성 검토서</b>입니다.</p>
+    <h3>진행 순서 (위의 단계 버튼과 같습니다)</h3>
+    <table>
+      <tr><th>단계</th><th>하는 일</th><th>누가</th></tr>
+      <tr><td>2. 자료 준비</td><td>기성내역서, 수량산출서, 계약단가표, 현장설명서 조항을 정해진 열 구조의 CSV로 준비</td><td>담당자</td></tr>
+      <tr><td>3. 검토 실행</td><td>자료를 올리면 규칙대로 항목별 판정(🟢🟡🔴⚪)</td><td>도구</td></tr>
+      <tr><td>4. 원본 대조</td><td>🔴🟡⚪ 항목을 원본과 맞춰 보고 체크</td><td>담당자</td></tr>
+      <tr><td>5. 재검증</td><td>입력 오류와 결과 불일치를 한 번 더 점검</td><td>도구</td></tr>
+      <tr><td>6. 승인·내보내기</td><td>체크리스트 확인 후 검토서와 보완 요청 초안 저장. 발송은 담당자가 직접</td><td>담당자</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h2>용어 설명</h2>
+    <details><summary>기성내역서 / 수량산출서</summary><p>기성내역서는 협력사가 청구한 항목, 수량, 단가입니다. 수량산출서는 그 수량이 어떻게 나왔는지 보여 주는 근거입니다. 두 수량이 같아야 합니다.</p></details>
+    <details><summary>계약단가표</summary><p>협력사와 계약할 때 정한 공종별 단가입니다. 기존 항목은 이 단가와 같아야 합니다.</p></details>
+    <details><summary>현장설명서 조항</summary><p>현장설명서에 있는 조건 중 이 도구가 확인하는 것은 <b>공종별 수량 상한</b>(<code>qty_max</code>)입니다. 다른 조건은 담당자가 원본에서 직접 확인합니다.</p></details>
+    <details><summary>신규단가와 4가지 선정 방식</summary>
+      <p>계약단가표에 없는 새 항목의 단가입니다. 계약서에 정해진 방식으로 기준단가를 구해, 신청단가가 기준단가보다 높으면 조정 대상입니다.</p>
+      <ul><li><b>1 기계약단가 준용</b>: 같은 항목의 계약단가를 그대로 씀 (기준 코드 필요)</li>
+      <li><b>2 유사공종 준용</b>: 비슷한 공종의 계약단가를 씀 (기준 코드 필요). 무엇이 비슷한지는 사람이 판단 → 🟡</li>
+      <li><b>3 품셈 기준</b>: 품셈으로 산출한 단가를 씀 (산출 단가 필요)</li>
+      <li><b>4 유사단가 중 최저가</b>: 후보 단가 중 가장 낮은 것을 씀 (후보를 ; 로 구분)</li></ul>
+      <p class="help">어떤 항목에 어느 방식을 쓰는지는 계약서에서 확인해 CSV의 method 열에 적습니다. 도구가 정하지 않습니다.</p></details>
+    <details><summary>판정 표시</summary>
+      <p><span class="tag g">🟢 적합</span> 계약과 맞음 · <span class="tag y">🟡 사람 판단</span> 담당자가 확정할 것 · <span class="tag r">🔴 조정 필요</span> 계약과 어긋남 · <span class="tag u">⚪ 미확인</span> 자료가 부족해 판정할 수 없음</p></details>
+  </div>
+</section>
+
+<!-- 2. 자료 준비 -->
+<section id="s2">
+  <div class="card">
+    <h2>자료 준비</h2>
+    <p>엑셀·PDF·한글 원본의 값을 아래 열 구조의 CSV로 옮깁니다. <b>읽기 어렵거나 불확실한 칸은 추측하지 말고 비워 두세요.</b> 비운 칸은 "미확인"으로 표시됩니다. 엑셀에서는 "다른 이름으로 저장 → CSV UTF-8"을 쓰면 됩니다.</p>
+    <div class="row-actions">
+      <button class="btn primary" id="btnSample">샘플 자료로 연습하기</button>
+      <button class="btn" id="btnTpl">빈 양식(CSV 4개) 내려받기</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>파일 4개 올리기</h2>
+    <div class="slots" id="slots"></div>
+    <div id="loadmsg"></div>
+  </div>
+  <div class="card">
+    <h2>열 구조</h2>
+    <table>
+      <tr><th>파일</th><th>열 (이름 그대로, 순서 무관)</th></tr>
+      <tr><td>계약단가표</td><td><code>code</code> <code>item</code> <code>unit</code> <code>price</code></td></tr>
+      <tr><td>기성내역서</td><td><code>no</code> <code>item</code> <code>code</code> <code>is_new</code>(Y/N) <code>qty</code> <code>price</code> <code>evidence</code>(근거첨부 Y/N) <code>method</code>(1~4) <code>ref_code</code> <code>pumsem_price</code> <code>candidates</code>(; 구분)</td></tr>
+      <tr><td>수량산출서</td><td><code>no</code> <code>item</code> <code>qty</code></td></tr>
+      <tr><td>현장설명서 조항</td><td><code>clause_id</code> <code>code</code> <code>rule</code>(qty_max) <code>value</code></td></tr>
+    </table>
+    <p class="help">기존 항목은 is_new=N 과 계약코드(code)를, 신규 항목은 is_new=Y 와 method 및 그 방식에 필요한 열(ref_code / pumsem_price / candidates)을 적습니다.</p>
+  </div>
+</section>
+
+<!-- 3. 검토 -->
+<section id="s3">
+  <div class="card">
+    <h2>검토 결과</h2>
+    <div id="res3"><div class="empty">먼저 2단계에서 자료 4개를 올리거나 샘플을 불러오세요.</div></div>
+  </div>
+</section>
+
+<!-- 4. 원본 대조 -->
+<section id="s4">
+  <div class="card">
+    <h2>원본 대조</h2>
+    <p>🔴🟡⚪ 항목은 <b>원본(기성내역서, 수량산출서, 계약서, 현장설명서)과 맞춰 본 뒤</b> 체크합니다. 🟢 항목은 담당자가 정한 만큼 골라 대조하세요.</p>
+    <div id="res4"><div class="empty">검토를 먼저 실행하세요.</div></div>
+  </div>
+</section>
+
+<!-- 5. 재검증 -->
+<section id="s5">
+  <div class="card">
+    <h2>재검증</h2>
+    <p>입력 자료의 오류를 찾고, 결과를 별도 방식으로 다시 계산해 같은지 확인합니다.</p>
+    <div class="row-actions"><button class="btn primary" id="btnVerify">재검증 실행</button></div>
+    <div id="res5"></div>
+  </div>
+</section>
+
+<!-- 6. 승인 -->
+<section id="s6">
+  <div class="card">
+    <h2>승인 체크리스트</h2>
+    <div id="res6"><div class="empty">앞 단계를 먼저 마치세요.</div></div>
+  </div>
+</section>
+
+</main>
+
+<script>
+/*LOGIC-START*/
+const REQ = {
+  contract:["code","item","unit","price"],
+  claims:["no","item","code","is_new","qty","price","evidence","method","ref_code","pumsem_price","candidates"],
+  qty:["no","item","qty"],
+  clauses:["clause_id","code","rule","value"]
+};
+const LABEL = {contract:"계약단가표", claims:"기성내역서", qty:"수량산출서", clauses:"현장설명서 조항"};
+const SAMPLE = {
+contract:`code,item,unit,price
+C-001,철근 가공·조립(HD16),ton,1250000
+C-002,레미콘 타설(25-24-150),㎥,98000
+C-003,거푸집 설치,㎡,32000
+C-004,배관 지지대 설치,개소,45000
+`,
+claims:`no,item,code,is_new,qty,price,evidence,method,ref_code,pumsem_price,candidates
+1,철근 가공·조립(HD16),C-001,N,120,1250000,Y,,,,
+2,레미콘 타설,C-002,N,800,101000,Y,,,,
+3,거푸집 설치,C-003,N,2500,32000,Y,,,,
+4,철근 가공·조립(대구경) 신규,,Y,40,1320000,Y,1,C-001,,
+5,배관 지지대(H형강형) 신규,,Y,60,52000,Y,2,C-004,,
+6,방화 실링 마감 신규,,Y,300,18500,N,3,,16200,
+7,보온재 고정 클립 신규,,Y,500,40000,Y,4,,,41000;38500;39800
+`,
+qty:`no,item,qty
+1,철근 가공·조립(HD16),120
+2,레미콘 타설,800
+3,거푸집 설치,2350
+4,철근 가공·조립(대구경) 신규,40
+5,배관 지지대(H형강형) 신규,60
+6,방화 실링 마감 신규,300
+7,보온재 고정 클립 신규,500
+`,
+clauses:`clause_id,code,rule,value
+S-01,C-002,qty_max,850
+S-02,C-003,qty_max,2400
+`};
+const TEMPLATE = {
+contract:"code,item,unit,price\n", claims:REQ.claims.join(",")+"\n", qty:"no,item,qty\n", clauses:"clause_id,code,rule,value\n"
+};
+const TEXT = {
+  EVIDENCE:"산출 근거 미첨부",
+  QTY_MISMATCH:"내역서 수량과 산출서 수량 불일치",
+  PRICE_CONTRACT:"계약단가와 불일치",
+  CLAUSE_QTY_MAX:"현장설명서 수량 상한 초과",
+  NEW_PRICE_OVER:"신규단가가 기준단가 초과",
+  NEW_SIMILAR_REVIEW:"유사공종 준용 기준 초과 (유사공종 해당 여부는 담당자 확정)",
+  UNKNOWN_QTY:"산출서에서 수량을 찾을 수 없음 (미확인)",
+  UNKNOWN_CONTRACT:"계약단가표에서 코드를 찾을 수 없음 (미확인)",
+  UNKNOWN_REF:"신규단가 기준값을 계산할 수 없음 (미확인)"
+};
+const HELP = {
+  EVIDENCE:"협력사에 산출 근거 보완을 요청합니다.",
+  QTY_MISMATCH:"원본에서 어느 쪽 수량이 맞는지 확인하고, 협력사에 수정을 요청합니다.",
+  PRICE_CONTRACT:"계약서의 단가가 맞는지 확인하고, 계약단가로 조정을 요청합니다.",
+  CLAUSE_QTY_MAX:"현장설명서 원본의 조항을 확인합니다. 상한을 넘는 수량은 조정 대상입니다.",
+  NEW_PRICE_OVER:"계약서의 신규단가 선정 방식이 맞게 적용됐는지 확인하고, 기준단가 이하로 조정을 요청합니다.",
+  NEW_SIMILAR_REVIEW:"해당 공종이 계약서 기준에서 유사공종이 맞는지 담당자가 판단해 확정합니다.",
+  UNKNOWN_QTY:"원본에서 수량을 확인해 CSV를 보완하고 다시 실행합니다.",
+  UNKNOWN_CONTRACT:"계약서에서 코드와 단가를 확인해 CSV를 보완하고 다시 실행합니다.",
+  UNKNOWN_REF:"신규단가 방식과 필요한 열(ref_code, pumsem_price, candidates)을 원본에서 확인해 채웁니다."
+};
+const HUMAN = new Set(["NEW_SIMILAR_REVIEW"]);
+const LV = {g:["g","🟢 적합"], y:["y","🟡 사람 판단"], r:["r","🔴 조정 필요"], "?":["u","⚪ 미확인"]};
+
+function parseCSV(text){
+  text = text.replace(/^﻿/, "");
+  const rows = []; let row = [], cur = "", q = false;
+  for(let i=0;i<text.length;i++){
+    const c = text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=c; }
+    else if(c==='"') q = true;
+    else if(c===','){ row.push(cur); cur=""; }
+    else if(c==='\n'){ row.push(cur); rows.push(row); row=[]; cur=""; }
+    else if(c!=='\r') cur += c;
+  }
+  if(cur!==""||row.length){ row.push(cur); rows.push(row); }
+  if(!rows.length) return {head:[], rows:[]};
+  const head = rows.shift().map(s=>s.trim());
+  return {head, rows: rows.filter(r=>r.some(x=>x.trim()!=="")).map(r=>Object.fromEntries(head.map((h,i)=>[h,(r[i]||"").trim()])))};
+}
+const num = s => { s = (s==null?"":String(s)).trim().replace(/,/g,""); if(s==="") return null; const v = Number(s); return Number.isFinite(v)?v:null; };
+const won = n => n==null ? "-" : Number(n).toLocaleString("ko-KR");
+
+/* 1차 검토 */
+function review(d){
+  const cmap = new Map(d.contract.map(c=>[c.code,c]));
+  const qmap = new Map(d.qty.map(q=>[q.no,num(q.qty)]));
+  const qmax = new Map(d.clauses.filter(c=>c.rule==="qty_max").map(c=>[c.code,{v:num(c.value),id:c.clause_id}]));
+  return d.claims.map(r=>{
+    const issues=[], detail=[]; let ref=null;
+    const add=(code,extra)=>{issues.push(code);detail.push(TEXT[code]+(extra?` (${extra})`:""));};
+    const qty=num(r.qty), price=num(r.price);
+    if(r.evidence!=="Y") add("EVIDENCE");
+    const calc = qmap.get(r.no);
+    if(calc==null) add("UNKNOWN_QTY");
+    else if(calc!==qty) add("QTY_MISMATCH",`내역서 ${won(qty)} / 산출서 ${won(calc)}`);
+    if(r.is_new!=="Y"){
+      const c = cmap.get(r.code);
+      if(!c) add("UNKNOWN_CONTRACT", r.code||"코드 없음");
+      else { ref = num(c.price); if(price!==ref) add("PRICE_CONTRACT",`신청 ${won(price)} / 계약 ${won(ref)}`); }
+      const cap = qmax.get(r.code);
+      if(cap && cap.v!=null && qty!=null && qty>cap.v) add("CLAUSE_QTY_MAX",`${cap.id}: 상한 ${won(cap.v)} / 신청 ${won(qty)}`);
+    } else {
+      const m = r.method;
+      if(m==="1"||m==="2"){ const c=cmap.get(r.ref_code); ref = c?num(c.price):null; }
+      else if(m==="3") ref = num(r.pumsem_price);
+      else if(m==="4"){ const a=r.candidates.split(";").filter(x=>x.trim()).map(num); ref = (a.length && !a.includes(null)) ? Math.min(...a) : null; }
+      if(ref==null) add("UNKNOWN_REF",`방식 ${m||"미지정"}`);
+      else if(price!=null && price>ref) add(m==="2"?"NEW_SIMILAR_REVIEW":"NEW_PRICE_OVER",`신청 ${won(price)} / 기준 ${won(ref)}`);
+    }
+    const unk = issues.filter(i=>i.startsWith("UNKNOWN"));
+    const hard = issues.filter(i=>!HUMAN.has(i) && !i.startsWith("UNKNOWN"));
+    const level = hard.length?"r": unk.length?"?": issues.length?"y":"g";
+    return {no:r.no,item:r.item,price,ref,diff:(ref==null||price==null)?null:price-ref,level,issues,detail};
+  });
+}
+
+/* 재검증: 입력 위생 */
+function hygiene(d, heads){
+  const out=[]; const E=m=>out.push(["ERROR",m]), W=m=>out.push(["WARN",m]);
+  for(const k in REQ){ const miss=REQ[k].filter(c=>!heads[k].includes(c)); if(miss.length) E(`${LABEL[k]}: 열 없음 ${miss.join(", ")}`); }
+  if(out.length) return out;
+  const dup=(arr,name)=>{ const s=new Set(); arr.forEach(x=>{ if(s.has(x)) E(`${name} 중복: ${x}`); s.add(x); }); };
+  dup(d.contract.map(c=>c.code),"계약단가표 코드"); dup(d.claims.map(r=>r.no),"기성내역서 번호"); dup(d.qty.map(r=>r.no),"수량산출서 번호");
+  const codes=new Set(d.contract.map(c=>c.code)), cn=new Set(d.claims.map(r=>r.no)), qn=new Set(d.qty.map(r=>r.no));
+  const a=[...cn].filter(x=>!qn.has(x)); if(a.length) W(`산출서에 없는 내역서 번호: ${a.join(", ")} (미확인으로 표시됨)`);
+  const b=[...qn].filter(x=>!cn.has(x)); if(b.length) W(`내역서에 없는 산출서 번호: ${b.join(", ")}`);
+  d.claims.forEach(r=>{
+    ["qty","price"].forEach(col=>{ const v=num(r[col]); if(v==null) E(`No.${r.no} ${col} 숫자가 아님: '${r[col]}'`); else if(v<0) E(`No.${r.no} ${col} 음수: ${v}`); });
+    if(!["Y","N"].includes(r.evidence)) W(`No.${r.no} evidence 가 Y/N 이 아님 ('${r.evidence}'): 근거 없음으로 처리됨`);
+    if(!["Y","N"].includes(r.is_new)) W(`No.${r.no} is_new 가 Y/N 이 아님 ('${r.is_new}'): 기존 항목으로 처리됨`);
+    if(r.is_new==="Y"){
+      const need={"1":"ref_code","2":"ref_code","3":"pumsem_price","4":"candidates"}[r.method];
+      if(!need) W(`No.${r.no} 신규단가 방식(method)이 비었거나 1~4가 아님: '${r.method}'`);
+      else if(!r[need]) W(`No.${r.no} 방식 ${r.method}에 필요한 ${need} 가 비어 있음`);
+    } else if(!codes.has(r.code)) W(`No.${r.no} 계약코드 '${r.code}' 가 계약단가표에 없음`);
+  });
+  d.clauses.forEach(c=>{
+    if(!codes.has(c.code)) W(`조항 ${c.clause_id}: 코드 ${c.code} 가 계약단가표에 없음`);
+    if(c.rule!=="qty_max") W(`조항 ${c.clause_id}: 규칙 '${c.rule}' 은 이 도구가 확인하지 못함. 원본에서 직접 확인`);
+    if(num(c.value)==null) E(`조항 ${c.clause_id}: value 가 숫자가 아님`);
+  });
+  return out;
+}
+/* 재검증: 별도 방식으로 재계산 */
+function recompute(d){
+  const P=new Map(d.contract.map(c=>[c.code,num(c.price)]));
+  const Q=new Map(d.qty.map(q=>[q.no,num(q.qty)]));
+  const CAP=new Map(d.clauses.filter(c=>c.rule==="qty_max").map(c=>[c.code,num(c.value)]));
+  const REF={
+    "1":r=>P.has(r.ref_code)?P.get(r.ref_code):null,
+    "2":r=>P.has(r.ref_code)?P.get(r.ref_code):null,
+    "3":r=>num(r.pumsem_price),
+    "4":r=>{const a=r.candidates.split(";").filter(x=>x.trim()).map(num); return a.length&&a.every(x=>x!==null)?a.reduce((m,x)=>Math.min(m,x)):null;}
+  };
+  const m=new Map();
+  d.claims.forEach(r=>{
+    const s=new Set(), q=num(r.qty), p=num(r.price); let ref=null;
+    if(r.evidence!=="Y") s.add("EVIDENCE");
+    if(!Q.has(r.no)||Q.get(r.no)==null) s.add("UNKNOWN_QTY"); else if(Q.get(r.no)!==q) s.add("QTY_MISMATCH");
+    if(r.is_new!=="Y"){
+      if(!P.has(r.code)) s.add("UNKNOWN_CONTRACT"); else { ref=P.get(r.code); if(p!==ref) s.add("PRICE_CONTRACT"); }
+      if(CAP.get(r.code)!=null && q!=null && q>CAP.get(r.code)) s.add("CLAUSE_QTY_MAX");
+    } else {
+      ref = REF[r.method] ? REF[r.method](r) : null;
+      if(ref==null) s.add("UNKNOWN_REF"); else if(p!=null && p>ref) s.add(r.method==="2"?"NEW_SIMILAR_REVIEW":"NEW_PRICE_OVER");
+    }
+    const arr=[...s].sort();
+    const unk=arr.some(x=>x.startsWith("UNKNOWN")), hard=arr.some(x=>!HUMAN.has(x)&&!x.startsWith("UNKNOWN"));
+    m.set(r.no,{level:hard?"r":unk?"?":arr.length?"y":"g", issues:arr.join(";"), ref});
+  });
+  return m;
+}
+function compareResults(results, d){
+  const out=[], exp=recompute(d);
+  results.forEach(x=>{
+    const e=exp.get(x.no), got=[...x.issues].sort().join(";");
+    if(!e || e.level!==x.level || e.issues!==got || e.ref!==x.ref) out.push(["ERROR",`No.${x.no}: 재계산 결과(${e?e.level+"/"+(e.issues||"-")+"/기준 "+e.ref:"없음"})가 화면 결과(${x.level}/${got||"-"}/기준 ${x.ref})와 다름`]);
+  });
+  return out;
+}
+
+/* 산출물 */
+function summary(results){ const c={g:0,y:0,"?":0,r:0}; results.forEach(x=>c[x.level]++); return c; }
+function buildReport(results, vendor, month, approval){
+  const c=summary(results);
+  const L=[`# 정합성 검토서 (${approval?"승인":"미승인 초안"}) - ${vendor}`,"",
+    `- 기성 월: ${month||"-"}`, approval?`- 승인: ${approval}`:"- 상태: 담당자 승인 전 초안입니다.",
+    `- 총 ${results.length}건: 적합 ${c.g} / 사람 판단 ${c.y} / 미확인 ${c["?"]} / 조정 필요 ${c.r}`,"",
+    "| No | 항목 | 신청단가 | 기준단가 | 차이 | 판정 | 사유 |","|---|---|---|---|---|---|---|"];
+  results.forEach(x=>L.push(`| ${x.no} | ${x.item} | ${won(x.price)} | ${won(x.ref)} | ${x.diff==null?"-":won(x.diff)} | ${LV[x.level][1]} | ${x.detail.join("; ")||"-"} |`));
+  L.push("","※ 규칙 기반 점검 결과이며, 원본과 대조한 담당자가 확정합니다. 협력사 발송은 담당자가 직접 합니다.");
+  return L.join("\n")+"\n";
+}
+function buildRequest(results, vendor, month){
+  const L=[`[${vendor}] ${month||""} 기성 보완 요청 (초안)`,"","아래 항목을 확인해 보완 또는 수정 후 재제출 부탁드립니다.",""]; let n=0;
+  results.forEach(x=>{ if(x.issues.length){ n++; L.push(`${n}. No.${x.no} ${x.item}`); x.detail.forEach(t=>L.push(`   - ${t}`)); } });
+  if(!n) L.push("(보완 요청 항목 없음)");
+  return L.join("\n")+"\n";
+}
+function buildCsv(results){
+  const L=["no,item,price,ref,diff,level,issues"];
+  results.forEach(x=>L.push([x.no,`"${x.item}"`,x.price,x.ref??"",x.diff??"",x.level,[...x.issues].sort().join(";")].join(",")));
+  return L.join("\n")+"\n";
+}
+function leakCheck(words, texts, fileNames){
+  const out=[]; words.split(",").map(s=>s.trim()).filter(Boolean).forEach(w=>{
+    for(const [name,t] of Object.entries(texts)) if(t.includes(w)) out.push(`금지어 '${w}' 가 ${name}에 있음`);
+    fileNames.forEach(f=>{ if(f.includes(w)) out.push(`금지어 '${w}' 가 파일명에 있음: ${f}`); });
+  });
+  return out;
+}
+/*LOGIC-END*/
+
+/* ---------- UI ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const S = {data:{}, heads:{}, names:{}, bad:{}, results:null, checked:new Set(), verify:null, manual:{}, vendor:"협력사 A", month:"", forbid:"", who:""};
+const STEPS = ["시작","자료 준비","검토 결과","원본 대조","재검증","승인·내보내기"];
+let cur = 0;
+
+function renderNav(){
+  $("nav").innerHTML = STEPS.map((t,i)=>{ const st=stepState(i); return `<button data-i="${i}" class="${i===cur?"on":""} ${st==="✔"?"done":st==="✖"?"fail":""}"><span class="num">${st==="✔"?"✓":st==="✖"?"!":i+1}</span>${t}</button>`; }).join("");
+  $("nav").querySelectorAll("button").forEach(b=>b.onclick=()=>go(+b.dataset.i));
+}
+function stepState(i){
+  if(i===1) return Object.keys(S.data).length===4 ? "✔" : "";
+  if(i===2) return S.results ? "✔" : "";
+  if(i===3) return S.results && pendingRows().length===0 ? "✔" : "";
+  if(i===4) return S.verify && S.verify.errors===0 ? "✔" : S.verify ? "✖" : "";
+  return "";
+}
+function go(i){ cur=i; document.querySelectorAll("main > section").forEach((s,j)=>s.classList.toggle("on",j===i)); renderNav(); if(i===2) render3(); if(i===3) render4(); if(i===4) render5(); if(i===5) render6(); window.scrollTo(0,0); }
+
+/* 2. 자료 준비 */
+function renderSlots(){
+  $("slots").innerHTML = Object.keys(REQ).map(k=>`<div class="slot ${S.bad[k]?"bad":S.data[k]?"ok":""}"><b>${LABEL[k]}</b><small>${REQ[k].join(", ")}</small>
+    <input type="file" accept=".csv" data-k="${k}"><div class="help">${S.data[k]?`✔ ${esc(S.names[k]||"샘플")} (${S.data[k].length}행)`:""}${S.bad[k]?esc(S.bad[k]):""}</div></div>`).join("");
+  $("slots").querySelectorAll("input[type=file]").forEach(inp=>inp.onchange=async e=>{ const f=e.target.files[0]; if(f){ load(inp.dataset.k, await f.text(), f.name); } });
+}
+function load(k, text, name){
+  const p = parseCSV(text), miss = REQ[k].filter(c=>!p.head.includes(c));
+  S.names[k]=name;
+  if(miss.length){ S.bad[k]=`열이 없습니다: ${miss.join(", ")}`; delete S.data[k]; delete S.heads[k]; }
+  else { delete S.bad[k]; S.data[k]=p.rows; S.heads[k]=p.head; }
+  S.results=null; S.verify=null; S.checked=new Set(); S.manual={};
+  renderSlots(); tryRun(); renderNav();
+}
+function tryRun(){
+  if(Object.keys(S.data).length===4){
+    S.results = review(S.data);
+    $("loadmsg").innerHTML = `<div class="msg ok">자료 4개가 준비됐습니다. 3단계 "검토 결과"로 이동하세요. <button class="btn primary" id="gonext">검토 결과 보기</button></div>`;
+    $("gonext").onclick=()=>go(2);
+  } else $("loadmsg").innerHTML = "";
+}
+$("btnSample").onclick=()=>{ for(const k in SAMPLE) load(k, SAMPLE[k], "샘플"); S.names={}; renderSlots(); };
+$("btnTpl").onclick=()=>{ for(const k in TEMPLATE) download(`${LABEL[k]}_양식.csv`, "﻿"+TEMPLATE[k], "text/csv"); };
+function download(name, text, type){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:type+";charset=utf-8"})); a.download=name; a.click(); }
+
+/* 3. 결과 */
+function render3(){
+  if(!S.results){ $("res3").innerHTML='<div class="empty">먼저 2단계에서 자료 4개를 올리거나 샘플을 불러오세요.</div>'; return; }
+  const c=summary(S.results);
+  $("res3").innerHTML = `<div class="cards">${[["g","🟢 적합",c.g],["y","🟡 사람 판단",c.y],["r","🔴 조정 필요",c.r],["u","⚪ 미확인",c["?"]]].map(([k,t,n])=>`<div class="kpi ${k}"><b>${n}</b>${t}</div>`).join("")}</div>
+    <table><thead><tr><th>No</th><th>항목</th><th class="n">신청단가</th><th class="n">기준단가</th><th class="n">차이</th><th>판정</th></tr></thead><tbody>${S.results.map(x=>`<tr><td>${esc(x.no)}</td><td>${esc(x.item)}</td><td class="n">${won(x.price)}</td><td class="n">${won(x.ref)}</td><td class="n">${x.diff==null?"-":(x.diff>0?"+":"")+won(x.diff)}</td><td><span class="tag ${LV[x.level][0]}">${LV[x.level][1]}</span></td></tr>`).join("")}</tbody></table>
+    <div class="row-actions"><button class="btn primary" id="to4">원본 대조로 이동</button></div>`;
+  $("to4").onclick=()=>go(3);
+}
+
+/* 4. 원본 대조 */
+function pendingRows(){ return S.results ? S.results.filter(x=>x.level!=="g" && !S.checked.has(x.no)) : []; }
+function render4(){
+  if(!S.results){ $("res4").innerHTML='<div class="empty">검토를 먼저 실행하세요.</div>'; return; }
+  const rows=[...S.results].sort((a,b)=>"r?yg".indexOf(a.level)-"r?yg".indexOf(b.level));
+  $("res4").innerHTML = `<div class="msg ${pendingRows().length?"warn":"ok"}" id="pend">${pendingRows().length?`대조하지 않은 🔴🟡⚪ 항목이 ${pendingRows().length}건 남았습니다.`:"🔴🟡⚪ 항목을 모두 대조했습니다."}</div>
+  <table><thead><tr><th>대조<br>완료</th><th>No</th><th>항목</th><th>판정</th><th>사유와 할 일</th></tr></thead><tbody>${rows.map(x=>`<tr>
+    <td><input type="checkbox" data-no="${esc(x.no)}" ${S.checked.has(x.no)?"checked":""}></td><td>${esc(x.no)}</td><td>${esc(x.item)}</td>
+    <td><span class="tag ${LV[x.level][0]}">${LV[x.level][1]}</span></td>
+    <td>${x.issues.length? x.issues.map((c,i)=>`<div>· ${esc(x.detail[i])}<div class="help">할 일(참고): ${esc(HELP[c])}</div></div>`).join("") : '<span class="help">문제 없음. 담당자가 정한 만큼 골라 원본과 대조하세요.</span>'}</td></tr>`).join("")}</tbody></table>`;
+  $("res4").querySelectorAll("input[type=checkbox]").forEach(cb=>cb.onchange=()=>{ cb.checked?S.checked.add(cb.dataset.no):S.checked.delete(cb.dataset.no); S.verify=S.verify; render4Pend(); renderNav(); });
+}
+function render4Pend(){ const n=pendingRows().length, el=$("pend"); el.className="msg "+(n?"warn":"ok"); el.textContent = n?`대조하지 않은 🔴🟡⚪ 항목이 ${n}건 남았습니다.`:"🔴🟡⚪ 항목을 모두 대조했습니다."; }
+
+/* 5. 재검증 */
+function runVerify(){
+  const issues = hygiene(S.data, S.heads);
+  if(!issues.some(i=>i[0]==="ERROR")) issues.push(...compareResults(S.results, S.data));
+  const rep = buildReport(S.results, S.vendor, S.month, ""), req = buildRequest(S.results, S.vendor, S.month);
+  const c=summary(S.results), m=rep.match(/총 (\d+)건: 적합 (\d+) \/ 사람 판단 (\d+) \/ 미확인 (\d+) \/ 조정 필요 (\d+)/);
+  if(!m || [S.results.length,c.g,c.y,c["?"],c.r].join()!==m.slice(1).map(Number).join()) issues.push(["ERROR","검토서 요약 건수가 결과와 다름"]);
+  if(rep.split("\n").filter(l=>/^\|\s*\d+\s*\|/.test(l)).length!==S.results.length) issues.push(["ERROR","검토서 표 행 수가 결과와 다름"]);
+  S.results.forEach(x=>{ const has=req.includes(`No.${x.no} `); if(!!x.issues.length!==has) issues.push(["ERROR",`No.${x.no}: 보완 요청 문구와 사유가 맞지 않음`]); });
+  const names=Object.values(S.names).filter(Boolean);
+  leakCheck(S.forbid,{"검토서":rep,"보완 요청":req,"결과 CSV":buildCsv(S.results)},names).forEach(t=>issues.push(["ERROR",t]));
+  S.verify = {issues, errors:issues.filter(i=>i[0]==="ERROR").length, warns:issues.filter(i=>i[0]==="WARN").length};
+}
+function render5(){
+  const sample = Object.keys(S.data).length===4;
+  $("res5").innerHTML = `<div style="margin-top:10px"><label>협력사 가명 <input type="text" id="vendor" value="${esc(S.vendor)}" size="12"></label>
+    <label style="margin-left:10px">기성 월 <input type="text" id="month" value="${esc(S.month)}" size="8" placeholder="예: 2026-11"></label></div>
+    <div style="margin-top:8px"><label>쓰면 안 되는 실명(쉼표로 구분, 이 브라우저 안에서만 검사) <input type="text" id="forbid" value="${esc(S.forbid)}" size="40" placeholder="실제 협력사명, 현장명"></label></div>
+    <div id="vout">${S.verify?verifyHtml():(sample?"":'<div class="empty">자료를 먼저 준비하세요.</div>')}</div>`;
+  ["vendor","month","forbid"].forEach(id=>$(id).oninput=e=>{ S[id]=e.target.value; });
+}
+function verifyHtml(){
+  const v=S.verify;
+  return `<div class="msg ${v.errors?"err":"ok"}"><b>${v.errors?"FAIL":"PASS"}</b>: 오류 ${v.errors}건, 경고 ${v.warns}건</div>`+
+    v.issues.map(([s,m])=>`<div class="msg ${s==="ERROR"?"err":"warn"}">[${s}] ${esc(m)}</div>`).join("")+
+    (v.errors?'<p class="help">오류는 입력 CSV를 고치거나 원인을 찾은 뒤 2단계부터 다시 실행하세요. 결과를 손으로 고쳐서 통과시키지 마세요.</p>':"");
+}
+$("btnVerify").onclick=()=>{ if(!S.results){ alert("먼저 자료를 준비하세요."); return; } S.vendor=($("vendor")||{}).value||S.vendor; runVerify(); render5(); renderNav(); };
+
+/* 6. 승인 */
+const MANUAL = [
+  ["inCount","기성내역서와 수량산출서의 건수와 합계를 원본과 맞춰 봤다 (CSV로 옮길 때 틀린 값이 없다)"],
+  ["inContract","계약단가표의 단가를 계약서 원본과 맞춰 봤다"],
+  ["inClause","현장설명서 조항 숫자를 원본과 맞춰 봤다. 이 도구가 확인하지 못하는 조건은 직접 확인했다"],
+  ["inSimilar","🟡 항목(유사공종 등)은 내가 판단해 확정했다"],
+  ["inSend","협력사 발송은 내가 직접 한다 (이 도구는 보내지 않는다)"]
+];
+function approvalState(){
+  const reasons=[];
+  if(!S.results) reasons.push("검토가 실행되지 않았습니다");
+  else {
+    if(pendingRows().length) reasons.push(`원본 대조가 남은 항목 ${pendingRows().length}건`);
+    if(!S.verify) reasons.push("재검증을 실행하지 않았습니다");
+    else if(S.verify.errors) reasons.push(`재검증 오류 ${S.verify.errors}건`);
+    MANUAL.forEach(([k,t])=>{ if(!S.manual[k]) reasons.push("체크 안 됨: "+t.slice(0,18)+"…"); });
+    if(!S.who.trim()) reasons.push("확인자 이름 입력");
+  }
+  return reasons;
+}
+function render6(){
+  if(!S.results){ $("res6").innerHTML='<div class="empty">앞 단계를 먼저 마치세요.</div>'; return; }
+  const r=approvalState();
+  $("res6").innerHTML = `${MANUAL.map(([k,t])=>`<label class="chk"><input type="checkbox" data-m="${k}" ${S.manual[k]?"checked":""}> ${esc(t)}</label>`).join("")}
+    <div style="margin:10px 0"><label>확인자 <input type="text" id="who" value="${esc(S.who)}" size="12" placeholder="이름"></label></div>
+    <div id="appr"></div>
+    <div class="row-actions">
+      <button class="btn primary" id="dlRep">정합성 검토서 내려받기</button>
+      <button class="btn" id="dlReq">보완 요청 초안 내려받기</button>
+      <button class="btn" id="dlCsv">결과 CSV 내려받기</button>
+    </div>
+    <p class="help">승인 조건을 다 채우기 전에는 파일에 "미승인 초안"으로 표시됩니다. 보완 요청은 초안이며 발송은 담당자가 직접 합니다.</p>`;
+  $("res6").querySelectorAll("input[data-m]").forEach(cb=>cb.onchange=()=>{ S.manual[cb.dataset.m]=cb.checked; updAppr(); });
+  $("who").oninput=e=>{ S.who=e.target.value; updAppr(); };
+  $("dlRep").onclick=()=>{ const ok=!approvalState().length; download(`정합성검토서_${ok?"승인":"초안"}.md`, buildReport(S.results,S.vendor,S.month,ok?`${S.who} (도구 점검과 원본 대조 완료 체크)`:""), "text/markdown"); };
+  $("dlReq").onclick=()=>download("보완요청_초안.txt", buildRequest(S.results,S.vendor,S.month), "text/plain");
+  $("dlCsv").onclick=()=>download("결과.csv", "﻿"+buildCsv(S.results), "text/csv");
+  updAppr();
+}
+function updAppr(){
+  const r=approvalState();
+  $("appr").innerHTML = r.length ? `<div class="msg warn"><b>아직 승인할 수 없습니다.</b><ul>${r.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div>` : '<div class="msg ok"><b>승인 조건을 모두 채웠습니다.</b> 검토서가 "승인"으로 저장됩니다.</div>';
+}
+
+renderSlots(); go(0);
+</script>
+</body>
+</html>
