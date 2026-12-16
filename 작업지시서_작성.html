@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f5fbf">
+<title>작업지시서 작성</title>
+<style>
+  :root{--bg:#f3f5f8;--card:#fff;--ink:#1d2330;--sub:#5b6577;--line:#cfd6e2;--pri:#1f5fbf;--err:#b3261e;--ok:#1d8a5b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"맑은 고딕","Malgun Gothic",sans-serif;line-height:1.5;-webkit-text-size-adjust:100%}
+  .app{max-width:1200px;margin:0 auto;padding:16px;display:grid;grid-template-columns:400px 1fr;gap:16px;align-items:start}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+  h1{font-size:1.2rem;margin:0}
+  .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}
+  .saved{font-size:.78rem;color:var(--ok);white-space:nowrap}
+  label{display:block;font-size:.85rem;color:var(--sub);margin:14px 0 4px}
+  .three{display:grid;grid-template-columns:1.1fr 1fr 1.6fr;gap:8px}
+  .itembox{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:10px;background:#f8fafc}
+  .itembox label{margin:8px 0 4px}
+  .itemhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .itemhead button{min-height:34px;padding:4px 10px;font-size:14px}
+  .i-sum{text-align:right;color:var(--ink);font-weight:600}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:20;padding:12px}
+  .modal.on{display:flex}
+  .mbox{background:#fff;border-radius:10px;padding:16px;width:100%;max-width:480px;max-height:92vh;overflow:auto}
+  .passbox{margin-top:14px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#f8fafc;font-size:.88rem;display:none}
+  .passbox.show{display:block}
+  .passbox.ok{border-color:var(--ok);background:#eef8f2;color:#14633f}
+  .passbox.ng{border-color:#e0a100;background:#fff8e6}
+  .passbox b{display:block;margin-bottom:2px}
+  .passbox div{margin-top:3px}
+  input,textarea,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+  textarea{min-height:150px;resize:vertical}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .hint{font-size:.8rem;color:var(--sub);margin-top:4px}
+  .err{color:var(--err);font-size:.85rem;margin-top:4px;min-height:1.2em}
+  .chk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#f8fafc;font-size:.88rem;color:var(--ink)}
+  .chk input{width:22px;height:22px;margin:2px 0 0;flex:none}
+  .chk span small{display:block;color:var(--sub);font-size:.78rem}
+  details{margin-top:12px;font-size:.85rem;color:var(--sub)}
+  details summary{cursor:pointer;color:var(--pri)}
+  details ol{margin:6px 0 0;padding-left:1.3em}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  button{min-height:46px;padding:10px 16px;border-radius:8px;border:1px solid var(--pri);background:var(--pri);color:#fff;font:inherit;font-size:16px;cursor:pointer}
+  button.sec{background:#fff;color:var(--pri)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .sheetwrap{overflow-x:auto}
+  .sheet{background:#fff;width:210mm;min-height:297mm;margin:0 auto;padding:25.4mm;border:1px solid var(--line);font-family:"맑은 고딕","Malgun Gothic",sans-serif;font-size:11pt;color:#000}
+  .sheet h2{text-align:center;font-size:20pt;margin:0 0 12pt;letter-spacing:.1em}
+  .sheet .meta{text-align:right;margin-bottom:10pt}
+  .sheet p{margin:0 0 4pt}
+  .sheet table{width:100%;border-collapse:collapse;margin-top:12pt}
+  .sheet th,.sheet td{border:1px solid #000;padding:6pt 8pt;vertical-align:middle;text-align:left}
+  .sheet th{background:#e7e6e6;text-align:center;width:23%}
+  .sheet .center{text-align:center;margin:12pt 0}
+  .sheet .appr th,.sheet .appr td{text-align:center;width:auto}
+  .sheet .appr td{height:16mm}
+  .sheet .blank{color:#888}
+  .empty{color:#888;text-align:center;padding:40px 0}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d2330;color:#fff;padding:10px 16px;border-radius:8px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10;max-width:90vw}
+  .toast.on{opacity:.95}
+
+  @media (max-width:900px){
+    .app{grid-template-columns:1fr;padding:10px}
+    .sheetwrap{overflow:hidden}
+  }
+  @media (max-width:560px){
+    .two{grid-template-columns:1fr 1fr}
+    .panel{padding:14px 12px}
+    .actionbar{position:sticky;bottom:0;z-index:5;background:var(--card);margin:14px -12px -14px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);border-radius:0 0 10px 10px}
+    .actionbar button{flex:1 1 0;white-space:nowrap;padding:10px 8px}
+    .actionbar #make{flex:2 1 0}
+    .toolbar button{flex:1 1 100%}
+  }
+  @media print{
+    @page{size:A4 portrait;margin:0}
+    body{background:#fff}
+    .app{display:block;padding:0;max-width:none}
+    .panel.form,.toast{display:none}
+    .panel.out{border:0;padding:0}
+    .sheetwrap{overflow:visible}
+    .sheet{border:0;margin:0;zoom:1 !important}
+    .toolbar{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+<section class="panel form">
+  <div class="top"><h1>작업지시서 입력</h1><span class="saved" id="saved"></span></div>
+
+  <label for="recipient">수신 (하도급업체명)</label>
+  <input id="recipient" type="text" autocomplete="off" enterkeyhint="next">
+  <label for="site">발신 – 현장명</label>
+  <input id="site" type="text" autocomplete="off" placeholder="예: 평택 P4 Ph2(FAB) 마감공사" enterkeyhint="next">
+  <label for="writer">발신 – 공사담당자 (이름/직책)</label>
+  <input id="writer" type="text" autocomplete="off" placeholder="예: ㅇㅇㅇ 프로" enterkeyhint="next">
+
+  <label for="title">작업제목</label>
+  <input id="title" type="text" autocomplete="off" enterkeyhint="next">
+  <div class="hint">비워 두면 작업내용의 첫 줄을 제목으로 씁니다.</div>
+
+  <label for="location">작업위치</label>
+  <input id="location" type="text" autocomplete="off" placeholder="예: ㅇㅇ동 3층 C12열" enterkeyhint="next">
+
+  <div class="two">
+    <div><label for="start">착수일</label><input id="start" type="date"></div>
+    <div><label for="end">완료일</label><input id="end" type="date"></div>
+  </div>
+  <div class="err" id="dateErr"></div>
+
+  <div class="two">
+    <div><label for="kind">공사 구분</label>
+      <select id="kind"><option>계약 외 추가공사</option><option>계약 내 공사</option></select></div>
+    <div><label for="trade">공종</label>
+      <input id="trade" type="text" list="tradeList" autocomplete="off" placeholder="예: 철거" enterkeyhint="next"></div>
+  </div>
+  <datalist id="tradeList"><option value="철거"><option value="콘크리트"><option value="토공"><option value="조적"><option value="방수"><option value="미장"><option value="도장"><option value="기타"></datalist>
+
+  <label for="reason">작업사유</label>
+  <textarea id="reason" style="min-height:96px" placeholder="발생 배경 / 필요성 / 범위 순으로 적어주세요"></textarea>
+  <div class="hint">사유는 구체적으로 적을수록 결재가 빨라집니다. (예: 어떤 이유로 생겼는지, 안 하면 어떤 문제가 생기는지)</div>
+
+  <label>품목 (수량 · 단가 산출)</label>
+  <div id="items"></div>
+  <button id="addItem" type="button" class="sec" style="margin-top:10px;width:100%">+ 품목 추가</button>
+
+  <label for="amount">공사금액 (원, VAT 제외)</label>
+  <input id="amount" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 12,000,000">
+  <div class="hint" id="amountHint">숫자만 입력하세요. 금액은 항상 VAT 제외로 표기됩니다.</div>
+  <div class="hint" id="amountMode"></div>
+  <button type="button" class="sec" id="amountAuto" style="display:none;margin-top:6px;min-height:36px;padding:4px 10px;font-size:14px">자동 계산으로 되돌리기</button>
+  <div class="hint">품목별 수량 × 단가의 합계가 자동 계산됩니다. 금액을 직접 고쳐도 됩니다.</div>
+  <label for="amountState">금액 상태</label>
+  <select id="amountState"><option>확정</option><option>협의 중 (예상금액)</option></select>
+  <div class="hint">협의 중이어도 금액 칸을 비우지 말고 예상금액을 입력하세요.</div>
+
+  <label for="basis">금액 근거</label>
+  <input id="basis" type="text" autocomplete="off" placeholder="예: 하도급 견적서(12/15) + 계약 단가 준용">
+  <div class="hint">견적서, 계약내역서 단가, 과거 작업지시서 번호 등을 적어주세요.</div>
+
+  <label for="content">작업내용 (자유롭게 작성)</label>
+  <textarea id="content"></textarea>
+  <div class="hint">휴대폰 키보드의 마이크 버튼을 누르면 말로 입력할 수 있습니다.</div>
+
+  <label class="chk" for="temp">
+    <input id="temp" type="checkbox" checked>
+    <span>현장 작성 – 문서번호는 사무실에서 확정
+      <small>체크하면 문서번호가 임시로 표시됩니다. 해제하면 이 기기에서 SCT-YYYY-NN 번호를 자동으로 붙입니다(다른 기기와 겹칠 수 있음).</small></span>
+  </label>
+
+  <details>
+    <summary>휴대폰에서 쓰는 방법</summary>
+    <ol>
+      <li>이 HTML 파일을 메일·메신저로 휴대폰에 보내 저장합니다.</li>
+      <li>파일 앱에서 열면 브라우저(크롬·사파리)에서 열립니다. 북마크하거나 홈 화면에 추가해 두면 편합니다.</li>
+      <li>입력 내용은 자동으로 이 기기에 임시저장되어, 창을 닫았다 열어도 남아 있습니다.</li>
+      <li>완성 후 「공유」로 카톡·메일에 바로 보낼 수 있습니다.</li>
+    </ol>
+  </details>
+
+  <div class="passbox" id="pass"></div>
+  <div class="err" id="formErr"></div>
+  <div class="btns actionbar">
+    <button id="make" type="button">작업지시서 만들기</button>
+    <button id="reset" type="button" class="sec">새로 작성</button>
+  </div>
+</section>
+
+<section class="panel out" id="outPanel">
+  <div class="toolbar btns" style="margin:0 0 12px">
+    <button id="share" type="button" disabled>공유 (카톡·메일)</button>
+    <button id="print" type="button" class="sec" disabled>인쇄 / PDF 저장</button>
+    <button id="word" type="button" class="sec" disabled>Word 파일로 저장</button>
+  </div>
+  <div class="sheetwrap" id="wrap"><div class="sheet" id="sheet"><div class="empty">입력 후 "작업지시서 만들기"를 누르세요.</div></div></div>
+</section>
+
+</div>
+<div class="modal" id="mailModal"><div class="mbox">
+  <h1 style="font-size:1.05rem;margin-bottom:4px">메일로 보내기</h1>
+  <label for="mTo">받는 사람 이메일 (여러 명은 쉼표로)</label>
+  <input id="mTo" type="text" inputmode="email" autocomplete="off" placeholder="예: name@example.com">
+  <label for="mSub">제목</label>
+  <input id="mSub" type="text" autocomplete="off">
+  <label for="mBody">본문</label>
+  <textarea id="mBody" style="min-height:120px"></textarea>
+  <div class="hint">Word 파일(.doc)을 첨부하도록 준비합니다. 메일 보내기는 메일 앱에서 직접 누릅니다.</div>
+  <div class="err" id="mErr"></div>
+  <div class="hint" id="mNote"></div>
+  <div class="btns">
+    <button id="mGo" type="button">메일 앱으로 보내기</button>
+    <button id="mMailto" type="button" class="sec">첨부 없이 메일 앱 열기</button>
+    <button id="mCopy" type="button" class="sec">내용만 복사</button>
+    <button id="mClose" type="button" class="sec">닫기</button>
+  </div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  var $ = function(id){return document.getElementById(id);};
+  var FIELDS=['recipient','site','writer','title','location','start','end','kind','trade','reason','amount','amountState','basis','content'];
+  var DRAFT_KEY='work-order-draft-v1';
+  var docNo=null, autoNo=null;
+
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function toast(msg){var t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove('on');},2200);}
+
+  // ---------- 금액 ----------
+  function toKorean(n){
+    if(n===0) return '영';
+    var d=['','일','이','삼','사','오','육','칠','팔','구'], s=['','십','백','천'], u=['','만','억','조'];
+    var out='', g=0;
+    while(n>0){
+      var part=n%10000; n=Math.floor(n/10000);
+      if(part>0){
+        var t='';
+        for(var i=3;i>=0;i--){ var dig=Math.floor(part/Math.pow(10,i))%10; if(dig>0) t+=d[dig]+s[i]; }
+        out=t+u[g]+out;
+      }
+      g++;
+    }
+    return out;
+  }
+  function parseAmount(){
+    var raw=$('amount').value.replace(/[,\s원]/g,'');
+    if(!raw) return null;
+    if(!/^\d+$/.test(raw)) return NaN;
+    var n=Number(raw);
+    return Number.isSafeInteger(n)?n:NaN;
+  }
+  $('amount').addEventListener('input',function(){
+    var el=this, v=el.value, pos=el.selectionStart;
+    var digitsBefore=v.slice(0,pos).replace(/\D/g,'').length;
+    if(/[^\d,\s]/.test(v.replace(/원/g,''))) return;
+    var digits=v.replace(/\D/g,'').replace(/^0+(?=\d)/,'');
+    var out=digits.replace(/\B(?=(\d{3})+(?!\d))/g,',');
+    el.value=out;
+    var p=0, seen=0;
+    while(p<out.length && seen<digitsBefore){ if(/\d/.test(out[p])) seen++; p++; }
+    try{ el.setSelectionRange(p,p); }catch(e){}
+  });
+
+  // 금액 직접 수정 여부 / 수량×단가 자동 계산
+  $('amount').addEventListener('input',function(){ this.dataset.auto='0'; updAmtMode(); });
+  $('amountAuto').addEventListener('click',function(){ $('amount').dataset.auto='1'; calcAmt(); onItemChange(); });
+  function fmtDigits(el){ var d=el.value.replace(/\D/g,'').replace(/^0+(?=\d)/,''); el.value=d.replace(/\B(?=(\d{3})+(?!\d))/g,','); }
+  // ---------- 품목 (여러 개 추가 가능) ----------
+  var UNITS=['m','m²','m³','EA','개소','식','ton','kg'];
+  var items=[newItem()];
+  function newItem(){ return {name:'',qty:'',unit:'',price:''}; }
+  function itemAmt(it){
+    var q=parseFloat(String(it.qty||'').replace(/,/g,'')), p=Number(String(it.price||'').replace(/\D/g,''));
+    return (q>0 && p>0) ? Math.round(q*p) : 0;
+  }
+  function itemUsed(it){ return String(it.name||'').trim() || String(it.qty||'').trim() || String(it.price||'').trim(); }
+  function itemText(it){
+    var a=itemAmt(it), s=String(it.name||'').trim()||'품목';
+    if(String(it.qty||'').trim() || String(it.price||'').trim()) s+=': '+(String(it.qty||'').trim()||'-')+(it.unit||'')+' × '+(String(it.price||'').trim()||'-')+'원';
+    if(a) s+=' = '+a.toLocaleString('en-US')+'원';
+    return s;
+  }
+  function itemsTotal(){ return items.reduce(function(s,it){return s+itemAmt(it);},0); }
+  function calcAmt(){
+    var t=itemsTotal(), a=$('amount');
+    if(Number.isSafeInteger(t) && (a.value==='' || a.dataset.auto==='1')){
+      if(t>0){ a.value=t.toLocaleString('en-US'); a.dataset.auto='1'; }
+      else if(a.dataset.auto==='1'){ a.value=''; }
+    }
+    updAmtMode();
+  }
+  // 금액이 자동 계산인지 직접 입력인지 표시
+  function updAmtMode(){
+    var t=itemsTotal(), a=$('amount'), btn=$('amountAuto'), msg=$('amountMode');
+    if(!(t>0)){ msg.textContent=''; btn.style.display='none'; return; }
+    if(a.dataset.auto==='1'){
+      msg.textContent='품목 합계로 자동 계산됨 ('+t.toLocaleString('en-US')+'원). 직접 고치면 입력한 금액이 우선됩니다.';
+      btn.style.display='none';
+    }else{
+      msg.textContent='직접 입력한 금액입니다. 품목 합계는 '+t.toLocaleString('en-US')+'원입니다.';
+      btn.style.display='inline-block';
+    }
+  }
+  function onItemChange(){ calcAmt(); if(docNo && validate(true)) render(); saveDraft(); }
+  function renderItems(){
+    var box=$('items'); box.innerHTML='';
+    items.forEach(function(it,i){
+      var d=document.createElement('div'); d.className='itembox';
+      var opts='<option value="">선택</option>'+UNITS.map(function(u){return '<option'+(it.unit===u?' selected':'')+'>'+u+'</option>';}).join('');
+      d.innerHTML='<div class="itemhead"><b>품목 '+(i+1)+'</b>'+(items.length>1?'<button type="button" class="sec rm">삭제</button>':'')+'</div>'+
+        '<input class="i-name" type="text" autocomplete="off" enterkeyhint="next">'+
+        '<div class="three">'+
+          '<div><label>수량</label><input class="i-qty" type="text" inputmode="decimal" autocomplete="off" placeholder="예: 12"></div>'+
+          '<div><label>단위</label><select class="i-unit">'+opts+'</select></div>'+
+          '<div><label>협의 단가 (원)</label><input class="i-price" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 42,000"></div>'+
+        '</div><div class="hint i-sum"></div>';
+      var nm=d.querySelector('.i-name'), q=d.querySelector('.i-qty'), u=d.querySelector('.i-unit'), p=d.querySelector('.i-price'), sum=d.querySelector('.i-sum'), rm=d.querySelector('.rm');
+      nm.value=it.name||''; q.value=it.qty||''; p.value=it.price||'';
+      function upd(){ var a=itemAmt(it); sum.textContent=a?'소계 '+a.toLocaleString('en-US')+'원':''; }
+      nm.addEventListener('input',function(){ it.name=nm.value; onItemChange(); });
+      q.addEventListener('input',function(){ it.qty=q.value; upd(); onItemChange(); });
+      u.addEventListener('change',function(){ it.unit=u.value; onItemChange(); });
+      p.addEventListener('input',function(){ fmtDigits(p); it.price=p.value; upd(); onItemChange(); });
+      if(rm) rm.addEventListener('click',function(){ items.splice(i,1); renderItems(); onItemChange(); });
+      upd(); box.appendChild(d);
+    });
+  }
+  $('addItem').addEventListener('click',function(){
+    items.push(newItem()); renderItems();
+    var all=document.querySelectorAll('.i-name'); if(all.length) all[all.length-1].focus();
+    saveDraft();
+  });
+
+  // ---------- 합격선 점검 (빈칸 없음 + 양식 유사도) ----------
+  // 예시를 글자 종류별 형태로 바꿔 저장: 한글=가, 숫자=9, 영문=A, 공백=_
+  var EX_SHAPE={site:'가_A9_A9(A)_가', date:'9-9-9', loc:'가_9가_A9가', amt:'9,9,9'};
+  var THRESH={site:0.6, date:0.6, loc:0.35, amt:0.6}; // 작업위치만 35%
+  function shapeOf(s){
+    var out=[], t, ch;
+    s=String(s);
+    for(var i=0;i<s.length;i++){
+      ch=s.charAt(i);
+      if(/[ㄱ-ㆎ가-힣]/.test(ch)) t='가';
+      else if(/[0-9]/.test(ch)) t='9';
+      else if(/[A-Za-z]/.test(ch)) t='A';
+      else if(/\s/.test(ch)) t='_';
+      else t=ch;
+      if(out.length && out[out.length-1]===t && '가9A_'.indexOf(t)>=0) continue;
+      out.push(t);
+    }
+    return out.join('');
+  }
+  function lev(a,b){
+    var p=[],c,i,j;
+    for(j=0;j<=b.length;j++) p[j]=j;
+    for(i=1;i<=a.length;i++){
+      c=[i];
+      for(j=1;j<=b.length;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a.charAt(i-1)===b.charAt(j-1)?0:1));
+      p=c;
+    }
+    return p[b.length];
+  }
+  function simTo(value,exShape){
+    var a=shapeOf(value), m=Math.max(a.length,exShape.length);
+    return m? 1-lev(a,exShape)/m : 1;
+  }
+  function checkPass(){
+    var blanks=[], formats=[];
+    function chk(id,name,key){
+      var v=$(id).value.trim();
+      if(!v){ blanks.push(name); return; }
+      if(key && simTo(v,EX_SHAPE[key])<THRESH[key]) formats.push(name);
+    }
+    chk('site','현장명','site');
+    chk('start','착수일','date');
+    chk('end','완료일','date');
+    chk('location','작업위치','loc');
+    chk('amount','공사금액(협의 중이면 예상금액)','amt');
+    chk('reason','작업사유');
+    chk('content','작업내용');
+    return {blanks:blanks, formats:formats};
+  }
+  function renderPass(){
+    var box=$('pass');
+    var any=['site','start','end','location','amount','reason','content'].some(function(id){return $(id).value.trim();});
+    if(!any){ box.className='passbox'; box.innerHTML=''; return; }
+    var r=checkPass();
+    if(!r.blanks.length && !r.formats.length){
+      box.className='passbox show ok';
+      box.innerHTML='<b>합격선 통과</b>빈칸이 없고, 현장명·날짜·작업위치·금액이 양식에 맞습니다.';
+      return;
+    }
+    var h='<b>확인이 필요합니다</b>';
+    if(r.blanks.length) h+='<div>빈칸: '+esc(r.blanks.join(', '))+'</div>';
+    if(r.formats.length) h+='<div>양식 확인(예시와 형태가 달라요): '+esc(r.formats.join(', '))+'</div>';
+    box.className='passbox show ng';
+    box.innerHTML=h;
+  }
+
+  // ---------- 번호/날짜 ----------
+  function nextNo(){
+    var y=new Date().getFullYear(), key='sct-seq-'+y, seq=0;
+    try{ seq=parseInt(localStorage.getItem(key)||'0',10)||0; }catch(e){}
+    seq+=1;
+    try{ localStorage.setItem(key,String(seq)); }catch(e){}
+    return 'SCT-'+y+'-'+(seq<10?'0'+seq:seq);
+  }
+  function tempNo(){ return 'SCT-'+new Date().getFullYear()+'-(임시)'; }
+  function pickNo(){
+    if($('temp').checked) return tempNo();
+    if(!autoNo) autoNo=nextNo();
+    return autoNo;
+  }
+  function today(){
+    var d=new Date(), m=d.getMonth()+1, day=d.getDate();
+    return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(day<10?'0':'')+day;
+  }
+
+  // ---------- 임시저장 ----------
+  function saveDraft(){
+    renderPass();
+    var o={temp:$('temp').checked, docNo:docNo, autoNo:autoNo, items:items};
+    FIELDS.forEach(function(id){o[id]=$(id).value;});
+    try{
+      localStorage.setItem(DRAFT_KEY,JSON.stringify(o));
+      var d=new Date(); $('saved').textContent='임시저장됨 '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
+    }catch(e){ $('saved').textContent=''; }
+  }
+  function loadDraft(){
+    var o=null;
+    try{ o=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null'); }catch(e){}
+    if(!o) return;
+    FIELDS.forEach(function(id){ if(typeof o[id]==='string') $(id).value=o[id]; });
+    if(typeof o.temp==='boolean') $('temp').checked=o.temp;
+    autoNo=o.autoNo||null;
+    if(Array.isArray(o.items) && o.items.length){
+      items=o.items.map(function(x){return {name:String(x.name||''),qty:String(x.qty||''),unit:String(x.unit||''),price:String(x.price||'')};});
+    }else if(o.qty||o.unit||o.price){ // 이전 버전 임시저장 호환
+      items=[{name:'',qty:String(o.qty||''),unit:String(o.unit||''),price:String(o.price||'')}];
+    }
+    renderItems();
+    if(itemsTotal()>0 && parseAmount()===itemsTotal()) $('amount').dataset.auto='1';
+    updAmtMode();
+    if(o.docNo){ docNo=o.docNo; if(validate(true)) render(); }
+    if(FIELDS.some(function(id){return o[id];})) $('saved').textContent='임시저장된 내용을 불러왔습니다';
+  }
+
+  // ---------- 검증/출력 ----------
+  var DEFAULT_AMT_HINT='숫자만 입력하세요. 금액은 항상 VAT 제외로 표기됩니다.';
+  function validate(silent){
+    var miss=[];
+    if(!$('site').value.trim()) miss.push('현장명');
+    if(!$('location').value.trim()) miss.push('작업위치');
+    if(!$('start').value || !$('end').value) miss.push('작업일시(착수일·완료일)');
+    if(parseAmount()===null) miss.push('공사금액');
+    if(!$('reason').value.trim()) miss.push('작업사유');
+    if(!$('content').value.trim()) miss.push('작업내용');
+    $('dateErr').textContent=''; $('amountHint').textContent=DEFAULT_AMT_HINT;
+    var bad=false;
+    if($('start').value && $('end').value && $('end').value<$('start').value){ $('dateErr').textContent='완료일이 착수일보다 앞설 수 없습니다.'; bad=true; }
+    if(Number.isNaN(parseAmount())){ $('amountHint').textContent='금액은 숫자만 입력할 수 있습니다.'; bad=true; }
+    if(miss.length){ $('formErr').textContent=silent?'':'입력이 필요한 항목: '+miss.join(', '); return false; }
+    if(bad){ $('formErr').textContent=silent?'':'입력값을 확인하세요.'; return false; }
+    $('formErr').textContent='';
+    return true;
+  }
+
+  function buildHtml(){
+    var amt=parseAmount();
+    var comma=amt.toLocaleString('en-US');
+    var title=$('title').value.trim() || $('content').value.trim().split('\n')[0];
+    var lines=$('content').value.replace(/\s+$/,'').split('\n').map(function(l){return '<p>'+(esc(l)||'&nbsp;')+'</p>';}).join('');
+    var recipient=$('recipient').value.trim(), site=$('site').value.trim(), writer=$('writer').value.trim();
+    var blank='<span class="blank">(미입력)</span>';
+    var kind=$('kind').value, trade=$('trade').value.trim(), basis=$('basis').value.trim();
+    var used=items.filter(itemUsed);
+    var est=$('amountState').value.indexOf('협의')===0;
+    var reasonHtml=$('reason').value.replace(/\s+$/,'').split('\n').map(function(l){return '<p>'+(esc(l)||'&nbsp;')+'</p>';}).join('');
+    var calcLine=used.length?'<p>산출내역:</p>'+used.map(function(it){return '<p>· '+esc(itemText(it))+'</p>';}).join(''):'';
+    var basisLine=basis?'<p>근거: '+esc(basis)+'</p>':'';
+    return ''+
+      '<h2>작 업 지 시 서</h2>'+
+      '<div class="meta">문서번호: '+esc(docNo)+'&nbsp;&nbsp;&nbsp;&nbsp;작성일: '+today()+'</div>'+
+      '<p>수신: '+(recipient?esc(recipient):blank)+' 귀하</p>'+
+      '<p>발신: 삼성물산 '+(site?esc(site):blank)+' 공사담당 '+(writer?esc(writer):blank)+'</p>'+
+      '<table>'+
+      '<tr><th>작업제목</th><td>'+esc(title)+'</td></tr>'+
+      '<tr><th>공사구분</th><td>'+esc(kind)+(trade?' / '+esc(trade):'')+'</td></tr>'+
+      '<tr><th>작업위치</th><td>'+esc($('location').value.trim())+'</td></tr>'+
+      '<tr><th>작업일시</th><td><p>착수: '+$('start').value+'</p><p>완료: '+$('end').value+'</p></td></tr>'+
+      '<tr><th>작업사유</th><td>'+reasonHtml+'</td></tr>'+
+      '<tr><th>공사금액</th><td><p>금액: 금 '+toKorean(amt)+'원정 (₩'+comma+') / VAT 제외'+(est?' / 예상금액(협의 중)':'')+'</p>'+calcLine+basisLine+'</td></tr>'+
+      '<tr><th>작업내용</th><td>'+lines+'</td></tr>'+
+      '</table>'+
+      '<p class="center">위와 같이 작업을 지시합니다.</p>'+
+      '<table class="appr"><tr><th>구분</th><th>작성</th><th>검토</th><th>승인</th></tr>'+
+      '<tr><th>서명/인</th><td>'+esc(writer)+'</td><td></td><td></td></tr></table>'+
+      '<p style="margin-top:14pt">발신: 삼성물산 '+esc(site)+' 공사담당 &nbsp;(서명/인)</p>'+
+      '<p>수신 확인: '+esc(recipient)+' 현장대리인 &nbsp;(서명/인)</p>';
+  }
+
+  function fit(){ // 좁은 화면에서 A4 미리보기를 화면 폭에 맞춰 축소
+    var s=$('sheet'), w=$('wrap');
+    s.style.zoom='';
+    var full=s.offsetWidth, avail=w.clientWidth;
+    if(avail && full>avail) s.style.zoom=(avail/full).toFixed(3);
+  }
+
+  function render(){
+    $('sheet').innerHTML=buildHtml();
+    ['share','print','word'].forEach(function(id){$(id).disabled=false;});
+    fit();
+  }
+  window.addEventListener('resize',fit);
+
+  function plainText(){
+    var amt=parseAmount();
+    var title=$('title').value.trim() || $('content').value.trim().split('\n')[0];
+    return ['[작업지시서] '+docNo,
+      '수신: '+($('recipient').value.trim()||'-')+' 귀하',
+      '발신: 삼성물산 '+($('site').value.trim()||'-')+' 공사담당 '+($('writer').value.trim()||'-'),
+      '',
+      '1. 작업제목: '+title,
+      '2. 공사구분: '+$('kind').value+($('trade').value.trim()?' / '+$('trade').value.trim():''),
+      '3. 작업위치: '+$('location').value.trim(),
+      '4. 작업일시: '+$('start').value+' ~ '+$('end').value,
+      '5. 작업사유: '+$('reason').value.replace(/\s+$/,''),
+      '6. 공사금액: 금 '+toKorean(amt)+'원정 (₩'+amt.toLocaleString('en-US')+') / VAT 제외'+($('amountState').value.indexOf('협의')===0?' / 예상금액(협의 중)':'')
+        +(items.filter(itemUsed).length?'\n    산출내역:\n'+items.filter(itemUsed).map(function(it){return '    · '+itemText(it);}).join('\n'):'')
+        +($('basis').value.trim()?'\n    근거: '+$('basis').value.trim():''),
+      '7. 작업내용:',
+      $('content').value.replace(/\s+$/,''),
+      '',
+      '위와 같이 작업을 지시합니다.'].join('\n');
+  }
+
+  function wordBlob(){
+    var css='@page{size:A4 portrait;margin:25.4mm}body{font-family:"맑은 고딕";font-size:11pt}h2{text-align:center;font-size:20pt}.meta{text-align:right}table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:5pt 7pt}th{background:#e7e6e6;text-align:center}.center{text-align:center}.appr td,.appr th{text-align:center}.appr td{height:45pt}p{margin:0 0 4pt}';
+    var html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>'+esc(docNo)+'</title><style>'+css+'</style></head><body>'+buildHtml()+'</body></html>';
+    return new Blob(['﻿',html],{type:'application/msword'});
+  }
+  function fileName(){ return String(docNo).replace(/[()]/g,'')+'.doc'; }
+
+  // ---------- 이벤트 ----------
+  $('make').addEventListener('click',function(){
+    if(!validate(false)) return;
+    docNo=pickNo();
+    render(); saveDraft();
+    if(window.matchMedia('(max-width:900px)').matches) $('outPanel').scrollIntoView({behavior:'smooth'});
+  });
+
+  FIELDS.concat(['temp']).forEach(function(id){
+    $(id).addEventListener('input',function(){
+      if(id==='temp' && docNo) docNo=pickNo();
+      if(docNo && validate(true)) render();
+      saveDraft();
+    });
+  });
+
+  $('reset').addEventListener('click',function(){
+    if(FIELDS.some(function(id){return $(id).value;}) && !confirm('입력한 내용을 모두 지우고 새로 작성할까요?')) return;
+    FIELDS.forEach(function(id){$(id).value='';});
+    items=[newItem()]; renderItems(); $('amount').dataset.auto='';
+    $('kind').selectedIndex=0; $('amountState').selectedIndex=0; renderPass(); updAmtMode();
+    docNo=null; autoNo=null; $('formErr').textContent=''; $('dateErr').textContent=''; $('amountHint').textContent=DEFAULT_AMT_HINT;
+    ['share','print','word'].forEach(function(id){$(id).disabled=true;});
+    $('sheet').style.zoom='';
+    $('sheet').innerHTML='<div class="empty">입력 후 "작업지시서 만들기"를 누르세요.</div>';
+    try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
+    $('saved').textContent='';
+  });
+
+  $('print').addEventListener('click',function(){window.print();});
+
+  $('word').addEventListener('click',function(){
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(wordBlob()); a.download=fileName();
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+  });
+
+  // ---------- 공유: 받는 사람 입력 → 메일 앱으로 (Word 첨부 준비) ----------
+  var MAIL_KEY='work-order-last-mail';
+  function isMobile(){ return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent||''); }
+  function b64utf8(str){ return btoa(unescape(encodeURIComponent(str))); }
+  function wrap76(s){ return s.replace(/(.{76})/g,'$1\r\n'); }
+  function blobToB64(blob){
+    return new Promise(function(res,rej){
+      var r=new FileReader();
+      r.onload=function(){ res(String(r.result).split(',')[1]||''); };
+      r.onerror=rej; r.readAsDataURL(blob);
+    });
+  }
+  function downloadBlob(blob,name){
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download=name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+  }
+  function buildEml(to,subject,body,b64,fname){
+    var bd='----=_WO_'+Date.now().toString(36);
+    var ascii=fname.replace(/[^\x20-\x7E]/g,'_');
+    return ['X-Unsent: 1',
+      'To: '+to,
+      'Subject: =?UTF-8?B?'+b64utf8(subject)+'?=',
+      'MIME-Version: 1.0',
+      'Content-Type: multipart/mixed; boundary="'+bd+'"',
+      '',
+      '--'+bd,
+      'Content-Type: text/plain; charset="UTF-8"',
+      'Content-Transfer-Encoding: base64',
+      '',
+      wrap76(b64utf8(body)),
+      '--'+bd,
+      'Content-Type: application/msword; name="'+ascii+'"',
+      'Content-Transfer-Encoding: base64',
+      'Content-Disposition: attachment; filename="'+ascii+'"; filename*=UTF-8\'\''+encodeURIComponent(fname),
+      '',
+      wrap76(b64),
+      '--'+bd+'--',
+      ''].join('\r\n');
+  }
+  function parseTo(){
+    var parts=$('mTo').value.split(/[,;\s]+/).filter(Boolean);
+    if(!parts.length) return {err:'받는 사람 이메일을 입력하세요.'};
+    for(var i=0;i<parts.length;i++){
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parts[i])) return {err:'이메일 형식을 확인하세요: '+parts[i]};
+    }
+    return {list:parts};
+  }
+  function openMail(){
+    var title=$('title').value.trim()||$('content').value.trim().split('\n')[0];
+    $('mTo').value=(function(){ try{return localStorage.getItem(MAIL_KEY)||'';}catch(e){return '';} })();
+    $('mSub').value='[작업지시서] '+title;
+    $('mBody').value=plainText();
+    $('mErr').textContent=''; $('mNote').textContent='';
+    $('mailModal').classList.add('on');
+    $('mTo').focus();
+  }
+  function closeMail(){ $('mailModal').classList.remove('on'); }
+  $('share').addEventListener('click',openMail);
+  $('mClose').addEventListener('click',closeMail);
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeMail(); });
+
+  $('mGo').addEventListener('click',function(){
+    var r=parseTo(); if(r.err){ $('mErr').textContent=r.err; return; }
+    $('mErr').textContent='';
+    var to=r.list.join(', ');
+    try{ localStorage.setItem(MAIL_KEY,to); }catch(e){}
+    // 네이버 메일 열기 (클릭 직후에 열어야 팝업이 막히지 않음)
+    var w=window.open('https://mail.naver.com/','_blank');
+    // Word 파일 내려받기 + 본문 복사
+    downloadBlob(wordBlob(),fileName());
+    var body=$('mBody').value;
+    try{ if(navigator.clipboard) navigator.clipboard.writeText(body).catch(function(){}); }catch(e){}
+    $('mNote').textContent=(w?'네이버 메일을 열었습니다. ':'네이버 메일 창이 차단되었습니다. 팝업을 허용하거나 mail.naver.com에 직접 접속하세요. ')+
+      'Word 파일을 내려받았고 본문은 복사했습니다. 메일 쓰기에서 받는 사람 ('+to+')과 제목을 입력하고, 본문을 붙여 넣고, Word 파일을 첨부한 뒤 보내기는 직접 누르세요.';
+  });
+
+  $('mMailto').addEventListener('click',function(){
+    var r=parseTo(); if(r.err){ $('mErr').textContent=r.err; return; }
+    $('mErr').textContent='';
+    downloadBlob(wordBlob(),fileName());
+    var body=$('mBody').value; if(body.length>1500) body=body.slice(0,1500)+'\n…(이하 생략, 전체 내용은 첨부 Word 파일 참고)';
+    location.href='mailto:'+r.list.map(encodeURIComponent).join(',')+'?subject='+encodeURIComponent($('mSub').value)+'&body='+encodeURIComponent(body);
+    $('mNote').textContent='Word 파일을 내려받았습니다. 열린 메일에 직접 첨부해 주세요. (메일 링크는 첨부를 자동으로 넣지 못합니다.)';
+  });
+
+  $('mCopy').addEventListener('click',function(){
+    var text=$('mBody').value;
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){toast('작업지시서 내용을 복사했습니다.');},function(){toast('복사가 막혀 있습니다.');});
+    }else{
+      var ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy'); toast('작업지시서 내용을 복사했습니다.'); }catch(e){ toast('복사가 막혀 있습니다.'); }
+      ta.remove();
+    }
+  });
+
+  renderItems();
+  loadDraft();
+  renderPass();
+})();
+</script>
+</body>
+</html>
