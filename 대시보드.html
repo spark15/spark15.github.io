@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>㈜테스트토건 클레임 검토 대시보드 (가상 데이터)</title>
+<style>
+:root{--fg:#1f2328;--muted:#656d76;--bg:#fff;--panel:#f6f8fa;--line:#d0d7de;--ok:#1a7f37;--warn:#bf8700;--bad:#cf222e;--info:#0969da;--radius:10px}
+@media (prefers-color-scheme:dark){:root{--fg:#e6edf3;--muted:#9198a1;--bg:#0d1117;--panel:#161b22;--line:#30363d;--ok:#3fb950;--warn:#d29922;--bad:#f85149;--info:#58a6ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif;line-height:1.5}
+.cc{max-width:1100px;margin:0 auto;padding:24px 20px 48px;display:grid;gap:20px}
+h1{font-family:'Noto Serif KR',Georgia,serif;font-weight:400;font-size:28px;margin:6px 0}
+h2{font-size:16px;margin:0 0 10px}
+h3{font-size:14px;margin:0 0 8px}
+p{margin:0}
+.badge{display:inline-block;font-size:12px;padding:2px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.lead{font-size:16px;line-height:1.6;margin-top:6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi .l{font-size:12px;color:var(--muted)}
+.kpi .v{font-family:'Noto Serif KR',Georgia,serif;font-size:24px;font-variant-numeric:tabular-nums;margin:2px 0}
+.kpi .s{font-size:12px;color:var(--muted)}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 20px;margin:0 0 16px}
+.dl dt{font-size:12px;color:var(--muted)}
+.dl dd{margin:2px 0 0;font-size:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.wrap{overflow-x:auto}
+.t{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.t th{text-align:left;font-weight:500;color:var(--muted);border-bottom:1px solid var(--line);padding:6px 8px;white-space:nowrap}
+.t td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
+.claims{min-width:640px}
+.claims tbody tr{cursor:pointer}
+.claims tbody tr:hover{background:color-mix(in srgb,var(--fg) 5%,transparent)}
+.claims tbody tr.sel{background:color-mix(in srgb,var(--fg) 9%,transparent);box-shadow:inset 3px 0 0 var(--fg)}
+.chip{--c:var(--muted);display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--c);white-space:nowrap}
+.chip::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--c)}
+.flts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+.flt{font:inherit;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer}
+.flt[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.detail{margin-top:14px;background:var(--bg)}
+.chart{position:relative;min-height:120px}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.2);font-size:12px;padding:4px 8px;border-radius:6px;white-space:nowrap;display:none}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.note{font-size:12px;color:var(--muted)}
+.file{display:inline-block;margin:0 8px 2px 0;font-size:12px;color:var(--fg);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+.file::before{content:'\1F4CE\00a0'}
+</style>
+</head>
+<body>
+<div class="cc">
+<header>
+<span class="badge">시험용 가상 데이터 · AI 초안, 담당자 확인 필요</span>
+<h1>㈜테스트토건 클레임 검토 대시보드</h1>
+<p class="lead">총 <b data-k="n_total"></b>건, 청구 합계 <b data-k="claim_total"></b>원 중 <b data-k="n_pending"></b>건은 보완요청 중이고 <b data-k="n_confirm"></b>건은 담당자 확인을 기다립니다. 인정액이 확인된 금액은 <b data-k="approved_sum"></b>원입니다.</p>
+</header>
+<section class="kpis">
+<div class="card kpi"><div class="l">청구 항목</div><div class="v"><b data-k="n_total"></b>건</div><div class="s">협력사 정산 클레임</div></div>
+<div class="card kpi"><div class="l">정산요청금액</div><div class="v"><b data-k="claim_total"></b>원</div><div class="s">협력사가 청구한 합계</div></div>
+<div class="card kpi"><div class="l">인정액 확인</div><div class="v"><b data-k="approved_sum"></b>원</div><div class="s">금액 미확인 <b data-k="n_unknown"></b>건 별도</div></div>
+<div class="card kpi"><div class="l">보완요청</div><div class="v"><b data-k="n_pending"></b>건</div><div class="s">보완요청·확인필요 청구금액 <b data-k="pending_amount"></b>원</div></div>
+<div class="card kpi"><div class="l">지급불가·정산 제외</div><div class="v"><b data-k="n_reject"></b>건</div><div class="s">사유 공문 대상</div></div>
+<div class="card kpi"><div class="l">담당자 결정 필요</div><div class="v"><b data-k="n_owner"></b>건</div><div class="s">아래 목록 참고</div></div>
+</section>
+<section class="card">
+<h2>협력사 계약현황</h2>
+<dl class="dl">
+<div><dt>협력사</dt><dd data-i="vendor"></dd></div>
+<div><dt>현장</dt><dd data-i="site"></dd></div>
+<div><dt>공사명</dt><dd data-i="work"></dd></div>
+<div><dt>계약금액</dt><dd data-i="amount"></dd></div>
+<div><dt>계약기간</dt><dd data-i="period"></dd></div>
+<div><dt>계약문서</dt><dd data-i="docs"></dd></div>
+<div><dt>결재선</dt><dd data-i="approval"></dd></div>
+</dl>
+<div class="two">
+<div><h3>계약 단가표</h3><div class="wrap"><table class="t"><thead><tr><th>공종</th><th>규격</th><th>단위</th><th>계약단가</th></tr></thead><tbody id="items"></tbody></table></div></div>
+<div><h3>계약 주요 조건</h3><div class="wrap"><table class="t"><thead><tr><th>조항</th><th>구분</th><th>내용</th><th>효과</th></tr></thead><tbody id="terms"></tbody></table></div></div>
+</div>
+</section>
+<section class="card">
+<h2>클레임 항목과 검토 상태</h2>
+<p class="note">행을 누르면 아래에 항목 상세가 나옵니다. 제출 근거의 파일 이름을 누르면 첨부파일이 열립니다.</p>
+<div class="flts" id="flts"></div>
+<div class="wrap"><table class="t claims"><thead><tr><th>No</th><th>항목</th><th>청구금액</th><th>제출 근거 (첨부파일)</th><th>검토 상태</th><th>인정액(초안)</th><th>공문 반영</th></tr></thead><tbody id="claims"></tbody></table></div>
+<div class="card detail" id="detail"></div>
+</section>
+<section class="two">
+<div class="card"><h2>판정별 건수</h2><div class="chart" id="chart_n"></div></div>
+<div class="card"><h2>판정별 청구금액</h2><div class="chart" id="chart_amt"></div></div>
+</section>
+<section class="two">
+<div class="card"><h2>검토 진행</h2><ol class="list" id="steps"></ol></div>
+<div class="card"><h2>담당자 결정 필요</h2><ul class="list" id="owners"></ul></div>
+</section>
+<p class="note">인정액과 판정은 AI 초안이며 최종 확정은 담당자가 합니다. 모든 이름과 금액은 시험용 가상 값입니다. 첨부파일은 이 파일과 같은 폴더의 「첨부」 폴더에 있어야 열립니다.</p>
+</div>
+<script>
+const D={"claims": [{"no": 1, "item": "거푸집 박리제", "reason": "박리제 추가 사용", "qty_text": "1식 × 500,000원", "claim_amount": 500000, "claim_text": "500,000원", "evidence": "사진·구매내역", "status": "지급불가", "approved": 0, "approved_text": "0원", "basis": "박리제는 단가정의서의 합판거푸집 단가에 포함", "clause": "계약서 제8조 · 단가정의서", "request": "—", "next_action": "사유 통보", "letter": "공문 2항", "owner_needed": ""}, {"no": 2, "item": "자재 현장 내 소운반", "reason": "소운반 인력 투입", "qty_text": "15일 × 180,000원", "claim_amount": 2700000, "claim_text": "2,700,000원", "evidence": "일보", "status": "지급불가", "approved": 0, "approved_text": "0원", "basis": "현장 내 소운반은 계약단가에 포함", "clause": "계약서 제8조 · 단가정의서", "request": "—", "next_action": "사유 통보", "letter": "공문 2항", "owner_needed": ""}, {"no": 3, "item": "야간 작업 가산", "reason": "야간 타설 작업", "qty_text": "1식 × 1,500,000원", "claim_amount": 1500000, "claim_text": "1,500,000원", "evidence": "작업지시서 요건 완비", "status": "추가비용가능", "approved": null, "approved_text": "미확인", "basis": "별도정산 항목이고 서면 지시 요건 충족. 가산 금액 산정 기준이 계약서에 없음", "clause": "계약서 제9조 1호 · 제10조", "request": "—", "next_action": "금액 산정 기준 확인 후 별도 보고", "letter": "내부 보고", "owner_needed": "야간 가산 금액 산정 기준"}, {"no": 4, "item": "동절기 보온양생", "reason": "동절기 양생 작업", "qty_text": "1식 × 900,000원", "claim_amount": 900000, "claim_text": "900,000원", "evidence": "사진만 (작업지시서 없음)", "status": "보완요청", "approved": null, "approved_text": "—", "basis": "별도정산 항목이나 서면 작업지시가 없음", "clause": "계약서 제9조 2호 · 제10조 1항", "request": "작업지시서 또는 회의록(요건 4가지), 시방서 양생계획", "next_action": "보완자료 요청", "letter": "공문 1항", "owner_needed": ""}, {"no": 5, "item": "도장 두께 초과 시공", "reason": "도막 두께 상향", "qty_text": "300㎡ × 3,000원", "claim_amount": 900000, "claim_text": "900,000원", "evidence": "작업지시서 요건 완비 (사유: 설계변경)", "status": "추가비용가능", "approved": null, "approved_text": "미확인", "basis": "시방서 기준 초과 시공이고 서면 지시 요건 충족. 초과분 단가 산정 기준이 문서에 없음", "clause": "시방서 1항 · 계약서 제10조", "request": "—", "next_action": "초과분 금액 확인 후 별도 보고", "letter": "내부 보고", "owner_needed": "시공 두께 실측 자료를 이번 공문에 함께 요청할지"}, {"no": 6, "item": "도장 두께 초과 시공", "reason": "도막 두께 상향", "qty_text": "200㎡ × 3,000원", "claim_amount": 600000, "claim_text": "600,000원", "evidence": "사진만 (작업지시서 없음)", "status": "정산대상아님", "approved": 0, "approved_text": "0원", "basis": "서면 작업지시 없이 수급인이 임의로 시공한 부분", "clause": "계약서 제10조 2항 · 시방서 1항", "request": "—", "next_action": "사유 통보", "letter": "공문 2항", "owner_needed": ""}, {"no": 7, "item": "외부비계 추가 설치", "reason": "추가 물량 설치", "qty_text": "400㎡ × 8,000원", "claim_amount": 3200000, "claim_text": "3,200,000원", "evidence": "작업지시서 (변경 사유 없음)", "status": "보완요청", "approved": null, "approved_text": "—", "basis": "지시서에 변경 사유가 빠짐", "clause": "계약서 제9조 3호 · 제10조 1항 · 제12조", "request": "변경 사유가 적힌 작업지시서, 발주처 승인 설계변경 근거", "next_action": "보완자료 요청", "letter": "공문 1항", "owner_needed": ""}, {"no": 8, "item": "철근 재배근", "reason": "추가 배근 작업", "qty_text": "2ton × 1,500,000원", "claim_amount": 3000000, "claim_text": "3,000,000원", "evidence": "NCR · 재작업 요청 공문", "status": "확인필요", "approved": null, "approved_text": "—", "basis": "귀책 재작업 후보. 담당자 최종 확인 전에는 확정하지 않음", "clause": "계약서 제11조", "request": "—", "next_action": "담당자 귀책 확인 대기", "letter": "내부 보고", "owner_needed": "귀책 여부 최종 확인"}, {"no": 9, "item": "콘크리트 면 보수", "reason": "추가 보수 작업", "qty_text": "1식 × 1,200,000원", "claim_amount": 1200000, "claim_text": "1,200,000원", "evidence": "사진만", "status": "보완요청", "approved": null, "approved_text": "—", "basis": "귀책 여부를 확인할 서면이 없음", "clause": "계약서 제10조 · 제11조", "request": "담당자 확인 서류(작업지시서 양식 준용, 3인 서명), 보수 범위·수량 산출서", "next_action": "보완자료 요청", "letter": "공문 1항", "owner_needed": ""}, {"no": 10, "item": "곡면 특수거푸집", "reason": "신규 공종 시공", "qty_text": "45㎡ × 95,000원", "claim_amount": 4275000, "claim_text": "4,275,000원", "evidence": "작업지시서 요건 완비, 산출서·도면·사진", "status": "보완요청", "approved": null, "approved_text": "잠정 2,835,000원", "basis": "신규공종. 유사 공종은 담당자가 지정해야 함. 잠정: 70,000원 × 90% × 45㎡", "clause": "계약서 제13조 · 시방서 3항", "request": "담당자의 유사 공종 지정 확인, 곡면 형상 승인 도면", "next_action": "보완자료 요청", "letter": "공문 1항", "owner_needed": "유사 공종 지정"}, {"no": 11, "item": "특수 방수 보강", "reason": "신규 공종 시공", "qty_text": "60㎡ × 55,000원", "claim_amount": 3300000, "claim_text": "3,300,000원", "evidence": "작업지시서 요건 완비, 견적서 1부", "status": "보완요청", "approved": null, "approved_text": "—", "basis": "유사 공종이 없어 견적서 3부와 산출내역서가 필요", "clause": "계약서 제13조 2항 · 3항", "request": "견적서 추가 2부, 산출내역서, 유사 공종 없음 확인", "next_action": "보완자료 요청", "letter": "공문 1항", "owner_needed": ""}, {"no": 12, "item": "재도장 (발주처 요청)", "reason": "발주처 승인 설계변경 재도장", "qty_text": "600㎡ × 14,000원", "claim_amount": 8400000, "claim_text": "8,400,000원", "evidence": "작업지시서 · 설계변경 승인서", "status": "추가비용가능", "approved": 7200000, "approved_text": "7,200,000원", "basis": "설계변경 추가 물량이라 계약단가 12,000원 적용. 단가 초과분 1,200,000원은 불인정", "clause": "계약서 제9조 3호 · 제12조", "request": "—", "next_action": "별도 보고", "letter": "내부 보고", "owner_needed": ""}], "info": {"vendor": "㈜테스트토건 (가상)", "site": "가나다 현장 (가상)", "work": "구조 및 마감 공사 (가상)", "amount": "1,850,000,000원 (가상)", "period": "2026-03-01 ~ 2027-02-28 (가상)", "docs": "계약서 · 단가정의서 · 시방서 · 계약내역서", "approval": "공사담당 → 공사팀장 → 현장소장 (최종 결재)"}, "items": [{"item": "합판거푸집", "spec": "합판 12mm", "unit": "㎡", "price": 25000, "price_text": "25,000원"}, {"item": "일반 특수거푸집", "spec": "일반 형상", "unit": "㎡", "price": 70000, "price_text": "70,000원"}, {"item": "철근 가공조립", "spec": "SD400", "unit": "ton", "price": 1100000, "price_text": "1,100,000원"}, {"item": "도장공사", "spec": "시방서 기준 두께", "unit": "㎡", "price": 12000, "price_text": "12,000원"}, {"item": "외부비계", "spec": "강관비계", "unit": "㎡", "price": 8000, "price_text": "8,000원"}, {"item": "우레탄 도막방수", "spec": "3mm", "unit": "㎡", "price": 30000, "price_text": "30,000원"}], "terms": [{"clause": "제8조", "title": "단가 포함 범위", "summary": "소운반, 가설재, 장비 손료와 단가정의서 포함 부자재는 별도 청구 불가", "effect": "포함"}, {"clause": "제9조", "title": "별도정산 항목", "summary": "야간작업 가산, 동절기 보온양생, 승인된 설계변경 추가 물량. 서면 작업지시 요건 필요", "effect": "별도정산"}, {"clause": "제10조", "title": "작업지시", "summary": "서면 지시에 공종·범위, 변경사항, 지시자 서명, 변경 사유가 모두 있어야 인정. 임의시공은 정산 제외", "effect": "요건"}, {"clause": "제11조", "title": "귀책 재작업", "summary": "협력사 귀책 재작업은 정산 제외. 귀책은 담당자가 확인", "effect": "제외"}, {"clause": "제12조", "title": "설계변경 정산", "summary": "계약내역에 있는 공종은 계약단가 적용", "effect": "계약단가"}, {"clause": "제13조", "title": "신규단가 검토기준", "summary": "유사 공종 계약단가의 90%, 없으면 견적서 3부 중 최저 견적 기준. 근거 미비 시 보완 요청", "effect": "신규단가"}, {"clause": "제15조", "title": "결재", "summary": "공사담당, 공사팀장, 현장소장 순서. 최종 결재권자는 현장소장", "effect": "결재"}], "steps": [{"step": "접수", "status": "완료", "note": "클레임 내역서 12건 접수"}, {"step": "항목별 판정", "status": "완료", "note": "12건 초안 판정"}, {"step": "공문 초안", "status": "완료", "note": "보완요청 5건과 사유 3건을 한 개의 공문으로 작성"}, {"step": "공문 점검", "status": "완료", "note": "조항·금액·어조 점검, 수정 3건 반영"}, {"step": "워드 저장", "status": "완료", "note": "로고 포함 .docx 1건 저장"}, {"step": "담당자 확인", "status": "대기", "note": "유사 공종 지정, 귀책 확인, 금액 산정 기준"}, {"step": "결재", "status": "대기", "note": "공사담당 → 공사팀장 → 현장소장"}], "files": [{"fid": "1-1", "no": 1, "name": "현장사진_박리제.png", "kind": "사진", "path": "첨부/현장사진_박리제.png"}, {"fid": "1-2", "no": 1, "name": "구매내역_박리제.pdf", "kind": "구매내역", "path": "첨부/구매내역_박리제.pdf"}, {"fid": "2-1", "no": 2, "name": "일보_소운반.pdf", "kind": "일보", "path": "첨부/일보_소운반.pdf"}, {"fid": "3-1", "no": 3, "name": "야간작업지시서.pdf", "kind": "작업지시서", "path": "첨부/야간작업지시서.pdf"}, {"fid": "4-1", "no": 4, "name": "현장사진_보온양생.png", "kind": "사진", "path": "첨부/현장사진_보온양생.png"}, {"fid": "5-1", "no": 5, "name": "작업지시서_도장두께.pdf", "kind": "작업지시서", "path": "첨부/작업지시서_도장두께.pdf"}, {"fid": "6-1", "no": 6, "name": "현장사진_도장.png", "kind": "사진", "path": "첨부/현장사진_도장.png"}, {"fid": "7-1", "no": 7, "name": "작업지시서_외부비계.pdf", "kind": "작업지시서", "path": "첨부/작업지시서_외부비계.pdf"}, {"fid": "8-1", "no": 8, "name": "NCR_철근재배근.pdf", "kind": "NCR", "path": "첨부/NCR_철근재배근.pdf"}, {"fid": "8-2", "no": 8, "name": "재작업요청공문.pdf", "kind": "공문", "path": "첨부/재작업요청공문.pdf"}, {"fid": "9-1", "no": 9, "name": "현장사진_콘크리트보수.png", "kind": "사진", "path": "첨부/현장사진_콘크리트보수.png"}, {"fid": "10-1", "no": 10, "name": "작업지시서_곡면거푸집.pdf", "kind": "작업지시서", "path": "첨부/작업지시서_곡면거푸집.pdf"}, {"fid": "10-2", "no": 10, "name": "산출서_곡면거푸집.pdf", "kind": "산출서", "path": "첨부/산출서_곡면거푸집.pdf"}, {"fid": "10-3", "no": 10, "name": "도면_곡면거푸집.pdf", "kind": "도면", "path": "첨부/도면_곡면거푸집.pdf"}, {"fid": "10-4", "no": 10, "name": "현장사진_곡면거푸집.png", "kind": "사진", "path": "첨부/현장사진_곡면거푸집.png"}, {"fid": "11-1", "no": 11, "name": "작업지시서_특수방수.pdf", "kind": "작업지시서", "path": "첨부/작업지시서_특수방수.pdf"}, {"fid": "11-2", "no": 11, "name": "견적서_1부.pdf", "kind": "견적서", "path": "첨부/견적서_1부.pdf"}, {"fid": "12-1", "no": 12, "name": "작업지시서_재도장.pdf", "kind": "작업지시서", "path": "첨부/작업지시서_재도장.pdf"}, {"fid": "12-2", "no": 12, "name": "설계변경승인서.pdf", "kind": "승인서", "path": "첨부/설계변경승인서.pdf"}]};
+const fmt=n=>Number(n).toLocaleString('ko-KR');
+const STATUS=['지급불가','정산대상아님','추가비용가능','보완요청','확인필요'];
+const COL={'지급불가':'var(--bad)','정산대상아님':'var(--muted)','추가비용가능':'var(--ok)','보완요청':'var(--warn)','확인필요':'var(--info)','완료':'var(--ok)','대기':'var(--warn)'};
+const mk=(tag,text,attrs)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(attrs)Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));return e;};
+const chip=l=>{const c=mk('span',l,{class:'chip'});c.style.setProperty('--c',COL[l]||'var(--muted)');return c;};
+const sum=(a,f)=>a.reduce((s,r)=>s+(+f(r)||0),0);
+const C=D.claims;
+const by=s=>C.filter(r=>r.status===s);
+const K={n_total:C.length,claim_total:sum(C,r=>r.claim_amount),n_pending:by('보완요청').length,n_confirm:by('확인필요').length,n_reject:by('지급불가').length+by('정산대상아님').length,approved_sum:sum(C,r=>r.approved),n_unknown:by('추가비용가능').filter(r=>r.approved==null).length,pending_amount:sum(by('보완요청').concat(by('확인필요')),r=>r.claim_amount),n_owner:C.filter(r=>r.owner_needed).length};
+document.querySelectorAll('[data-k]').forEach(e=>e.textContent=fmt(K[e.dataset.k]));
+document.querySelectorAll('[data-i]').forEach(e=>e.textContent=D.info[e.dataset.i]);
+const fill=(id,rows,cols)=>{$(id).replaceChildren(...rows.map(r=>{const tr=mk('tr');cols.forEach(c=>tr.appendChild(mk('td',r[c])));return tr;}));};
+function $(s){return document.querySelector(s);}
+fill('#items',D.items,['item','spec','unit','price_text']);
+fill('#terms',D.terms,['clause','title','summary','effect']);
+let flt='',sel=10;
+const fileLinks=(no,parent)=>{const list=D.files.filter(x=>x.no===no);if(!list.length){parent.textContent='—';return;}list.forEach(x=>{const l=mk('a',x.name,{href:encodeURI(x.path),target:'_blank',rel:'noopener',class:'file'});l.addEventListener('click',e=>e.stopPropagation());parent.appendChild(l);});};
+function drawClaims(){
+  $('#claims').replaceChildren(...C.filter(r=>!flt||r.status===flt).map(r=>{
+    const tr=mk('tr',null,{tabindex:'0'});if(r.no===sel)tr.classList.add('sel');
+    ['no','item','claim_text','files','status','approved_text','letter'].forEach(f=>{const td=mk('td');if(f==='status')td.appendChild(chip(r.status));else if(f==='files')fileLinks(r.no,td);else td.textContent=r[f];tr.appendChild(td);});
+    tr.onclick=()=>{sel=r.no;drawClaims();drawDetail();};
+    tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tr.click();}};
+    return tr;}));
+}
+function drawDetail(){
+  const r=C.find(x=>x.no===sel);const box=$('#detail');box.replaceChildren();
+  if(!r)return;
+  const h=mk('h3');h.append('No '+r.no+' · '+r.item);box.appendChild(h);
+  const dl=mk('dl',null,{class:'dl'});
+  [['검토 상태','status'],['청구 사유','reason'],['수량 × 단가','qty_text'],['청구금액','claim_text'],['인정액(초안)','approved_text'],['제출 근거','evidence'],['첨부파일','files'],['검토 사유','basis'],['근거 조항','clause'],['요청 자료','request'],['다음 조치','next_action'],['공문 반영','letter'],['담당자 결정','owner_needed']].forEach(([label,f])=>{
+    const d=mk('div');d.appendChild(mk('dt',label));const dd=mk('dd');
+    if(f==='status')dd.appendChild(chip(r.status));else if(f==='files')fileLinks(r.no,dd);else dd.textContent=r[f]===''?'—':r[f];
+    d.appendChild(dd);dl.appendChild(d);});
+  box.appendChild(dl);
+}
+const fl=$('#flts');
+[['','전체']].concat(STATUS.map(s=>[s,s])).forEach(([v,l],i)=>{const b=mk('button',l,{class:'flt','aria-pressed':String(i===0)});b.onclick=()=>{flt=v;fl.querySelectorAll('.flt').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));drawClaims();};fl.appendChild(b);});
+const BYS=STATUS.map(s=>{const a=by(s);return {status:s,n:a.length,amount:sum(a,r=>r.claim_amount)};});
+const NS='http://www.w3.org/2000/svg';
+function bar(id,field,label){
+  const el=$(id);el.replaceChildren();
+  const W=Math.max(el.clientWidth,240),rh=34;
+  const vt=r=>field==='n'?r.n+'건':fmt(Math.round(r.amount/10000))+'만원';
+  const svg=document.createElementNS(NS,'svg');svg.setAttribute('width',W);svg.setAttribute('height',BYS.length*rh+8);svg.setAttribute('role','img');
+  svg.setAttribute('aria-label',label+': '+BYS.map(r=>r.status+' '+(field==='n'?r.n+'건':fmt(r.amount)+'원')).join(', '));
+  el.appendChild(svg);
+  const T=(x,y,t,fill)=>{const e=document.createElementNS(NS,'text');e.setAttribute('x',x);e.setAttribute('y',y);e.setAttribute('dy','0.35em');e.style.fontSize='13px';e.style.fill=fill;e.textContent=t;svg.appendChild(e);return e;};
+  const mt=t=>{const e=T(0,0,t,'var(--fg)');const w=e.getComputedTextLength();e.remove();return w;};
+  const lw=Math.max(...BYS.map(r=>mt(r.status)))+12,vw=Math.max(...BYS.map(r=>mt(vt(r))))+10;
+  const mx=Math.max(...BYS.map(r=>r[field]))||1,avail=Math.max(W-lw-vw,20);
+  const tip=mk('div',null,{class:'tip'});el.appendChild(tip);
+  BYS.forEach((r,i)=>{const y=i*rh+4,bw=r[field]/mx*avail;
+    T(0,y+rh/2,r.status,'var(--muted)');
+    const rc=document.createElementNS(NS,'rect');rc.setAttribute('x',lw);rc.setAttribute('y',y+5);rc.setAttribute('width',Math.max(bw,r[field]>0?2:0));rc.setAttribute('height',rh-12);rc.setAttribute('rx',3);rc.style.fill=COL[r.status];svg.appendChild(rc);
+    T(lw+bw+6,y+rh/2,vt(r),'var(--fg)');
+    const hit=document.createElementNS(NS,'rect');hit.setAttribute('x',0);hit.setAttribute('y',y);hit.setAttribute('width',W);hit.setAttribute('height',rh);hit.style.fill='transparent';
+    hit.addEventListener('mousemove',ev=>{const b=el.getBoundingClientRect();tip.textContent=r.status+' · '+r.n+'건 · '+fmt(r.amount)+'원';tip.style.display='block';tip.style.left=Math.max(0,Math.min(ev.clientX-b.left+10,W-tip.offsetWidth))+'px';tip.style.top=(y-26<0?y+rh:y-26)+'px';});
+    hit.addEventListener('mouseleave',()=>{tip.style.display='none';});
+    svg.appendChild(hit);});
+}
+const drawCharts=()=>{bar('#chart_n','n','판정별 건수');bar('#chart_amt','amount','판정별 청구금액');};
+const st=$('#steps');D.steps.forEach(r=>{const li=mk('li');li.appendChild(mk('b',r.step));li.appendChild(chip(r.status));li.appendChild(mk('span',r.note,{class:'note'}));st.appendChild(li);});
+const ow=$('#owners');C.filter(r=>r.owner_needed).forEach(r=>{const li=mk('li');li.appendChild(mk('span','No '+r.no,{class:'note'}));li.appendChild(mk('b',r.item));li.appendChild(mk('span',r.owner_needed));ow.appendChild(li);});
+drawClaims();drawDetail();drawCharts();
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(drawCharts,120);});
+</script>
+</body>
+</html>
