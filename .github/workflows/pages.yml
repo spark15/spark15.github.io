@@ -1,6 +1,4 @@
-# 빌드 없이 저장소 파일을 그대로 GitHub Pages에 배포합니다.
-# 사용하려면 Settings → Pages → Source를 "GitHub Actions"로 설정해야 합니다.
-name: Deploy Pages (no build)
+name: Deploy Pages
 
 on:
   push:
@@ -12,21 +10,30 @@ permissions:
   pages: write
   id-token: write
 
-# 진행 중인 배포는 끝까지 두고, 대기 중인 건 최신 것 하나만 남깁니다.
+# 배포 중에 들어온 push는 마지막 것만 이어서 배포합니다. 마지막 배포에 앞선 파일이 모두 들어 있습니다.
 concurrency:
-  group: pages
+  group: pages-deploy
   cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/upload-pages-artifact@v3
+      # 저장소 설정의 Pages Source가 아직 "Deploy from a branch"이면 배포하지 않고 넘어갑니다.
+      - id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "type=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type || true)" >> "$GITHUB_OUTPUT"
+      - if: steps.source.outputs.type != 'legacy'
+        uses: actions/checkout@v7
+      - if: steps.source.outputs.type != 'legacy'
+        uses: actions/upload-pages-artifact@v5
         with:
           path: .
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - if: steps.source.outputs.type != 'legacy'
+        id: deployment
+        uses: actions/deploy-pages@v5
