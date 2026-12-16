@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>외주-도급 매칭 도우미</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<style>
+:root{--bg:#eef3f6;--card:#fff;--line:#e3ebef;--text:#25333a;--sub:#56666f;--accent:#12857d;
+--g:#0f6b5e;--gbg:#d9f3ec;--y:#8a6410;--ybg:#fdf0d3;--r:#a23a4a;--rbg:#fbe1e4;--b:#3a63b8;--bbg:#e1eafb;--h:#5d6b73;--hbg:#e6edf0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Malgun Gothic",system-ui,sans-serif}
+header{background:#14233b;color:#fff;padding:14px 24px;display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+header h1{margin:0;font-size:18px}
+header span{font-size:13px;opacity:.8}
+main{max-width:1280px;margin:0 auto;padding:16px 24px 90px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.uploads{display:grid;grid-template-columns:repeat(3,1fr) auto;gap:12px;align-items:stretch}
+.up label{display:block;font-weight:700;margin-bottom:4px}
+.up .tag{font-size:12px;font-weight:400;color:var(--sub);margin-left:4px}
+.up input{width:100%;font-size:13px}
+.up .st{font-size:13px;color:var(--sub);margin-top:4px;min-height:18px}
+.up .st.ok{color:var(--g)}
+.actions{display:flex;flex-direction:column;gap:8px;justify-content:center}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:#fff;padding:7px 12px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+button:disabled{opacity:.45;cursor:not-allowed}
+/* 이어서 하기 */
+.resume{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;background:#eaf2fd;border-color:#b9d3f3}
+.resume[hidden],#mapcard[hidden],#tabsbox[hidden]{display:none}
+/* 열 연결 */
+#mapcard{margin-top:12px;padding:0}
+#mapcard>summary{cursor:pointer;padding:10px 16px;font-weight:700}
+#mapcard>summary small{font-weight:400;color:var(--sub);margin-left:6px}
+#mapbody{padding:0 16px 12px}
+.mp{border-top:1px solid var(--line);padding:10px 0}
+.mph{margin-bottom:6px}
+.mph input{width:60px;font:inherit;padding:2px 6px;border:1px solid var(--line);border-radius:6px}
+.mph .cnt{color:var(--g);font-weight:700;margin-left:6px}
+.mpg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 12px}
+.mpg label{font-size:13px;color:var(--sub);display:block}
+.mpg i{color:var(--r);font-style:normal}
+.mpg select{width:100%;font:inherit;font-size:13px;padding:3px 4px;margin-top:1px}
+.m{font-size:13px;color:var(--sub)}
+#mapmsg{color:var(--r);font-weight:700;padding:0 16px 10px}
+/* 요약 */
+.summary{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 6px}
+.sum{flex:1;min-width:110px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:#fff}
+.sum b{display:block;font-size:20px}
+.sum small{color:var(--sub)}
+.bar{height:8px;background:var(--hbg);border-radius:4px;overflow:hidden;margin-bottom:12px}
+.bar i{display:block;height:100%;background:var(--b);width:0;transition:width .2s}
+.grid{display:grid;grid-template-columns:5fr 6fr;gap:14px;align-items:start}
+.list{padding:0;overflow:hidden}
+.list h3,.detail h3{margin:0;padding:10px 14px;font-size:14px;border-bottom:1px solid var(--line);background:#fafbfd;display:flex;justify-content:space-between;align-items:center;gap:8px}
+/* 탭 */
+#tabsbox{padding:8px 10px;border-bottom:1px solid var(--line);background:#fff}
+#tabs{display:flex;flex-wrap:wrap;gap:5px}
+.tab,.ptab{padding:3px 10px;border-radius:14px;font-size:13px;background:#fff}
+.tab b{margin-left:2px}
+.tab.on,.ptab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.hint{font-size:12px;color:var(--sub);margin-top:6px}
+kbd{background:#eef1f5;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font:11px/1.4 inherit}
+.row{display:grid;grid-template-columns:28px 1fr auto;gap:8px;padding:9px 14px;border-bottom:1px solid #edf0f4;cursor:pointer;align-items:center}
+.row:hover{background:#f7f9fc}.row.sel{background:#eaf2fd;box-shadow:inset 3px 0 0 var(--accent)}
+.row .no{color:var(--sub);font-size:13px}
+.row .nm{font-weight:700}.row .sp{color:var(--sub);font-size:13px}
+.chip{display:inline-block;padding:1px 8px;border-radius:10px;font-size:13px;font-weight:700;white-space:nowrap}
+.chip.auto{background:var(--gbg);color:var(--g)}.chip.cand{background:var(--ybg);color:var(--y)}
+.chip.none,.chip.low{background:var(--rbg);color:var(--r)}.chip.done{background:var(--bbg);color:var(--b)}
+.chip.hold{background:var(--hbg);color:var(--h)}
+.ic{font-size:12px;color:var(--y);margin-left:4px;font-weight:700}
+.detail{padding:0}.detail .body{padding:14px 16px}
+.empty{padding:40px 20px;color:var(--sub);text-align:center}
+.kv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 14px}
+.kv div{background:#f6f8fb;border-radius:6px;padding:6px 10px;font-size:13px;color:var(--sub)}
+.kv b{display:block;color:var(--text);font-size:14px}
+.cd{display:block;border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:8px;cursor:pointer}
+.cd.on{border-color:var(--accent);background:#f2f7fe}
+.cd .t{display:flex;justify-content:space-between;gap:8px}
+.cd .m{font-size:13px;color:var(--sub)}
+.score{font-weight:700;font-size:13px}
+.warn{background:var(--ybg);color:var(--y);padding:8px 12px;border-radius:6px;margin:8px 0;font-size:13px}
+.err{background:var(--rbg);color:var(--r);padding:8px 12px;border-radius:6px;margin:8px 0;font-size:13px}
+.ok{background:var(--gbg);color:var(--g);padding:8px 12px;border-radius:6px;margin:8px 0;font-size:13px}
+.btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+input[type=number],input[type=text]{font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:6px;width:90px}
+.alts{margin:8px 0;padding:8px 12px;background:#f6f8fb;border-radius:8px}
+.alts select{width:100%;font:inherit;font-size:13px;margin-top:4px;padding:3px}
+.find{margin-top:16px;padding-top:12px;border-top:1px dashed var(--line)}
+#q{width:100%}
+#qres{max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:6px;margin-top:6px}
+.qr{display:grid;grid-template-columns:20px 1fr auto;gap:6px;padding:5px 8px;border-bottom:1px solid #edf0f4;cursor:pointer;font-size:13px}
+.qr:hover{background:#f7f9fc}
+.card{box-shadow:0 1px 3px rgba(20,35,59,.06)}
+header{background:#fff;color:#0f5f5a;border-bottom:1px solid var(--line)}
+header button{background:#f1f7f6;color:#0f5f5a;border:1px solid #cfe5e2;border-radius:10px;font-weight:700}
+header span{color:var(--sub);opacity:1}
+header h1{color:#0f5f5a}
+button{transition:filter .12s,transform .05s}button:hover:not(:disabled){filter:brightness(.96)}button:active:not(:disabled){transform:translateY(1px)}
+.steps{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+.step{flex:1;min-width:140px;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:#fff;border:1px solid var(--line);color:var(--sub);font-size:13px}
+.step i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--hbg);font-style:normal;font-weight:700;font-size:13px;flex:none}
+.step.on{border-color:var(--accent);color:var(--text);background:#f2f7fe;font-weight:700}.step.on i{background:var(--accent);color:#fff}
+.step.done i{background:var(--g);color:#fff}
+#syncard>summary{cursor:pointer;padding:10px 16px;font-weight:700}
+.pk{display:grid;grid-template-columns:24px 1fr 56px 80px 80px 110px;gap:8px;align-items:center;padding:5px 10px;border-bottom:1px solid #edf0f4;font-size:13px}
+.pk.head{position:sticky;top:0;background:#fafbfd;font-weight:700;font-size:13px;z-index:1}
+.pk .n{text-align:right}.pk:hover:not(.head){background:#f7f9fc}
+.badge{display:inline-block;padding:0 7px;border-radius:9px;font-size:12px;font-weight:700;margin-right:3px}
+.badge.set{background:var(--gbg);color:var(--g)}.badge.sim{background:var(--bbg);color:var(--b)}.badge.new{background:var(--ybg);color:var(--y)}
+#safe{position:fixed;inset:0;background:rgba(20,35,59,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#safe.on{display:flex}
+#sf-list table{width:100%;border-collapse:collapse;font-size:13px}#sf-list td,#sf-list th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}#sf-list th{background:#f3f8f9;position:sticky;top:0}
+#help{position:fixed;inset:0;background:rgba(20,35,59,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#help.on{display:flex}
+.hbox{background:#fff;border-radius:14px;width:min(920px,100%);height:min(640px,100%);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.htop{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;background:#14233b;color:#fff;font-weight:700}
+.htop button{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.hmid{display:grid;grid-template-columns:200px 1fr;flex:1;min-height:0}
+.hnav{border-right:1px solid var(--line);background:#f7f9fc;padding:8px;overflow:auto}
+.hnav button{display:block;width:100%;text-align:left;margin-bottom:4px;border:0;background:transparent;padding:8px 10px;border-radius:8px;font-size:13px}
+.hnav button.on{background:var(--accent);color:#fff;font-weight:700}
+.hnav .sep{font-size:12px;color:var(--sub);margin:8px 6px 2px}
+.hbody{padding:18px 24px;overflow:auto;line-height:1.65}
+.hbody h2{margin:0 0 4px;font-size:18px}.hbody .lead{color:var(--sub);margin:0 0 12px}
+.hbody ol,.hbody ul{padding-left:20px;margin:6px 0 12px}.hbody li{margin:4px 0}
+.hbody table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0 12px}
+.hbody th,.hbody td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}.hbody th{background:#f6f8fb}
+.hbody .tip{background:#eaf2fd;border-radius:8px;padding:8px 12px;margin:10px 0;font-size:13px}
+.hbody .warnb{background:var(--ybg);border-radius:8px;padding:8px 12px;margin:10px 0;font-size:13px}
+.hbody details{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:8px 0}.hbody summary{cursor:pointer;font-weight:700}
+.hbot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 18px;border-top:1px solid var(--line);background:#fafbfd}
+@media(max-width:700px){.hmid{grid-template-columns:1fr}.hnav{display:flex;overflow:auto;border-right:0;border-bottom:1px solid var(--line)}.hnav button{white-space:nowrap;width:auto}.hnav .sep{display:none}}
+@media(max-width:900px){.grid,.uploads{grid-template-columns:1fr}.mpg{grid-template-columns:repeat(2,1fr)}}
+.setupsum{cursor:pointer;padding:8px 4px;list-style:none;font-size:15px}
+.setupsum::-webkit-details-marker{display:none}
+.setupsum::before{content:"▸ ";color:var(--sub)}
+#setupwrap[open]>.setupsum::before{content:"▾ "}
+#setupwrap:not([open])>.setupsum{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 16px}
+.grid>.detail{position:sticky;top:8px;max-height:calc(100vh - 80px);overflow:auto}
+details.find>summary{cursor:pointer;font-weight:700}
+details.find[open]>summary{margin-bottom:6px}
+.sum{padding:6px 12px}.sum b{font-size:18px;display:inline;margin-right:6px}.sum small{font-size:13px}
+footer .fr{display:flex;align-items:center;gap:14px;white-space:nowrap}
+footer .fl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+footer small{color:var(--sub)}
+footer a{color:var(--sub);margin-left:8px}
+.tb{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0;background:#fafcfc}
+.tbh{display:flex;gap:10px;align-items:center;margin-bottom:4px}.tbh button{margin-left:auto}
+.tb table{width:100%;border-collapse:collapse;font-size:13px}.tb td,.tb th{padding:3px 6px;border-bottom:1px solid var(--line);text-align:left}
+.tb button{white-space:nowrap}.tb select{max-width:290px;min-width:150px}.tb tr.vr td{background:#fffbea}.in-rate.z{border-color:var(--r);background:#fff5f5}.tb td:last-child{width:70px}.tb input.in-name{width:100%}.tb input.in-rate{width:90px}.tba{display:flex;gap:8px;margin-top:6px}.tba input{flex:1;width:auto}
+.row.wck{grid-template-columns:52px 1fr auto}.row .tck{vertical-align:middle;margin:0 2px 0 0;width:15px;height:15px;cursor:pointer}.row .ic.tr{background:#e8f6f4;color:var(--g)}.row .ic.tr.none{background:var(--rbg);color:var(--r)}
+/* 가독성·밀도 개선 */
+.steps{margin:0 0 8px;gap:6px}.step{padding:5px 10px}
+.summary{gap:6px;margin:6px 0 4px;flex-wrap:wrap}
+.sum{flex:0 1 auto;min-width:0;padding:2px 12px;border-radius:999px;display:flex;align-items:baseline;gap:6px;background:#fff}
+.sum b{display:inline;font-size:16px}.sum small{font-size:13px}
+.bar{height:6px;margin-bottom:8px}
+.tab.zero:not(.on){opacity:.55}
+.detail .btns{position:sticky;bottom:0;background:#fff;margin:12px -16px -14px;padding:10px 16px;border-top:1px solid var(--line);z-index:2}
+#b-safeundo{border-color:transparent;background:transparent;color:var(--r);text-decoration:underline;padding:4px 6px}
+#b-safe{border-color:var(--accent);color:var(--accent);font-weight:700}
+/* C 스타일: 둥글고 부드럽게 */
+.card{border-radius:14px;box-shadow:0 1px 2px rgba(40,70,80,.05)}
+button{border-radius:10px}
+.step{border-radius:14px}.step.on{background:#e8f6f4}
+.row.sel{background:#e8f6f4}.row:hover{background:#f4fafa}
+.kv div,.alts{background:#f3f8f9;border-radius:10px}
+.cd{border-radius:12px}.cd:has(input:checked){border-color:var(--accent);background:#f1faf8}
+.sum{border-radius:12px;border-color:var(--line)}
+.warn,.err,.ok{border-radius:10px}
+.tab,.ptab{border-radius:16px;padding:4px 12px;border:1px solid var(--line);color:var(--sub)}
+.tab.on,.ptab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.tab.zero:not(.on){opacity:.45}
+.subtabs{flex-basis:100%;display:flex;gap:5px;flex-wrap:wrap;margin-top:2px;padding:6px 8px;background:#f3f8f9;border-radius:12px}
+.tab.sub{font-size:12px;padding:2px 10px}
+.resume,.hbody .tip{background:#e8f6f4;border-color:#bfe3de}
+.htop{background:#0f5f5a}.hbox{border-radius:18px}
+input[type=number],input[type=text]{border-radius:10px}
+footer{box-shadow:0 -2px 10px rgba(40,70,80,.06)}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="home-title" title="처음 화면으로" style="cursor:pointer">외주-도급 매칭 도우미</h1>
+  <span style="flex:1">AI가 후보를 제안하고, 사람이 확정합니다 · 파일은 이 브라우저 안에서만 처리되며 어디로도 전송되지 않습니다</span>
+  <button id="b-home">🏠 처음으로</button>
+  <button id="b-help" >❓ 사용방법</button>
+</header>
+<main>
+  <div class="steps" id="steps"></div>
+  <div class="card" id="docbar" style="margin:0 0 8px;padding:6px 14px">
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <b>문서 설정</b>
+      <span class="m" style="flex:1"><span id="m-sum"></span> <span style="color:var(--line)">│</span> <span id="t-sum"></span></span>
+      <button id="d-toggle">설정</button>
+    </div>
+    <div id="m-edit" style="display:none;gap:14px;flex-wrap:wrap;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><b style="width:100%">📄 엑셀 제목 정보</b>
+      <label class="m">공사명 <input type="text" id="m-project" value="00공사" style="width:150px"></label>
+      <label class="m">현장명 <input type="text" id="m-site" value="00현장" style="width:150px"></label>
+      <label class="m">작성일 <input type="date" id="m-date" style="width:140px"></label>
+      <label class="m">다음 Rev <input type="number" id="m-rev" min="0" step="1" value="0" style="width:70px"></label>
+      <span class="m">엑셀 맨 위에 "공사명 내역서", 현장명, 작성일로 들어갑니다. 내려받을 때마다 Rev가 1씩 늘어납니다.</span>
+    </div>
+    <div id="t-edit" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><b>🏗 공종 · 간접비</b>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input type="text" id="t-name" placeholder="공종명 (예: RC공사, 금속공사)" style="width:230px"><button id="t-add" class="primary">공종 추가</button><span class="m" id="t-msg" style="color:var(--r)"></span>
+      </div>
+      <div class="m" style="margin:6px 0">공종을 추가하면 항목마다 공종을 지정하고, 통합본 한 표 안에서 <b>공종명 → [직접비] → [간접비] → 소계</b>가 공종마다 이어지고 맨 아래에 합계가 붙습니다. 간접비는 여기서 공종마다 입력한 요율로 계산합니다. 요율은 사용자가 입력한 값만 쓰며, 같은 공종명으로 저장되어 다음에 자동으로 채워집니다.</div>
+      <div id="t-list"></div>
+      <datalist id="ins-list"></datalist>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><button id="t-exp">프리셋 내보내기</button><button id="t-imp">프리셋 불러오기</button><input type="file" id="t-file" accept=".json" hidden><span class="m">프리셋은 이 브라우저에 저장됩니다. 다른 PC에서 쓰려면 내보내기 → 불러오기.</span></div>
+    </div>
+  </div>
+  <div class="card resume" id="resume" hidden>
+    <span id="rtxt"></span>
+    <span><button class="primary" id="b-resume">이어서 하기</button> <button id="b-rdel">저장 삭제</button></span>
+  </div>
+
+  <details id="setupwrap" open>
+  <summary class="setupsum"><b>파일 준비</b> <span id="setup-sum" class="m">파일을 올리고 [매칭 시작]을 누르세요</span></summary>
+  <div class="card uploads">
+    <div class="up"><label>① 외주내역서<span class="tag">필수</span></label><input type="file" id="f-oju" accept=".xlsx,.xls,.csv"><div class="st" id="s-oju"></div></div>
+    <div class="up"><label>② 도급내역서·단가표<span class="tag">필수</span></label><input type="file" id="f-dog" accept=".xlsx,.xls,.csv"><div class="st" id="s-dog"></div></div>
+    <div class="up"><label>③ 지난 매칭 파일<span class="tag">선택 · 있으면 정확도 상승</span></label><input type="file" id="f-past" accept=".xlsx,.xls,.csv"><div class="st" id="s-past"></div></div>
+    <div class="actions">
+      <button class="primary" id="b-start">매칭 시작</button>
+      <button id="b-sample">샘플 데이터로 해보기</button>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <div style="font-weight:700">발주 항목 고르기 <span class="tag" style="font-weight:400;color:var(--sub);font-size:12px">선택 · 외주내역서가 아직 없을 때</span></div>
+    <div class="m" style="margin:2px 0 8px">유사현장 내역서와 최근 정산내역서를 한 화면에 합쳐서 보고, 체크만 하면 외주내역서(초안)가 만들어져 아래 매칭으로 바로 이어집니다. (Ctrl+F로 두 파일을 오가는 시간을 줄이는 기능)</div>
+    <div class="uploads" style="grid-template-columns:1fr 1fr auto">
+      <div class="up"><label>④ 유사현장 내역서</label><input type="file" id="f-sim" accept=".xlsx,.xls,.csv"><div class="st" id="s-sim"></div></div>
+      <div class="up"><label>⑤ 최근 정산내역서</label><input type="file" id="f-set" accept=".xlsx,.xls,.csv"><div class="st" id="s-set"></div></div>
+      <div class="actions"><button class="primary" id="b-pick">항목 고르기 열기</button></div>
+    </div>
+  </div>
+
+  <details class="card" id="pickcard" hidden style="margin-top:12px;padding:0" open>
+    <summary style="cursor:pointer;padding:10px 16px;font-weight:700">발주 항목 고르기 <small id="pick-sum" style="font-weight:400;color:var(--sub);margin-left:6px"></small></summary>
+    <div style="padding:0 16px 12px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input type="text" id="pk-q" placeholder="품명·규격 검색" style="width:200px">
+        <span id="pk-tabs"></span>
+        <button id="pk-all">보이는 항목 모두 체크</button><button id="pk-none">보이는 항목 모두 해제</button>
+        <button class="primary" id="pk-make" style="margin-left:auto">선택한 항목으로 외주내역서 만들기</button>
+      </div>
+      <div class="m" style="margin:6px 0">기본 체크: 최근 정산에 있는 항목(실제 정산 물량 기준). <b>신규</b> = 유사현장에는 있는데 최근 정산에는 없는 항목(최근에 추가됐을 수 있음).</div>
+      <div id="pk-list" style="max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:8px"></div>
+    </div>
+  </details>
+
+  <details class="card" id="mapcard" hidden open>
+    <summary>열 연결 확인 <small>파일의 열 이름을 자동으로 맞췄습니다. 틀린 열만 바꿔 주세요. (* 필수)</small></summary>
+    <div id="mapbody"></div>
+    <div id="mapmsg"></div>
+  </details>
+
+  <details class="card" id="syncard" style="margin-top:12px;padding:0">
+    <summary>유사어 사전 <small style="font-weight:400;color:var(--sub)">같은 자재를 다르게 부르는 말을 등록하면 후보를 더 잘 찾습니다</small></summary>
+    <div style="padding:0 16px 12px"><div class="m" id="syn-default"></div>
+      <textarea id="syn-text" rows="4" placeholder="한 줄에 한 묶음, = 로 연결&#10;예) 모르타르 = 시멘트몰탈 = 몰탈" style="width:100%;font:inherit;margin-top:6px;padding:6px;border:1px solid var(--line);border-radius:6px"></textarea>
+      <button id="b-syn" style="margin-top:6px">저장</button> <span class="m" id="syn-msg"></span></div>
+  </details>
+  </details>
+
+  <div class="summary" id="summary"></div>
+  <div class="bar"><i id="bar"></i></div>
+
+  <div class="grid">
+    <div class="card list">
+      <h3>외주 항목 <span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button id="b-bulk" disabled>지난 기록 일괄 확정</button><button id="b-safe" disabled title="1순위 유사도 90% 이상 · 단위 같음 · 단가 차이 3% 이내 · 세분화 아님. 누르면 대상 목록을 먼저 보여 줍니다.">일치도 높은 항목 확정</button><button id="b-safeundo" hidden>일괄 확정 취소</button></span></h3>
+      <div id="tabsbox" hidden>
+        <div id="tabs"></div>
+        <div class="hint"><kbd>↑</kbd><kbd>↓</kbd> 이동 · <kbd>Enter</kbd> 확정 · <kbd>H</kbd> 보류 · <kbd>U</kbd> 확정 취소 · <kbd>1</kbd>~<kbd>9</kbd> 후보 선택 · <kbd>/</kbd> 직접 검색</div>
+      </div>
+      <div id="bulkTrade" class="hint" hidden style="margin:6px 12px" title="체크한 항목만 바뀝니다. 한 건씩은 항목을 눌러 오른쪽 [공종]에서 고르세요."><label style="cursor:pointer"><input type="checkbox" id="bt-all"> 보이는 항목 전체 선택</label> &nbsp;·&nbsp; 체크한 <b id="bt-n">0</b>건 → 공종 <select id="bt-sel"></select> <button id="bt-go" disabled>지정</button></div>
+      <div id="list"><div class="empty">위에서 파일을 올리고 [매칭 시작]을 누르거나<br>[샘플 데이터로 해보기]를 눌러 보세요.</div></div>
+    </div>
+    <div class="card detail">
+      <h3>후보 확인</h3>
+      <div id="detail"><div class="empty">왼쪽에서 항목을 선택하면 도급 후보가 나옵니다.</div></div>
+    </div>
+  </div>
+</main>
+<footer>
+  <small class="fl"><span id="saved"></span><a href="#" id="clr" title="이 브라우저에 자동 저장된 작업을 지웁니다">저장 데이터 지우기</a></small>
+  <div class="fr"><span class="m">저장될 파일명: <b id="m-fname"></b></span>
+  <button class="primary" id="b-export" disabled>⬇ 엑셀 내려받기</button></div>
+</footer>
+
+<div id="safe" role="dialog" aria-modal="true" aria-label="일치도 높은 항목 일괄 확정">
+  <div class="hbox" style="height:auto;max-height:min(640px,100%)">
+    <div class="htop"><span>일치도 높은 항목 일괄 확정</span><button id="sf-close">닫기 (Esc)</button></div>
+    <div class="hbody" style="flex:1">
+      <p class="lead" id="sf-lead"></p>
+      <div class="tip">조건: 1순위 후보와 유사도 90% 이상 · 단위 같음 · 단가 차이 3% 이내 · 세분화 아님. 아래 목록을 눈으로 확인한 뒤 확정하세요. 잘못된 항목은 [끝난 것]에서 개별로 취소하거나 [일괄 확정 취소]로 한 번에 되돌릴 수 있습니다.</div>
+      <div id="sf-list" style="max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px"></div>
+    </div>
+    <div class="hbot"><span class="m">확정은 항상 사람이 합니다.</span><span><button id="sf-cancel">취소</button> <button class="primary" id="sf-ok"></button></span></div>
+  </div>
+</div>
+
+<div id="help" role="dialog" aria-modal="true" aria-label="사용방법">
+  <div class="hbox">
+    <div class="htop"><span>❓ 사용방법</span><button id="h-close">닫기 (Esc)</button></div>
+    <div class="hmid"><div class="hnav" id="hnav"></div><div class="hbody" id="hbody"></div></div>
+    <div class="hbot"><span><button id="h-prev">← 이전</button> <button id="h-next" class="primary">다음 →</button></span>
+      <span><span class="m">처음 방문 때만 자동으로 열립니다. 다시 보려면 위쪽 [사용방법]</span> <button id="h-sample" class="primary">샘플로 연습하기</button></span></div>
+  </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>(Number(n)||0).toLocaleString('ko-KR',{maximumFractionDigits:1});
+const colL=i=>{let s='',n=i+1;while(n>0){s=String.fromCharCode(65+(n-1)%26)+s;n=Math.floor((n-1)/26);}return s;};
+
+/* ---------- 샘플 데이터 (가짜) ---------- */
+const SAMPLE={
+ sim:[["석고보드 설치","9.5T 2겹","m²",900,8800,9000,700],["경량철골 천장틀","M-BAR H600","m²",700,10000,10400,600],["코너비드 시공","PVC","m",400,1000,1200,100],["벽체 도장 일체","퍼티+프라이머+수성2회","m²",1500,5800,7600,600],["석고보드 설치","12.5T 1겹","m²",250,5400,5600,500],["바닥 에폭시 코팅","3mm","m²",800,12000,13000,1000],["임시 가설울타리","H=2000","m",300,6000,11000,1000]],
+ set:[["석고보드 설치","9.5T 2겹","m²",1200,8800,9000,700],["경량철골 천장틀","M-BAR H600","m²",850,10000,10400,600],["코너비드 시공","PVC","m",480,1000,1200,100],["벽체 도장 일체","퍼티+프라이머+수성2회","m²",2000,5800,7600,600],["현장 사무실 가설","컨테이너","식",1,1000000,500000,0]],
+ dog:[["FC-0101","석고보드 붙임","9.5T 2PLY","m²",1500,9000,8000,800],["FC-0102","석고보드 붙임","12.5T 1PLY","m²",400,5500,5200,500],["FC-0103","석고보드 붙임","9.5T 1PLY","m²",600,7500,6000,500],["FC-0210","천장틀 설치(M-BAR)","H=600","m²",1000,9800,10000,600],["FC-0211","천장틀 설치(T-BAR)","H=300","m²",700,8400,9200,600],["FC-0305","코너비드","PVC","EA",200,2800,2520,200],["FC-0306","코너비드","알루미늄","EA",150,4000,3400,400],["FC-0410","벽체 퍼티","2회","m²",2500,1500,2500,200],["FC-0411","벽체 프라이머","1회","m²",2500,900,800,100],["FC-0412","벽체 수성페인트","2회","m²",2500,3200,3400,300]],
+ oju:[["석고보드 설치","9.5T 2겹","m²",1200,8800,9000,700],["경량철골 천장틀","M-BAR H600","m²",850,10000,10400,600],["코너비드 시공","PVC","m",480,1000,1200,100],["벽체 도장 일체","퍼티+프라이머+수성2회","m²",2000,5800,7600,600],["특수 방진 패드","가상규격-X","EA",40,25000,9000,1000],["석고보드 설치","12.5T 1겹","m²",300,5400,5600,500]],
+ past:[["석고보드 설치","9.5T 2겹","FC-0101","",""],["경량철골 천장틀","M-BAR H600","FC-0210","","지난달 확정"]]
+};
+
+/* ---------- 열 연결 (헤더 자동 인식) ---------- */
+const LBL={oju:'① 외주내역서',dog:'② 도급내역서·단가표',past:'③ 지난 매칭 파일',sim:'④ 유사현장 내역서',set:'⑤ 최근 정산내역서'};
+/*PARSE-START*/
+const num=v=>{const n=Number(String(v).replace(/,/g,''));return isNaN(n)?0:n};
+const FIELDS={
+ oju:[['name','외주 품명',1],['spec','규격'],['unit','단위',1],['qty','수량'],['mat','재료비 단가'],['lab','노무비 단가'],['exp','경비 단가'],['total','단가합계']],
+ dog:[['code','도급 코드',1],['name','도급 품명',1],['spec','규격'],['unit','단위',1],['qty','수량'],['mat','재료비 단가'],['lab','노무비 단가'],['exp','경비 단가'],['total','단가합계'],['surRate','할증률 (%)'],['surBase','할증 기준'],['rate','간접비 요율 (%)'],['indBase','간접비 기준']],
+ past:[['name','외주 품명',1],['spec','규격'],['code','도급 코드',1],['factor','환산계수']]
+};
+FIELDS.sim=FIELDS.set=FIELDS.oju.map(x=>x[0]==='name'?['name','품명',1]:x);
+const SYN={
+ name:{sim:['외주품명','품명','공종명','내역명','명칭','내역'],set:['외주품명','품명','공종명','내역명','명칭','내역'],oju:['외주품명','품명','공종명','내역명','명칭','내역'],dog:['도급품명','품명','공종명','내역명','명칭','내역'],past:['외주품명','품명']},
+ spec:['규격','사양'],unit:['단위'],qty:['수량','물량'],
+ mat:['재료비단가','재료비','재료단가'],lab:['노무비단가','노무비','노무단가'],exp:['경비단가','경비'],
+ total:['단가합계','합계단가','단가'],surRate:['할증률','할증율','할증(%)'],surBase:['할증기준','할증대상'],rate:['간접비요율','간접비율','요율','요율(%)'],indBase:['간접비기준','요율기준','산정기준'],code:['도급코드','단가코드','품목코드','코드'],factor:['환산계수','환산']
+};
+const kk=s=>String(s??'').replace(/\s/g,'').toLowerCase();
+const synOf=(f,key)=>f==='name'?SYN.name[key]:SYN[f];
+function autoMap(hdr,key){
+  const hk=hdr.map(kk),map={},used=new Set();
+  FIELDS[key].forEach(([f])=>{
+    const syn=synOf(f,key).map(kk);let idx=-1;
+    for(const s of syn){const i=hk.findIndex((h,j)=>h===s&&!used.has(j));if(i>=0){idx=i;break;}}
+    if(idx<0&&f!=='total')for(const s of syn){const i=hk.findIndex((h,j)=>h&&h.includes(s)&&!h.includes('금액')&&!used.has(j));if(i>=0){idx=i;break;}}
+    map[f]=idx;if(idx>=0)used.add(idx);
+  });
+  return map;
+}
+function detectHeader(aoa,key){
+  const all=[];FIELDS[key].forEach(([f])=>synOf(f,key).forEach(s=>all.push(kk(s))));
+  let best=0,bi=0;
+  for(let r=0;r<Math.min(15,aoa.length);r++){
+    const hits=aoa[r].filter(c=>{const h=kk(c);return h&&all.some(s=>h===s||h.includes(s));}).length;
+    if(hits>best){best=hits;bi=r;}
+  }
+  return best>=2?bi:0;
+}
+// 할증률·요율: "10%" 또는 10 → 0.1, 엑셀 % 서식 셀(0.1) → 0.1. 1 이상의 수는 %로 본다.
+function pct(v){const s=String(v??'').trim();if(!s)return 0;const r=x=>Math.round(x*1e6)/1e6;if(s.endsWith('%'))return r(num(s.slice(0,-1))/100);const n=num(s);return r(n<1?n:n/100);}
+const baseOf=t=>{const s=kk(t);return s.includes('노무')?'lab':s.includes('재료')?'mat':s.includes('경비')?'exp':(s.includes('직접')||s.includes('전체')||s.includes('합계'))?'all':null;};
+const indBaseOf=t=>{const s=kk(t);if(!s)return'all';if(s.includes('순공사원가'))return'cost';const c=['mat','lab','exp'].filter(k=>s.includes({mat:'재료',lab:'노무',exp:'경비'}[k]));if(c.length===3||(!c.length&&(s.includes('직접')||s.includes('전체')||s.includes('합계'))))return'all';return c.length?c.join('+'):'all';};
+const isExtra=(get,row)=>String(get(row,'surRate')).trim()!==''||String(get(row,'rate')).trim()!=='';
+// 도급 단가표의 할증(할증률 열에 값이 있는 줄)과 간접비(요율 열에 값이 있는 줄). 매칭 대상에서는 제외되고 통합본의 별도 줄로만 쓰인다.
+function extrasFrom(p){
+  const get=(row,f)=>p.map[f]>=0?row[p.map[f]]:'';const sur=[],ind=[];
+  p.aoa.slice(p.hr+1).forEach(row=>{
+    const name=String(get(row,'name')).trim();if(!name)return;
+    if(String(get(row,'surRate')).trim()!==''){sur.push({code:String(get(row,'code')).trim(),name,unit:String(get(row,'unit')).trim(),rate:pct(get(row,'surRate')),base:baseOf(get(row,'surBase'))||baseOf(name)||'lab'});}
+    else if(String(get(row,'rate')).trim()!==''){ind.push({code:String(get(row,'code')).trim(),name,rate:pct(get(row,'rate')),base:indBaseOf(get(row,'indBase'))});}
+  });
+  return{sur,ind};
+}
+// aoa(엑셀을 2차원 배열로 읽은 것)와 헤더 행·열 연결(p)로부터 항목 목록(또는 지난 매칭 맵)을 만듦. 화면과 무관한 순수 함수
+function itemsFrom(key,p){
+  const get=(row,f)=>p.map[f]>=0?row[p.map[f]]:'';
+  const rows=p.aoa.slice(p.hr+1);
+  if(key==='past'){
+    const m={};
+    rows.forEach(row=>{
+      const name=String(get(row,'name')).trim(),code=String(get(row,'code')).trim();if(!name||!code)return;
+      m[norm(name)+'|'+norm(get(row,'spec'))]={codes:code.split('+').map(s=>s.trim()).filter(Boolean),factor:num(get(row,'factor'))||''};
+    });
+    return m;
+  }
+  const out=[];
+  rows.forEach(row=>{
+    if(key==='dog'&&isExtra(get,row))return; // 할증·간접비 줄은 매칭 대상이 아님
+    const mat=num(get(row,'mat')),lab=num(get(row,'lab')),exp=num(get(row,'exp'));
+    let total=num(get(row,'total'));if(!total)total=mat+lab+exp;
+    const it={name:String(get(row,'name')).trim(),spec:String(get(row,'spec')).trim(),unit:String(get(row,'unit')).trim(),qty:num(get(row,'qty')),mat,lab,exp,total};
+    if(key==='dog'){it.code=String(get(row,'code')).trim();if(!it.code||!it.name)return;}else if(!it.name)return;
+    out.push(it);
+  });
+  return out;
+}
+/*PARSE-END*/
+const state={pending:{},trades:[],extras:{sur:[],ind:[]},dog:[],byCode:{},rows:[],sel:-1,filter:'todo',scroll:false};
+function setPending(key,aoa,file){
+  const hr=detectHeader(aoa,key);
+  state.pending[key]={aoa,hr,map:autoMap((aoa[hr]||[]).map(String),key),file};
+}
+function toItems(key){
+  const p=state.pending[key];if(!p)return key==='past'?{}:[];
+  return itemsFrom(key,p);
+}
+function renderMap(){
+  renderSteps();
+  const keys=['oju','dog','past','sim','set'].filter(k=>state.pending[k]),box=$('#mapcard');
+  if(!keys.length){box.hidden=true;return;}
+  box.hidden=false;
+  $('#mapbody').innerHTML=keys.map(k=>{
+    const p=state.pending[k],hdr=p.aoa[p.hr]||[];
+    return`<div class="mp" data-k="${k}"><div class="mph"><b>${LBL[k]}</b> <span class="m">${esc(p.file)}</span> · 헤더 행 <input type="number" class="hr" min="1" max="${p.aoa.length}" value="${p.hr+1}"> <span class="cnt"></span></div>
+    <div class="mpg">${FIELDS[k].map(([f,lb,req])=>`<label>${lb}${req?'<i>*</i>':''}<select data-f="${f}"><option value="-1">(없음)</option>${hdr.map((h,i)=>`<option value="${i}" ${p.map[f]===i?'selected':''}>${colL(i)} · ${esc(String(h).trim()||'(빈 칸)')}</option>`).join('')}</select></label>`).join('')}</div>
+    <div class="m ex" style="margin-top:6px"></div></div>`;
+  }).join('');
+  box.querySelectorAll('.mp').forEach(el=>{
+    const k=el.dataset.k,p=state.pending[k];
+    el.querySelector('.hr').onchange=e=>{p.hr=Math.max(0,Math.min(p.aoa.length-1,(+e.target.value||1)-1));p.map=autoMap((p.aoa[p.hr]||[]).map(String),k);renderMap();};
+    el.querySelectorAll('select').forEach(s=>s.onchange=()=>{p.map[s.dataset.f]=+s.value;updMap();});
+  });
+  updMap();
+}
+function updMap(){
+  document.querySelectorAll('.mp').forEach(el=>{
+    const k=el.dataset.k,p=state.pending[k],n=k==='past'?Object.keys(toItems(k)).length:toItems(k).length;
+    el.querySelector('.cnt').textContent=`→ ${n}건 읽음`;
+    const first=p.aoa[p.hr+1]||[];
+    el.querySelector('.ex').textContent='첫 행 예시: '+(FIELDS[k].filter(([f])=>p.map[f]>=0).slice(0,5).map(([f,lb])=>`${lb}=${String(first[p.map[f]]??'').slice(0,18)}`).join(' · ')||'(연결된 열 없음)');
+    const st=$({oju:'#s-oju',dog:'#s-dog',past:'#s-past',sim:'#s-sim',set:'#s-set'}[k]);st.className='st ok';st.textContent=`${p.file} · ${n}건`;
+  });
+}
+
+/* ---------- 유사도 · 후보 생성 (화면과 무관한 순수 함수) ---------- */
+/*MATCH-START*/
+// 같은 자재를 다르게 부르는 표현 묶음 (앞이 대표어). 화면의 [유사어 사전]에서 사용자가 추가할 수 있음
+const DEFAULT_SYN=[['모르타르','시멘트몰탈','몰탈'],['수성페인트','수성도료'],['천장','천정'],['에폭시','epoxy'],['코킹','실란트'],['걸레받이','굽도리'],['단열재','보온재'],['석고보드','g.b','gb'],['경량철골','lgs']];
+let SYN_USER=[];
+function canon(s){
+  let t=String(s||'').toLowerCase();
+  [...DEFAULT_SYN,...SYN_USER].forEach(g=>{
+    const ks=g.map(x=>String(x).toLowerCase().trim()).filter(Boolean);if(ks.length<2)return;
+    ks.slice(1).sort((a,b)=>b.length-a.length).forEach(v=>{t=t.split(v).join(ks[0]);});
+  });
+  return t;
+}
+function norm(s){return canon(s).replace(/겹/g,'ply').replace(/[x×*]/g,'x').replace(/설치|시공|붙임|일체|공사|작업|포함/g,'').replace(/[\s()=,\/]/g,'');}
+function bigrams(s){const a=new Set();for(let i=0;i<s.length-1;i++)a.add(s.slice(i,i+2));return a;}
+function sim(a,b){
+  const A=bigrams(a),B=bigrams(b);if(!A.size||!B.size)return 0;
+  let n=0;A.forEach(x=>{if(B.has(x))n++});
+  return .5*(n/(A.size+B.size-n))+.5*(n/Math.min(A.size,B.size));
+}
+const nums=s=>(String(s||'').match(/\d+(?:\.\d+)?/g)||[]).map(Number);
+function numScore(a,b){ // 규격 숫자(두께·치수·회수) 일치도. 한쪽에 숫자가 없으면 null
+  const A=new Set(nums(a)),B=new Set(nums(b));if(!A.size||!B.size)return null;
+  let n=0;A.forEach(x=>{if(B.has(x))n++});return n/Math.max(A.size,B.size);
+}
+const DCACHE=new WeakMap();
+function dcache(d){let c=DCACHE.get(d);if(!c){const t=norm(d.name+' '+d.spec);c={t,nums:d.name+' '+d.spec};DCACHE.set(d,c);}return c;}
+function scoreOf(text,raw,o,d){
+  const c=dcache(d);let s=sim(text,c.t);
+  const ns=numScore(raw,c.nums);
+  if(ns!==null){s=.75*s+.25*ns;if(ns===0)s*=.6;}
+  if(d.unit===o.unit)s=Math.min(1,s+.03);
+  return s;
+}
+// 규격에 "퍼티2회+프라이머+수성2회"처럼 구성이 적혀 있으면 도급 여러 줄 묶음을 제안.
+// 구성 항목마다 후보(규격 숫자가 맞는 것 우선)를 모으고, 합계 단가가 외주 단가와 가장 비슷한 조합을 고름.
+function bundleFor(o,dog){
+  const parts=o.spec.split(/[+,·]|및/).map(t=>t.trim()).filter(Boolean);
+  if(parts.length<2)return null;
+  const opts=[];
+  parts.forEach(t=>{
+    const core=canon(t.replace(/[0-9회\s.]/g,''));if(!core)return;
+    let L=dog.filter(d=>canon(d.name).includes(core));
+    // 외주 품명의 단서(예: "벽체 도장 일체"의 "벽체")가 들어 있는 항목을 우선
+    const ctx=canon(o.name).split(/\s+/).filter(w=>w.length>=2&&!/^(일체|시공|설치|공사|붙임|작업|제작)$/.test(w));
+    const L2=L.filter(d=>ctx.some(w=>canon(d.name).includes(w)));if(L2.length)L=L2;
+    if(/\d/.test(t)){const nar=L.filter(d=>numScore(t,d.spec)===1);if(nar.length)L=nar;}
+    if(L.length)opts.push(L.slice(0,8));
+  });
+  if(opts.length<2)return null;
+  let best=null,bestErr=Infinity,count=0;
+  (function rec(i,pick,sum){
+    if(count>5000)return;
+    if(i===opts.length){count++;const err=o.total?Math.abs(sum-o.total)/o.total:0;if(err<bestErr){bestErr=err;best=[...pick];}return;}
+    opts[i].forEach(d=>{pick.push(d);rec(i+1,pick,sum+d.total);pick.pop();});
+  })(0,[],0);
+  const codes=[];best.forEach(d=>{if(!codes.includes(d.code))codes.push(d.code);});
+  if(codes.length<2)return null;
+  return{codes:best.map(d=>d.code),alts:opts.map(L=>L.map(d=>d.code)),score:null,bundle:true};
+}
+function buildRow(o,dog,past,byCode){
+  const key=norm(o.name)+'|'+norm(o.spec),text=norm(o.name+' '+o.spec),raw=o.name+' '+o.spec;
+  let cands=dog.map(d=>({codes:[d.code],score:scoreOf(text,raw,o,d)}))
+    .filter(c=>c.score>=.3).sort((a,b)=>b.score-a.score).slice(0,5);
+  const bd=bundleFor(o,dog);
+  if(bd){cands=cands.filter(c=>!bd.codes.includes(c.codes[0]));cands.unshift(bd);}
+  const row={o,cands,sel:cands.length?0:-1,factor:'',decision:null,msg:'',pick:[]};
+  const p=past[key];
+  if(p&&p.codes.every(c=>byCode[c])){
+    row.cands=cands.filter(c=>c.codes.join('+')!==p.codes.join('+'));
+    row.cands.unshift({codes:p.codes,score:1,past:true,bundle:p.codes.length>1});
+    row.sel=0;row.factor=p.factor;
+  }
+  return row;
+}
+const LOW=.55; // 1순위 유사도가 이보다 낮으면 "유사도 낮음" (임의 매칭 방지, Enter 확정 차단)
+function statusOf(r){
+  if(r.decision==='hold')return'hold';
+  if(r.decision)return'done';
+  if(!r.cands.length)return'none';
+  const c=r.cands[0];
+  if(c.past)return'auto';
+  if(!c.manual&&c.score!=null&&c.score<LOW)return'low';
+  return'cand';
+}
+// 후보 c를 골랐을 때의 도급 단가 합계·단위 불일치·환산 단가·외주와의 차이
+function calcWith(r,c,byCode){
+  const its=c.codes.map(k=>byCode[k]),sum=its.reduce((s,d)=>s+d.total,0),mismatch=its[0].unit!==r.o.unit;
+  const f=mismatch?(Number(r.factor)||0):1,conv=f>0?sum/f:null;
+  return{its,sum,mismatch,conv,diff:conv==null?null:r.o.total-conv};
+}
+// 안전 구간: 사람이 목록을 확인한 뒤 한 번에 확정할 수 있는 항목의 기준 (가짜 데이터 300건 측정: 19건 대상, 오답 0건)
+const SAFE={sim:.9,diff:.03};
+function isSafe(r,byCode){
+  if(statusOf(r)!=='cand'||r.sel!==0)return false;
+  const c=r.cands[0];if(!c||c.manual||c.codes.length!==1||c.score==null||c.score<SAFE.sim)return false;
+  const k=calcWith(r,c,byCode);if(k.mismatch||!k.conv)return false;
+  return Math.abs(k.diff/k.conv)<=SAFE.diff;
+}
+/*MATCH-END*/
+/* ---------- 분석 ---------- */
+function analyze(oju,dog,past,extras){
+  state.extras=extras||{sur:[],ind:[]};state.dog=dog;state.byCode=Object.fromEntries(dog.map(d=>[d.code,d]));
+  state.rows=oju.map(o=>buildRow(o,dog,past,state.byCode));
+  state.tsel=new Set();
+  state.sel=state.rows.length?0:-1;state.filter='todo';state.scroll=true;
+  render();renderTrades();collapseSetup(oju.length,dog.length,past&&Object.keys(past).length);
+}
+function collapseSetup(no,nd,np){
+  const ex=state.extras||{sur:[],ind:[]};
+  $('#setup-sum').textContent=`외주 ${no}건 · 도급 ${nd}건${np?` · 지난 기록 ${np}건`:''}${ex.sur.length?` · 할증 ${ex.sur.length}줄`:''}${ex.ind.length?` · 간접비 ${ex.ind.length}줄`:''} 읽음 — 파일을 바꾸려면 눌러서 펼치세요`;
+  $('#setupwrap').open=false;
+  try{$('#summary').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}
+}
+const items=c=>c.codes.map(k=>state.byCode[k]);
+function calc(r,c){return calcWith(r,c,state.byCode);}
+const LABEL={auto:'지난 기록 일치',cand:'확인 필요',none:'후보 없음',low:'유사도 낮음',done:'확정',hold:'보류'};
+
+/* ---------- 상태별 탭 ---------- */
+const FILTERS=[['all','전체'],['todo','내가 할 일'],['warn','주의'],['end','끝난 것']];
+const WARN_SUB=[['warn','전체 주의'],['unit','단위 ⚠'],['split','세분화 ⛓'],['big','단가차이 큼']];
+const isWarnF=f=>['warn','unit','split','big'].includes(f);
+function matchF(r,f){
+  if(f==='all')return true;
+  const st=statusOf(r);
+  if(f==='todo')return !['done','hold'].includes(st);
+  if(f==='end')return st==='done'||st==='hold';
+  if(f==='warn')return matchF(r,'unit')||matchF(r,'split')||matchF(r,'big');
+  if(f==='none')return st==='none'||st==='low';
+  if(['cand','auto','done','hold'].includes(f))return st===f;
+  const c=r.cands[r.sel];
+  if(f==='split')return r.cands.some(x=>x.codes.length>1);
+  if(!c)return false;
+  const k=calc(r,c);
+  if(f==='unit')return k.mismatch;
+  if(f==='big')return k.conv?Math.abs(k.diff/k.conv)>.1:false;
+  return true;
+}
+const visible=()=>state.rows.map((r,i)=>i).filter(i=>matchF(state.rows[i],state.filter));
+function move(d){
+  const v=visible();if(!v.length)return;
+  let p=v.indexOf(state.sel);p=p<0?0:Math.max(0,Math.min(v.length-1,p+d));
+  state.sel=v[p];state.scroll=true;render();
+}
+
+/* ---------- 화면 ---------- */
+function render(){renderSteps();renderSummary();renderTabs();renderList();renderDetail();if(typeof renderTradeBits==='function')renderTradeBits();save();}
+function renderSteps(){
+  const has=state.rows.length>0,loaded=Object.keys(state.pending).length>0;
+  const done=state.rows.filter(r=>r.decision&&r.decision!=='hold').length;
+  const cur=has?(done===state.rows.length?4:3):(loaded?2:1);
+  $('#steps').innerHTML=['파일 올리기','열 연결 확인','후보 확인·확정','엑셀 받기'].map((t,i)=>`<div class="step ${i+1===cur?'on':i+1<cur?'done':''}" data-step="${i+1}" title="눌러서 이 단계 설명 보기" style="cursor:pointer"><i>${i+1<cur?'✓':i+1}</i>${t}</div>`).join('');
+  document.querySelectorAll('.step').forEach(el=>el.onclick=()=>openHelp(+el.dataset.step));
+}
+function renderSummary(){
+  const cnt={auto:0,cand:0,none:0,low:0,done:0,hold:0};state.rows.forEach(r=>cnt[statusOf(r)]++);
+  const n=state.rows.length;
+  $('#summary').innerHTML=[['전체',n],['확정',cnt.done],['지난 기록 일치',cnt.auto],['확인 필요',cnt.cand],['후보 없음·낮음',cnt.none+cnt.low],['보류',cnt.hold]]
+    .map(([k,v])=>`<div class="sum"><b>${v}</b><small>${k}</small></div>`).join('');
+  $('#bar').style.width=(n?cnt.done/n*100:0)+'%';
+  $('#b-bulk').disabled=!cnt.auto;$('#b-export').disabled=!n;
+  const sn=state.rows.filter(r=>isSafe(r,state.byCode)).length,su=state.rows.filter(r=>r.decision&&r.decision.safe).length;
+  $('#b-safe').disabled=!sn;$('#b-safe').textContent=sn?`일치도 높은 항목 확정 ${sn}건`:'일치도 높은 항목 확정';
+  $('#b-safeundo').hidden=!su;$('#b-safeundo').textContent=`일괄 확정 취소 (${su}건)`;
+}
+function renderTabs(){
+  $('#tabsbox').hidden=!state.rows.length;
+  if(!state.rows.length)return;
+  const on=f=>f==='warn'?isWarnF(state.filter):state.filter===f,cn=f=>state.rows.filter(r=>matchF(r,f)).length;
+  $('#tabs').innerHTML=FILTERS.map(([f,l])=>`<button class="tab ${on(f)?'on':''} ${cn(f)?'':'zero'}" data-f="${f}">${l} <b>${cn(f)}</b></button>`).join('')
+    +(isWarnF(state.filter)?`<div class="subtabs">`+WARN_SUB.map(([f,l])=>`<button class="tab sub ${state.filter===f?'on':''} ${cn(f)?'':'zero'}" data-f="${f}">${l} <b>${cn(f)}</b></button>`).join('')+`</div>`:'');
+  document.querySelectorAll('.tab').forEach(el=>el.onclick=()=>{
+    state.filter=el.dataset.f;const v=visible();if(v.length&&!v.includes(state.sel))state.sel=v[0];state.scroll=true;render();
+  });
+}
+function renderList(){
+  if(!state.rows.length)return;
+  const v=visible();
+  if(!v.length){$('#list').innerHTML='<div class="empty">'+(state.filter==='todo'?'남은 항목이 없습니다. 위 [끝난 것]에서 확정 내용을 확인하고 엑셀을 내려받으세요.':'이 분류에 해당하는 항목이 없습니다.')+'</div>';return;}
+  $('#list').innerHTML=v.map(i=>{
+    const r=state.rows[i],st=statusOf(r),c=r.cands[r.sel];let ic='';
+    if(c&&calc(r,c).mismatch)ic+='<span class="ic">⚠ 단위</span>';
+    if(r.cands.some(x=>x.codes.length>1))ic+='<span class="ic">⛓ 세분화</span>';
+    return`<div class="row ${i===state.sel?'sel':''} ${state.trades.length?'wck':''}" data-i="${i}"><div class="no">${state.trades.length?`<input type="checkbox" class="tck" ${state.tsel&&state.tsel.has(i)?'checked':''} title="공종 일괄 지정 대상으로 체크"> `:''}${i+1}</div>
+      <div><div class="nm">${esc(r.o.name)}${ic}${state.trades.length?`<span class="ic tr ${r.trade?'':'none'}">${esc(r.trade||'공종 미지정')}</span>`:''}</div><div class="sp">${esc(r.o.spec)} · ${esc(r.o.unit)} · ${fmt(r.o.qty)}</div></div>
+      <span class="chip ${st}">${LABEL[st]}</span></div>`;
+  }).join('');
+  document.querySelectorAll('.row').forEach(el=>el.onclick=()=>{state.sel=+el.dataset.i;render();});
+  document.querySelectorAll('.row .tck').forEach(el=>{el.onclick=e=>{e.stopPropagation();const i=+el.closest('.row').dataset.i;if(!state.tsel)state.tsel=new Set();if(el.checked)state.tsel.add(i);else state.tsel.delete(i);syncTsel();};});
+  if(typeof syncTsel==='function')syncTsel();
+  if(state.scroll){state.scroll=false;const s=document.querySelector('.row.sel');if(s)s.scrollIntoView({block:'nearest'});}
+}
+function renderDetail(){
+  const r=state.rows[state.sel];
+  if(!r){$('#detail').innerHTML='<div class="empty">왼쪽에서 항목을 선택하면 도급 후보가 나옵니다.</div>';return;}
+  const o=r.o,st=statusOf(r),c=r.cands[r.sel],k=c?calc(r,c):null;
+  let h=`<div class="body"><div style="font-weight:700;font-size:15px">${state.sel+1}. ${esc(o.name)} <span style="color:var(--sub);font-weight:400">${esc(o.spec)}</span> <span class="chip ${st}">${LABEL[st]}</span></div>
+   <div class="kv"><div>단위<b>${esc(o.unit)}</b></div><div>수량<b>${fmt(o.qty)}</b></div><div>외주 단가합계<b>${fmt(o.total)}</b></div><div>재료/노무/경비<b>${fmt(o.mat)}/${fmt(o.lab)}/${fmt(o.exp)}</b></div></div>`;
+  if(state.trades.length)h+='<div style="margin:8px 0"><label class="m">공종 <select id="d-trade"><option value="">(미지정)</option>'+state.trades.map(t=>`<option ${t.name===r.trade?'selected':''}>${esc(t.name)}</option>`).join('')+'</select></label></div>';
+  if(!r.cands.length)h+='<div class="err">비슷한 도급 항목을 찾지 못했습니다. 임의로 맞추지 않았습니다. 아래에서 직접 찾거나 보류하세요.</div>';
+  r.cands.forEach((cd,i)=>{
+    const kk2=calc(r,cd),names=kk2.its.map(d=>`${esc(d.code)} ${esc(d.name)} ${esc(d.spec)}`).join('<br>+ ');
+    const tag=cd.manual?'<span class="chip done">직접 선택</span>':cd.past?'<span class="chip auto">지난 기록</span>':cd.bundle?'<span class="chip cand">세분화 묶음 제안</span>':`<span class="score">유사도 ${Math.round(cd.score*100)}%</span>`;
+    h+=`<label class="cd ${i===r.sel?'on':''}"><div class="t"><span><kbd>${i+1}</kbd> <input type="radio" name="cd" data-i="${i}" ${i===r.sel?'checked':''}> ${names}</span>${tag}</div>
+      <div class="m">도급 ${esc(kk2.its[0].unit)} · 단가합계 ${fmt(kk2.sum)}${kk2.its.length>1?` (${kk2.its.length}줄 합산)`:''}</div></label>`;
+  });
+  if(c&&c.alts&&!c.past&&!c.manual){
+    h+=`<div class="alts"><b>구성 항목 바꾸기</b> <span class="m">같은 공종의 다른 규격으로 바꿀 수 있습니다</span>`+c.alts.map((L,ai)=>{
+      const cur=c.codes[ai];
+      return `<div><select data-ai="${ai}">${L.map(code=>{const d=state.byCode[code];return `<option value="${esc(code)}" ${code===cur?'selected':''}>${esc(code)} · ${esc(d.name)} ${esc(d.spec)} · ${fmt(d.total)}</option>`;}).join('')}</select></div>`;
+    }).join('')+'</div>';
+  }
+  if(k){
+    if(k.mismatch)h+=`<div class="warn">⚠ 단위가 다릅니다 (외주 ${esc(o.unit)} / 도급 ${esc(k.its[0].unit)}). 환산계수를 확인하세요.<br>
+      도급 1${esc(k.its[0].unit)} = <input type="number" id="factor" step="any" min="0" value="${esc(r.factor)}"> ${esc(o.unit)}
+      ${k.conv!=null?` → 도급 단가 ${fmt(k.conv)} / ${esc(o.unit)}`:''}</div>`;
+    if(k.diff!=null){
+      const pct=k.conv?k.diff/k.conv*100:0,big=Math.abs(pct)>10;
+      h+=`<div class="${big?'warn':'ok'}">외주 ${fmt(o.total)} − 도급${k.mismatch?'(환산)':''} ${fmt(k.conv)} = <b>${k.diff>0?'+':''}${fmt(k.diff)}</b> (${pct>0?'+':''}${pct.toFixed(1)}%)${big?' · 차이가 큽니다. 묶음 누락·단위를 확인하세요.':''}</div>`;
+    }
+  }
+  if(r.msg)h+=`<div class="err">${esc(r.msg)}</div>`;
+  const stNow=statusOf(r),findOpen=state.findOpen||!r.cands.length||stNow==='none'||stNow==='low';
+  h+=`<details class="find" id="findbox" ${findOpen?'open':''}><summary>🔍 후보에 맞는 게 없나요? 도급 단가표에서 직접 찾기</summary>
+   <div class="m" style="margin:2px 0 6px">전체 단가표에서 검색하세요. 여러 줄을 체크하면 세분화 묶음으로 추가됩니다. (비워 두면 이 항목과 비슷한 순서로 보여 줍니다)</div>
+   <input type="text" id="q" placeholder="품명·규격·코드 (예: 석고 12.5 / FC-04 / 알루미늄)"><div id="qres"></div>
+   <button id="b-add" style="margin-top:6px">체크한 항목을 후보로 추가</button></details>
+   <div class="btns"><button class="primary" id="b-ok" ${c?'':'disabled'}>확정 (Enter)</button><button id="b-hold">보류 (H)</button>${r.decision?'<button id="b-undo">확정 취소 (U)</button>':''}</div></div>`;
+  $('#detail').innerHTML=h;
+  if($('#d-trade'))$('#d-trade').onchange=e=>{r.trade=e.target.value;e.target.blur();renderTrades();render();};
+  document.querySelectorAll('input[name=cd]').forEach(el=>el.onchange=()=>{r.sel=+el.dataset.i;r.msg='';render();});
+  document.querySelectorAll('.alts select').forEach(s=>s.onchange=()=>{c.codes[+s.dataset.ai]=s.value;render();});
+  const f=$('#factor');if(f)f.oninput=()=>{r.factor=f.value;renderDetailKeep();};
+  $('#b-ok').onclick=()=>confirmRow(state.sel);
+  $('#b-hold').onclick=()=>{r.decision='hold';next();};
+  if($('#b-undo'))$('#b-undo').onclick=()=>{r.decision=null;render();};
+  drawFind(r);
+  $('#findbox').ontoggle=()=>{state.findOpen=$('#findbox').open;};
+  $('#q').oninput=()=>drawFind(r);
+  $('#b-add').onclick=()=>{
+    if(!r.pick.length)return;
+    const key=[...r.pick].sort().join('+');
+    r.cands=r.cands.filter(c=>[...c.codes].sort().join('+')!==key);
+    r.cands.unshift({codes:[...r.pick],score:null,bundle:r.pick.length>1,manual:true});
+    r.sel=0;r.pick=[];r.msg='';render();
+  };
+}
+function drawFind(r){
+  const q=$('#q').value.toLowerCase().split(/\s+/).filter(Boolean),text=norm(r.o.name+' '+r.o.spec);
+  const list=state.dog.filter(d=>{const s=(d.code+' '+d.name+' '+d.spec).toLowerCase();return q.every(t=>s.includes(t));})
+    .map(d=>({d,s:sim(text,norm(d.name+' '+d.spec))})).sort((a,b)=>b.s-a.s).slice(0,12);
+  $('#qres').innerHTML=list.length?list.map(({d})=>`<label class="qr"><input type="checkbox" value="${esc(d.code)}" ${r.pick.includes(d.code)?'checked':''}>
+    <span><b>${esc(d.code)}</b> ${esc(d.name)} ${esc(d.spec)}</span><span class="m">${esc(d.unit)} · ${fmt(d.total)}</span></label>`).join(''):'<div class="m" style="padding:6px">검색 결과가 없습니다.</div>';
+  const upd=()=>{const b=$('#b-add');b.textContent=r.pick.length?`체크한 ${r.pick.length}개 항목을 후보로 추가`:'체크한 항목을 후보로 추가';b.disabled=!r.pick.length;};
+  $('#qres').querySelectorAll('input').forEach(el=>el.onchange=()=>{r.pick=el.checked?[...r.pick,el.value]:r.pick.filter(x=>x!==el.value);upd();});
+  upd();
+}
+function renderDetailKeep(){ // 환산계수 입력 중에는 입력칸을 유지한 채 계산 문구만 갱신
+  const a=document.activeElement,pos=a&&a.selectionStart;renderSummary();renderTabs();renderList();renderDetail();save();
+  const f=$('#factor');if(f){f.focus();try{f.setSelectionRange(pos,pos)}catch(e){}}
+}
+// 단축키(Enter)로 넘기기엔 위험한 항목: 버튼으로 직접 눌러 확정하도록 막음
+function careReason(r){
+  const c=r.cands[r.sel];if(!c||c.past||c.manual)return'';
+  if(statusOf(r)==='low')return'유사도가 낮아 Enter로는 확정되지 않습니다. 후보를 확인한 뒤 [확정] 버튼을 눌러 주세요.';
+  const k=calc(r,c);
+  if(k.conv&&Math.abs(k.diff/k.conv)>.1)return'외주-도급 단가 차이가 10%를 넘어 Enter로는 확정되지 않습니다. 확인한 뒤 [확정] 버튼을 눌러 주세요.';
+  return'';
+}
+function confirmRow(i,viaKey){
+  const r=state.rows[i];if(!r)return false;const c=r.cands[r.sel];if(!c)return false;
+  if(viaKey){const why=careReason(r);if(why){r.msg=why;render();return false;}}
+  const k=calc(r,c);
+  if(k.mismatch&&!(Number(r.factor)>0)){r.msg='단위가 달라 환산계수를 입력해야 확정할 수 있습니다.';render();return false;}
+  r.msg='';r.decision={codes:c.codes,factor:k.mismatch?Number(r.factor):'',manual:!!c.manual};
+  if(i===state.sel)next();else render();
+  return true;
+}
+function next(){
+  const n=state.rows.findIndex((r,i)=>i>state.sel&&!['done','hold'].includes(statusOf(r)));
+  if(n>=0){state.sel=n;state.scroll=true;}
+  render();
+}
+$('#b-bulk').onclick=()=>{
+  state.rows.forEach(r=>{if(statusOf(r)==='auto'){const c=r.cands[r.sel],k=calc(r,c);if(!k.mismatch||Number(r.factor)>0)r.decision={codes:c.codes,factor:k.mismatch?Number(r.factor):'',manual:false};}});
+  render();
+};
+
+/* ---------- 키보드 단축키 ---------- */
+document.addEventListener('keydown',e=>{
+  if($('#help').classList.contains('on')||$('#safe').classList.contains('on'))return; // 팝업이 열려 있으면 단축키 무시
+  const t=e.target,tag=t.tagName;
+  const typing=tag==='TEXTAREA'||tag==='SELECT'||(tag==='INPUT'&&!['checkbox','radio'].includes(t.type));
+  if(typing){if(e.key==='Escape')t.blur();return;}
+  if(!state.rows.length||e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key,r=state.rows[state.sel];
+  if(k==='Enter'&&tag==='BUTTON')return;
+  if(k==='ArrowDown'||k==='j'){e.preventDefault();move(1);}
+  else if(k==='ArrowUp'||k==='k'){e.preventDefault();move(-1);}
+  else if(k==='Enter'){e.preventDefault();confirmRow(state.sel,true);}
+  else if(k==='h'||k==='H'){if(r){r.decision='hold';next();}}
+  else if(k==='u'||k==='U'){if(r&&r.decision){r.decision=null;render();}}
+  else if(k==='/'){e.preventDefault();const fb=$('#findbox');if(fb)fb.open=true;const q=$('#q');if(q)q.focus();}
+  else if(/^[1-9]$/.test(k)){if(r&&r.cands[+k-1]){r.sel=+k-1;r.msg='';render();}}
+});
+
+/* ---------- 자동 저장 / 이어서 하기 ---------- */
+const SKEY='matchHelper.v1';
+const mem={};let persistent=true;
+const store={
+  get(k){try{return localStorage.getItem(k);}catch(e){persistent=false;return mem[k]??null;}},
+  set(k,v){try{localStorage.setItem(k,v);}catch(e){persistent=false;mem[k]=v;}},
+  del(k){try{localStorage.removeItem(k);}catch(e){persistent=false;}delete mem[k];}
+};
+function save(){
+  if(!state.rows.length)return;
+  try{
+    store.set(SKEY,JSON.stringify({ts:Date.now(),trades:state.trades,extras:state.extras,dog:state.dog,rows:state.rows,sel:state.sel,filter:state.filter}));
+    const d=new Date();$('#saved').textContent=(persistent?'✓ 자동 저장 ':'⚠ 이 환경에서는 저장 불가(임시) ')+`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  }catch(e){$('#saved').textContent='⚠ 자동 저장 실패(저장 공간 부족)';}
+}
+function checkResume(){
+  let s=null;try{s=JSON.parse(store.get(SKEY)||'null');}catch(e){}
+  if(!s||!s.rows||!s.rows.length)return;
+  const d=new Date(s.ts),done=s.rows.filter(r=>r.decision&&r.decision!=='hold').length;
+  $('#rtxt').textContent=`저장된 작업이 있습니다 (${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} · 외주 ${s.rows.length}건 중 확정 ${done}건)`;
+  $('#resume').hidden=false;
+  $('#b-resume').onclick=()=>{
+    state.dog=s.dog;state.trades=s.trades||[];state.extras=s.extras||{sur:[],ind:[]};state.byCode=Object.fromEntries(s.dog.map(x=>[x.code,x]));state.rows=s.rows;
+    state.sel=Math.min(s.sel,s.rows.length-1);state.filter=({cand:'todo',auto:'todo',none:'todo',done:'end',hold:'end'})[s.filter]||s.filter||'todo';state.scroll=true;
+    $('#resume').hidden=true;render();renderTrades();
+    $('#setup-sum').textContent=`저장된 작업 ${s.rows.length}건을 불러왔습니다 — 파일을 바꾸려면 눌러서 펼치세요`;$('#setupwrap').open=false;
+  };
+  $('#b-rdel').onclick=()=>{store.del(SKEY);$('#resume').hidden=true;};
+}
+$('#clr').onclick=e=>{e.preventDefault();store.del(SKEY);$('#saved').textContent='저장 데이터를 지웠습니다.';};
+
+/* ---------- 파일 입력 ---------- */
+function bind(id,key,st){
+  $(id).onchange=e=>{
+    const f=e.target.files[0];if(!f)return;
+    if(typeof XLSX==='undefined'){$(st).textContent='엑셀 라이브러리를 불러오지 못했습니다 (인터넷 연결 필요). 샘플 데이터는 사용할 수 있습니다.';return;}
+    const rd=new FileReader();
+    rd.onload=ev=>{
+      try{
+        const wb=XLSX.read(ev.target.result,{type:'array'});
+        const ws=wb.Sheets[key==='past'&&wb.Sheets['매칭기록']?'매칭기록':wb.SheetNames[0]];
+        const aoa=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+        setPending(key,aoa,f.name);renderMap();
+      }catch(err){$(st).className='st';$(st).textContent='읽기 실패: '+err.message;}
+    };
+    rd.readAsArrayBuffer(f);
+  };
+}
+bind('#f-oju','oju','#s-oju');bind('#f-dog','dog','#s-dog');bind('#f-past','past','#s-past');bind('#f-sim','sim','#s-sim');bind('#f-set','set','#s-set');
+function start(){
+  const p=state.pending;
+  if(!p.oju||!p.dog){alert('외주내역서와 도급내역서·단가표를 먼저 올려 주세요. (샘플로 해보려면 [샘플 데이터로 해보기])');return;}
+  const bad=[];
+  ['oju','dog','past'].filter(k=>p[k]).forEach(k=>FIELDS[k].forEach(([f,lb,req])=>{if(req&&!(p[k].map[f]>=0))bad.push(`${LBL[k]} - ${lb}`);}));
+  if(bad.length){$('#mapmsg').textContent='필수 열이 연결되지 않았습니다: '+bad.join(', ');$('#mapcard').open=true;return;}
+  const oju=toItems('oju'),dog=toItems('dog');
+  if(!oju.length||!dog.length){$('#mapmsg').textContent='읽힌 데이터가 0건입니다. 헤더 행 번호와 열 연결을 확인하세요.';$('#mapcard').open=true;return;}
+  $('#mapmsg').textContent='';
+  analyze(oju,dog,p.past?toItems('past'):{},extrasFrom(p.dog));
+  $('#mapcard').open=false;$('#resume').hidden=true;
+}
+$('#b-start').onclick=start;
+$('#b-sample').onclick=()=>{
+  const nm='샘플(가짜 데이터)';
+  setPending('oju',[['외주품명','규격','단위','수량','재료비단가','노무비단가','경비단가'],...SAMPLE.oju],nm);
+  setPending('dog',[['코드','품명','규격','단위','수량','재료비단가','노무비단가','경비단가','할증률','할증기준','간접비요율'],...SAMPLE.dog.map(r=>[...r,'','','']),
+    ['FC-9001','소규모 할증','','식',1,0,0,0,'10%','노무비',''],
+    ['IN-01','산재보험료','','식',1,'','','','','',3.5],['IN-02','일반관리비','','식',1,'','','','','',5],['IN-03','이윤','','식',1,'','','','','',8]],nm);
+  setPending('past',[['외주품명','규격','도급코드','환산계수','비고'],...SAMPLE.past],nm);
+  setPending('sim',[['품명','규격','단위','수량','재료비단가','노무비단가','경비단가'],...SAMPLE.sim],nm);
+  setPending('set',[['품명','규격','단위','수량','재료비단가','노무비단가','경비단가'],...SAMPLE.set],nm);
+  renderMap();start();buildPicker();$('#pickcard').open=false;
+};
+
+/* ---------- 내려받기 ---------- */
+/*EXPORT-START*/
+async function buildWorkbook(EJ,rows,byCode,meta,extras,trades){
+  const d=new Date(),today=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  meta=Object.assign({project:'00공사',site:'00현장',date:today},meta||{});
+  if(!String(meta.project).trim())meta.project='00공사';if(!String(meta.site).trim())meta.site='00현장';if(!String(meta.date).trim())meta.date=today;
+  const wb=new EJ.Workbook();wb.creator='외주-도급 매칭 도우미';
+  extras=extras||{};const sur=extras.sur||[];
+  const tradeMode=Array.isArray(trades)&&trades.length>0;
+  let sections;
+  if(tradeMode){
+    const names=new Set(trades.map(t=>t.name));
+    sections=trades.map(t=>({name:t.name,title:`${t.name} 내역서`,rows:rows.filter(r=>r.trade===t.name),ind:t.ind||[]}));
+    const rest=rows.filter(r=>!names.has(r.trade));
+    if(rest.length)sections.push({name:'공종 미지정',title:'공종 미지정 내역서',rows:rest,ind:[]});
+    sections=sections.filter(s=>s.rows.length);
+  }
+  if(!sections||!sections.length)sections=[{title:`${String(meta.project).trim()} 내역서`,rows:tradeMode?[]:rows,ind:tradeMode?[]:(extras.ind||[])}];
+  const ws=wb.addWorksheet('내역통합본',{
+    views:[{state:'frozen',xSplit:2,ySplit:4}],
+    pageSetup:{orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'3:4',margins:{left:.3,right:.3,top:.5,bottom:.5,header:.2,footer:.2}}
+  });
+  // 표 폭 A~U. 모든 칸은 줄바꿈 없이 한 줄, 행 높이는 전부 같게(RH)
+  const WIDTHS=[11,22,14,7,9,11,11,9,12,13, 24,22,7,9,11,11,9,12,13, 20,46],RH=22;
+  WIDTHS.forEach((w,i)=>ws.getColumn(i+1).width=w);
+  const thin={style:'thin',color:{argb:'FF808080'}},med={style:'medium',color:{argb:'FF404040'}};
+  const fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:'FF'+c}});
+  const box=x=>{x.border={top:thin,left:thin,bottom:thin,right:thin};};
+  const fmtN=v=>Number(v).toLocaleString('en-US');
+
+  const numCols=[5,6,7,8,9,10,14,15,16,17,18,19],cnt={done:0,hold:0,open:0};
+  const fmtPct=r=>String(Math.round(r*10000)/100)+'%';
+  const BASE={mat:'재료비',lab:'노무비',exp:'경비',all:'직접비'};
+  const plain=(rn,vals,sets)=>{ // 색 없는 일반 줄(할증·간접비)
+    const row=ws.getRow(rn);
+    vals.forEach((v,i)=>{const c=row.getCell(i+1);c.value=v;c.font={size:10};c.border={top:thin,left:thin,bottom:thin,right:thin};
+      c.alignment={vertical:'middle',wrapText:false,horizontal:numCols.includes(i+1)||i===19?'right':[0,3,12].includes(i)?'center':'left'};
+      if(numCols.includes(i+1))c.numFmt='#,##0';if(i===19)c.numFmt='+#,##0;-#,##0;0';});
+    row.height=RH;
+  };
+  const totalRow=(rn,label,fJ,vJ,fS,vS)=>{ // 색을 넣는 행: 헤더, 직접비 합계, 합계
+    ws.mergeCells(`A${rn}:I${rn}`);ws.mergeCells(`K${rn}:R${rn}`);ws.mergeCells(`T${rn}:U${rn}`);
+    ws.getCell(`A${rn}`).value=label;
+    ws.getCell(`J${rn}`).value={formula:fJ,result:vJ};ws.getCell(`S${rn}`).value={formula:fS,result:vS};
+    for(let c=1;c<=21;c++){const x=ws.getCell(rn,c);x.font={bold:true,size:11};x.fill=fill('D9D9D9');x.border={top:med,left:thin,bottom:med,right:thin};
+      x.alignment={horizontal:(c===10||c===19)?'right':'center',vertical:'middle'};if(c===10||c===19)x.numFmt='#,##0';}
+    ws.getRow(rn).height=RH;
+  };
+  const labelRow=(rn,text,color,size)=>{ // 구분 줄: 옅은 색, 굵은 글자
+    ws.mergeCells(`A${rn}:U${rn}`);const c=ws.getCell(`A${rn}`);c.value=text;
+    for(let k=1;k<=21;k++){const x=ws.getCell(rn,k);x.font={bold:true,size:size||10};x.fill=fill(color||'F2F2F2');x.border={top:thin,left:thin,bottom:thin,right:thin};x.alignment={horizontal:'left',vertical:'middle',indent:1};}
+    ws.getRow(rn).height=RH;
+  };
+  const writeSection=(top,title,secRows,ind,grp)=>{ // grp: 공종 묶음(한 표 안에서 공종명 → [직접비] → [간접비] → 소계). grp.head=제목·헤더를 쓰는 첫 묶음
+    const head=!grp||grp.head,h1=top+2,h2=top+3,base=head?top+4:top,lbl0=!!grp||ind.length>0,r0=base+(grp?1:0)+(lbl0?1:0);
+    if(head){
+    // 1행 제목 / 2행 현장명(왼쪽) + 작성일(같은 행 오른쪽 끝, 표 폭 안)
+    ws.mergeCells(`A${top}:U${top}`);const t=ws.getCell(`A${top}`);
+    t.value=title;t.font={size:18,bold:true};t.alignment={vertical:'middle',horizontal:'center'};ws.getRow(top).height=34;
+    ws.mergeCells(`A${top+1}:L${top+1}`);ws.mergeCells(`M${top+1}:U${top+1}`);
+    const s1=ws.getCell(`A${top+1}`),s2=ws.getCell(`M${top+1}`);
+    s1.value=`현장명: ${String(meta.site).trim()}`;s1.font={size:11,bold:true};s1.alignment={vertical:'middle',horizontal:'left'};
+    s2.value=`작성일: ${String(meta.date).trim()}`;s2.font={size:11,bold:true};s2.alignment={vertical:'middle',horizontal:'right'};
+    ws.getRow(top+1).height=RH;
+
+    // 3~4행 헤더 (색을 넣는 행: 헤더, 합계)
+    ws.mergeCells(`A${h1}:A${h2}`);ws.mergeCells(`B${h1}:J${h1}`);ws.mergeCells(`K${h1}:S${h1}`);ws.mergeCells(`T${h1}:U${h1}`);
+    [[`A${h1}`,'코드'],[`B${h1}`,'도급내역'],[`K${h1}`,'외주내역'],[`T${h1}`,'비교']].forEach(([a,v])=>{ws.getCell(a).value=v;});
+    const sub=['품명','규격','단위','수량','재료비 단가','노무비 단가','경비 단가','단가합계','금액'];
+    [...sub,...sub,'단가차이(외주−도급)','비고'].forEach((v,i)=>{ws.getCell(h2,i+2).value=v;});
+    for(let c=1;c<=21;c++)for(const r of[h1,h2]){
+      const x=ws.getCell(r,c);box(x);x.alignment={horizontal:'center',vertical:'middle'};
+      if(r===h1||c===1){x.fill=fill('1F3864');x.font={bold:true,size:11,color:{argb:'FFFFFFFF'}};}
+      else{x.fill=fill('D9E1F2');x.font={bold:true,size:10};}
+    }
+    ws.getRow(h1).height=RH;ws.getRow(h2).height=RH;
+
+    // 간접비가 있으면 내역 위에 [직접비], 간접비 위에 [간접비] 구분 줄
+    }
+    if(grp)labelRow(base,grp.name,'D9E1F2',11);
+    if(lbl0)labelRow(r0-1,'[직접비]');
+    // 데이터 (색 없음)
+    let n=r0,tJ=0,tS=0,tM=0,tL=0,tE=0,sM=0,sL=0,sE=0;
+    secRows.forEach(r=>{
+      const o=r.o,dec=r.decision&&r.decision!=='hold'?r.decision:null;
+      if(r.decision==='hold')cnt.hold++;else if(dec)cnt.done++;else cnt.open++;
+      const oSum=o.mat+o.lab+o.exp,oNote=Math.abs(o.total-oSum)>.5?`외주 원본 단가합계 ${fmtN(o.total)}(재료+노무+경비와 다름)`:'';
+      const lines=[];
+      if(dec){
+        const its=dec.codes.map(c=>byCode[c]),sum=its.reduce((a,x)=>a+x.total,0),f=dec.factor||1,conv=sum/f,diff=o.total-conv,pct=conv?diff/conv:0;
+        its.forEach((x,i)=>{
+          const dNote=Math.abs(x.total-(x.mat+x.lab+x.exp))>.5?`도급 원본 단가합계 ${fmtN(x.total)}(재료+노무+경비와 다름)`:'';
+          const head=i===0?[dec.safe?'일치도 높은 항목 일괄 확정':'',dec.manual?'직접 선택(AI 제안 외)':'',its.length>1?`세분화 ${its.length}줄 합산`:'',dec.factor?`단위환산 도급 1${its[0].unit}=${f}${o.unit}`:'',Math.abs(pct)>.1?`단가차이 ${(pct*100).toFixed(1)}% - 확인 필요`:'',oNote]:[];
+          lines.push({dog:x,first:i===0,diff:i===0?Math.round(diff*10)/10:null,note:[...head,dNote].filter(Boolean).join(' / ')});
+        });
+      }else lines.push({dog:null,first:true,diff:null,note:[r.decision==='hold'?'보류':'미확정',oNote].filter(Boolean).join(' / ')});
+      lines.forEach(L=>{
+        const row=ws.getRow(n),dg=L.dog;
+        if(dg){tJ+=Math.round(dg.qty*(dg.mat+dg.lab+dg.exp));tM+=dg.qty*dg.mat;tL+=dg.qty*dg.lab;tE+=dg.qty*dg.exp;}if(L.first){tS+=Math.round(o.qty*oSum);sM+=o.qty*o.mat;sL+=o.qty*o.lab;sE+=o.qty*o.exp;}
+        const vals=[dg?dg.code:'',dg?dg.name:'(매칭 없음)',dg?dg.spec:'',dg?dg.unit:'',dg?dg.qty:null,dg?dg.mat:null,dg?dg.lab:null,dg?dg.exp:null,
+          dg?{formula:`SUM(F${n}:H${n})`,result:dg.mat+dg.lab+dg.exp}:null,
+          dg?{formula:`ROUND(E${n}*I${n},0)`,result:Math.round(dg.qty*(dg.mat+dg.lab+dg.exp))}:null];
+        if(L.first)vals.push(o.name,o.spec,o.unit,o.qty,o.mat,o.lab,o.exp,{formula:`SUM(O${n}:Q${n})`,result:oSum},{formula:`ROUND(N${n}*R${n},0)`,result:Math.round(o.qty*oSum)});
+        else vals.push(...Array(9).fill(null));
+        vals.push(L.diff,L.note);
+        vals.forEach((v,i)=>{
+          const c=row.getCell(i+1);c.value=v;c.font={size:10,italic:!dg&&i===1};
+          c.border={top:L.first&&n>r0?med:thin,left:thin,bottom:thin,right:thin};
+          c.alignment={vertical:'middle',wrapText:false,horizontal:numCols.includes(i+1)||i===19?'right':[0,3,12].includes(i)?'center':'left'};
+          if(numCols.includes(i+1))c.numFmt='#,##0';
+          if(i===19)c.numFmt='+#,##0;-#,##0;0';
+        });
+        row.height=RH;n++;
+      });
+    });
+    const last=n-1;
+    // 할증: 도급에만 출력. 기준(재료비/노무비/경비/직접비) 합계 × 할증률. 외주 칸은 비움
+    const a0={mat:tM,lab:tL,exp:tE};
+    sur.forEach(s=>{
+      const cols=s.base==='all'?['mat','lab','exp']:[s.base],F={mat:'F',lab:'G',exp:'H'},agg=a0;
+      const v={mat:null,lab:null,exp:null};cols.forEach(k=>{v[k]=Math.round(agg[k]*s.rate);});
+      const sum=(v.mat||0)+(v.lab||0)+(v.exp||0),mk=k=>cols.includes(k)?{formula:`ROUND(SUMPRODUCT(E${r0}:E${last},${F[k]}${r0}:${F[k]}${last})*${s.rate},0)`,result:v[k]}:null;
+      plain(n,[s.code||'',s.name,`${BASE[s.base]} 합계 × ${fmtPct(s.rate)}`,s.unit||'식',1,mk('mat'),mk('lab'),mk('exp'),{formula:`SUM(F${n}:H${n})`,result:sum},{formula:`ROUND(E${n}*I${n},0)`,result:sum},
+        ...Array(9).fill(null),null,`할증(도급만 해당) · ${BASE[s.base]} 기준 ${fmtPct(s.rate)} · 현장 여건에 따라 단가표의 할증률 열에서 조정`]);
+      tJ+=sum;tM+=v.mat||0;tL+=v.lab||0;tE+=v.exp||0;n++;
+    });
+    const dEnd=n-1,hasInd=ind.length>0;let finJ=tJ,finS=tS;
+    if(!hasInd){
+      totalRow(n,grp?`소 계 (${grp.name})`:'합 계',`SUM(J${r0}:J${dEnd})`,tJ,`SUM(S${r0}:S${dEnd})`,tS);
+    }else{
+      const sub=n;totalRow(sub,grp?'직접비 소계':'직접비 합계',`SUM(J${r0}:J${dEnd})`,tJ,`SUM(S${r0}:S${dEnd})`,tS);n++;
+      labelRow(n,'[간접비]');n++;
+      const i1=n;let aJ=0,aS=0;
+      const BL={mat:'재료비',lab:'노무비',exp:'경비',all:'직접비',cost:'직접비+위 간접비'},refs={};
+      const CL={d:{q:'E',mat:'F',lab:'G',exp:'H',J:'J'},s:{q:'N',mat:'O',lab:'P',exp:'Q',J:'S'}};
+      ind.forEach(x=>{
+        const ps=String(x.base||'all').split('+');
+        const calc=side=>{const c=CL[side],agg=side==='d'?{mat:tM,lab:tL,exp:tE,all:tJ}:{mat:sM,lab:sL,exp:sE,all:tS},prev=side==='d'?aJ:aS,f=[];let v=0,miss=false;
+          ps.forEach(p=>{
+            if(p==='mat'||p==='lab'||p==='exp'){f.push(`SUMPRODUCT(${c.q}${r0}:${c.q}${dEnd},${c[p]}${r0}:${c[p]}${dEnd})`);v+=agg[p];}
+            else if(p==='all'){f.push(`$${c.J}$${sub}`);v+=agg.all;}
+            else if(p==='cost'){f.push(n>i1?`($${c.J}$${sub}+SUM(${c.J}${i1}:${c.J}${n-1}))`:`$${c.J}$${sub}`);v+=agg.all+prev;}
+            else if(p==='ref'){const rf=refs[x.ref];if(rf){f.push(`$${c.J}$${rf.row}`);v+=side==='d'?rf.dj:rf.sj;}else miss=true;}
+          });
+          return{f:f.join('+')||'0',v,miss};};
+        const D=calc('d'),S=calc('s'),dj=Math.round(D.v*x.rate),sj=Math.round(S.v*x.rate);aJ+=dj;aS+=sj;
+        const lab=ps.map(p=>p==='ref'?`「${x.ref||'?'}」`:BL[p]||p).join('+')+(D.miss?' (기준 항목 없음 → 0)':'');
+        const bf=D.f.includes('+')&&!D.f.startsWith('(')?'('+D.f+')':D.f,bs=S.f.includes('+')&&!S.f.startsWith('(')?'('+S.f+')':S.f;
+        plain(n,[x.code||'',x.name,`${lab} × ${fmtPct(x.rate)}`,'식',1,null,null,null,{formula:`ROUND(${bf}*${x.rate},0)`,result:dj},{formula:`ROUND(E${n}*I${n},0)`,result:dj},
+          x.name,`${lab} × ${fmtPct(x.rate)}`,'식',1,null,null,null,{formula:`ROUND(${bs}*${x.rate},0)`,result:sj},{formula:`ROUND(N${n}*R${n},0)`,result:sj},
+          {formula:`R${n}-I${n}`,result:sj-dj},`간접비(도급·외주 양쪽) · ${lab} × ${fmtPct(x.rate)}`]);
+        refs[x.name]={row:n,dj,sj};n++;
+      });
+      totalRow(n,grp?`소 계 (${grp.name})`:'합 계 (직접비 + 간접비)',`J${sub}+SUM(J${i1}:J${n-1})`,tJ+aJ,`S${sub}+SUM(S${i1}:S${n-1})`,tS+aS);finJ=tJ+aJ;finS=tS+aS;
+    }
+    return{total:n,last,tJ:finJ,tS:finS};
+
+
+  };
+  let top=1;const res=[];
+  const grouped=tradeMode&&sections.some(s=>s.name);
+  sections.forEach((s,i)=>{const r=grouped?writeSection(top,`${String(meta.project).trim()} 내역서`,s.rows,s.ind,{name:s.name||'공종 미지정',head:i===0}):writeSection(top,s.title,s.rows,s.ind);res.push(r);top=r.total+(grouped?1:2);});
+  let n=res[res.length-1].total;
+  if(res.length>1){ // 공종이 둘 이상이면 맨 아래에 전체 합계
+    n+=1;const gJ=res.reduce((a,r)=>a+r.tJ,0),gS=res.reduce((a,r)=>a+r.tS,0);
+    totalRow(n,'합 계',res.map(r=>'J'+r.total).join('+'),gJ,res.map(r=>'S'+r.total).join('+'),gS);
+  }
+  // 하단 주석 (색 없음)
+  ws.mergeCells(`A${n+2}:U${n+2}`);ws.getCell(`A${n+2}`).value=`외주 ${rows.length}건: 확정 ${cnt.done} · 보류 ${cnt.hold} · 미확정 ${cnt.open}   ※ 단가합계 = 재료비+노무비+경비(수식), 금액 = ROUND(수량×단가합계, 0)(수식)`;
+  ws.mergeCells(`A${n+3}:U${n+3}`);ws.getCell(`A${n+3}`).value='※ 단가차이 = 외주 단가합계 − 도급 단가합계(단위 환산 후). 10%를 넘으면 비고에 "확인 필요"가 표시됩니다.  ※ 세분화 항목은 도급 줄이 아래로 이어지며 외주 정보는 첫 줄에만 있습니다.';
+  const hasX=sur.length||sections.some(s=>s.ind.length);
+  if(hasX){ws.mergeCells(`A${n+4}:U${n+4}`);ws.getCell(`A${n+4}`).value='※ 할증은 도급내역에만 있는 항목이라 외주 칸은 비어 있습니다. 간접비는 항목마다 정한 산정 기준(노무비·재료비·직접비 합계 등)에 요율을 곱하며 도급·외주 각각 계산합니다(도급 직접비에는 할증이 포함됩니다).';}
+  (hasX?[n+2,n+3,n+4]:[n+2,n+3]).forEach(r=>{ws.getCell(`A${r}`).font={size:9};ws.getCell(`A${r}`).alignment={vertical:'middle'};ws.getRow(r).height=RH;});
+  if(!tradeMode)ws.autoFilter=`A4:U${res[0].last}`;
+
+  // 매칭기록 (다음 달에 지난 매칭 파일로 재사용 — 헤더는 1행 유지)
+  const w2=wb.addWorksheet('매칭기록',{views:[{state:'frozen',ySplit:1}]});
+  [22,26,28,10,16,3,46].forEach((w,i)=>w2.getColumn(i+1).width=w);
+  ['외주품명','규격','도급코드','환산계수','비고'].forEach((h,i)=>{const x=w2.getCell(1,i+1);x.value=h;x.font={bold:true};x.fill=fill('D9E1F2');x.alignment={horizontal:'center',vertical:'middle'};box(x);});
+  w2.getRow(1).height=RH;
+  w2.getCell('G1').value='※ 다음 달 [③ 지난 매칭 파일]에 이 파일을 올리세요.';w2.getCell('G1').font={size:10};
+  let k=2;
+  rows.forEach(r=>{if(r.decision&&r.decision!=='hold'){
+    [r.o.name,r.o.spec,r.decision.codes.join('+'),r.decision.factor||null,''].forEach((v,i)=>{const x=w2.getCell(k,i+1);x.value=v;x.font={size:10};box(x);});
+    w2.getRow(k).height=RH;k++;}});
+  return wb;
+}
+/*EXPORT-END*/
+$('#b-export').onclick=async()=>{
+  if(state.trades.length){const un=state.rows.filter(r=>!state.trades.some(t=>t.name===r.trade)).length;
+    if(un&&!window.confirm(`공종이 지정되지 않은 항목 ${un}건은 "공종 미지정" 묶음으로 따로 나옵니다. 그대로 내려받을까요?`))return;}
+  if(typeof ExcelJS!=='undefined'){
+    const wb=await buildWorkbook(ExcelJS,state.rows,state.byCode,getMeta(),state.extras,state.trades.length?state.trades:null),buf=await wb.xlsx.writeBuffer();
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    a.download=outName('xlsx');a.click();bumpRev();return;
+  }
+  const head=['도급코드','도급품명','도급규격','도급단위','도급수량','도급재료비','도급노무비','도급경비','도급단가합계','도급금액','외주품명','외주규격','외주단위','외주수량','외주재료비','외주노무비','외주경비','외주단가합계','외주금액','단가차이(외주-도급환산)','비고'];
+  const aoa=[head],rec=[['외주품명','규격','도급코드','환산계수','비고']];
+  state.rows.forEach(r=>{
+    const o=r.o,ot=[o.name,o.spec,o.unit,o.qty,o.mat,o.lab,o.exp,o.total,o.qty*o.total];
+    const blankD=['','','','','','','','','',''];
+    if(r.decision&&r.decision!=='hold'){
+      const its=r.decision.codes.map(c=>state.byCode[c]),sum=its.reduce((s,d)=>s+d.total,0);
+      const f=r.decision.factor||1,diff=o.total-sum/f;
+      const note=[r.decision.manual?'직접 선택(AI 제안 외)':'',its.length>1?`세분화 ${its.length}줄 합산`:'',r.decision.factor?`단위환산 도급1${its[0].unit}=${f}${o.unit}`:''].filter(Boolean).join(' / ');
+      its.forEach((d,i)=>aoa.push([d.code,d.name,d.spec,d.unit,d.qty,d.mat,d.lab,d.exp,d.total,d.qty*d.total,
+        ...(i===0?ot:Array(9).fill('')),i===0?Math.round(diff*10)/10:'',i===0?note:'']));
+      rec.push([o.name,o.spec,r.decision.codes.join('+'),r.decision.factor,'']);
+    }else{
+      aoa.push(['',...blankD.slice(1),...ot,'',r.decision==='hold'?'보류':'미확정']);
+    }
+  });
+  if(typeof XLSX!=='undefined'){
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),'내역통합본');
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rec),'매칭기록');
+    XLSX.writeFile(wb,outName('xlsx'));bumpRev();
+  }else{
+    const csv='﻿'+aoa.map(a=>a.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=outName('csv');a.click();bumpRev();
+  }
+};
+
+/* ---------- 발주 항목 고르기 (유사현장 + 최근 정산 → 외주내역서 초안) ---------- */
+const PK={list:[],filter:'all',q:''};
+function buildPicker(){
+  const bad=['sim','set'].filter(k=>state.pending[k]).flatMap(k=>FIELDS[k].filter(([f,lb,req])=>req&&!(state.pending[k].map[f]>=0)).map(([f,lb])=>LBL[k]+' - '+lb));
+  if(!state.pending.sim&&!state.pending.set){alert('④ 유사현장 내역서나 ⑤ 최근 정산내역서를 먼저 올려 주세요. (샘플로 해보려면 [샘플 데이터로 해보기])');return;}
+  if(bad.length){$('#mapmsg').textContent='필수 열이 연결되지 않았습니다: '+bad.join(', ');$('#mapcard').open=true;return;}
+  const keyOf=o=>norm(o.name)+'|'+norm(o.spec),byKey=new Map(),list=[];
+  toItems('set').forEach(o=>{const k=keyOf(o);if(byKey.has(k)){byKey.get(k).setQty+=o.qty;return;}const e={...o,inSet:true,inSim:false,setQty:o.qty,simQty:0,checked:true};byKey.set(k,e);list.push(e);});
+  toItems('sim').forEach(o=>{
+    const k=keyOf(o);let e=byKey.get(k);
+    if(!e){let best=null,bs=0;const t=norm(o.name+' '+o.spec);list.forEach(x=>{if(x.inSet){const s=sim(t,norm(x.name+' '+x.spec));if(s>bs){bs=s;best=x;}}});if(best&&bs>=.9)e=best;}
+    if(e){e.inSim=true;e.simQty+=o.qty;}
+    else{const n={...o,inSet:false,inSim:true,setQty:0,simQty:o.qty,checked:false};byKey.set(k,n);list.push(n);}
+  });
+  PK.list=list;PK.filter='all';PK.q='';$('#pk-q').value='';
+  $('#pickcard').hidden=false;$('#pickcard').open=true;renderPicker();
+}
+const pkVisible=()=>PK.list.map((e,i)=>i).filter(i=>{const e=PK.list[i];
+  if(PK.filter==='set'&&!e.inSet)return false;if(PK.filter==='new'&&!(e.inSim&&!e.inSet))return false;
+  const q=PK.q.toLowerCase().split(/\s+/).filter(Boolean);return q.every(t=>(e.name+' '+e.spec).toLowerCase().includes(t));});
+function renderPicker(){
+  const v=pkVisible(),n=PK.list.filter(e=>e.checked).length,nw=PK.list.filter(e=>e.inSim&&!e.inSet).length;
+  $('#pick-sum').textContent=`전체 ${PK.list.length}건 · 선택 ${n}건 · 신규 ${nw}건`;
+  $('#pk-tabs').innerHTML=[['all','전체'],['set','정산 있음'],['new','신규(유사현장에만)']].map(([f,l])=>`<button class="ptab ${PK.filter===f?'on':''}" data-f="${f}">${l}</button>`).join('');
+  $('#pk-tabs').querySelectorAll('.ptab').forEach(b=>b.onclick=()=>{PK.filter=b.dataset.f;renderPicker();});
+  $('#pk-list').innerHTML='<div class="pk head"><span></span><span>품명 · 규격</span><span>단위</span><span class="n">정산 수량</span><span class="n">유사현장 수량</span><span>출처</span></div>'+
+    v.slice(0,400).map(i=>{const e=PK.list[i];return `<label class="pk"><input type="checkbox" data-i="${i}" ${e.checked?'checked':''}><span>${esc(e.name)} <span class="m">${esc(e.spec)}</span></span><span>${esc(e.unit)}</span><span class="n">${e.inSet?fmt(e.setQty):'-'}</span><span class="n">${e.inSim?fmt(e.simQty):'-'}</span><span>${e.inSet?'<span class="badge set">정산</span>':''}${e.inSim?'<span class="badge sim">유사</span>':''}${e.inSim&&!e.inSet?'<span class="badge new">신규</span>':''}</span></label>`;}).join('')+
+    (v.length>400?`<div class="m" style="padding:8px">${v.length-400}건 더 있습니다. 검색으로 좁혀 주세요.</div>`:'')+(v.length?'':'<div class="empty">해당하는 항목이 없습니다.</div>');
+  $('#pk-list').querySelectorAll('input').forEach(c=>c.onchange=()=>{PK.list[+c.dataset.i].checked=c.checked;const n2=PK.list.filter(e=>e.checked).length;$('#pick-sum').textContent=`전체 ${PK.list.length}건 · 선택 ${n2}건 · 신규 ${nw}건`;});
+}
+$('#pk-q').oninput=e=>{PK.q=e.target.value;renderPicker();};
+$('#pk-all').onclick=()=>{pkVisible().forEach(i=>PK.list[i].checked=true);renderPicker();};
+$('#pk-none').onclick=()=>{pkVisible().forEach(i=>PK.list[i].checked=false);renderPicker();};
+$('#b-pick').onclick=buildPicker;
+$('#pk-make').onclick=()=>{
+  const sel=PK.list.filter(e=>e.checked);
+  if(!sel.length){alert('체크한 항목이 없습니다.');return;}
+  const aoa=[['품명','규격','단위','수량','재료비단가','노무비단가','경비단가','단가합계'],...sel.map(e=>[e.name,e.spec,e.unit,e.inSet?e.setQty:e.simQty,e.mat,e.lab,e.exp,e.total])];
+  setPending('oju',aoa,`발주 항목 고르기로 만든 초안 (${sel.length}건)`);
+  renderMap();$('#pickcard').open=false;
+  const st=$('#s-oju');st.className='st ok';st.textContent=`고르기로 만든 초안 · ${sel.length}건 (이제 [매칭 시작])`;
+};
+
+/* ---------- 유사어 사전 ---------- */
+const SYN_KEY='matchHelper.syn';
+function loadSyn(){
+  try{SYN_USER=JSON.parse(store.get(SYN_KEY)||'[]');}catch(e){SYN_USER=[];}
+  $('#syn-text').value=SYN_USER.map(g=>g.join(' = ')).join('\n');
+  $('#syn-default').textContent='기본 등록: '+DEFAULT_SYN.map(g=>g.join(' = ')).join(' / ');
+}
+$('#b-syn').onclick=()=>{
+  SYN_USER=$('#syn-text').value.split('\n').map(l=>l.split('=').map(s=>s.trim()).filter(Boolean)).filter(g=>g.length>=2);
+  store.set(SYN_KEY,JSON.stringify(SYN_USER));
+  $('#syn-msg').textContent=`${SYN_USER.length}개 묶음 저장됨 - [매칭 시작]을 다시 누르면 반영됩니다.`;
+};
+
+/* ---------- 처음 화면으로 ---------- */
+function goHome(){
+  if(state.rows.length&&!window.confirm('처음 화면으로 돌아갑니다.\n지금까지의 작업은 자동 저장되어 있어, 처음 화면의 [이어서 하기]로 다시 열 수 있습니다.\n\n돌아갈까요?'))return;
+  if(state.rows.length)save(); // 방금 고친 공종·요율까지 저장한 뒤 비움
+  state.trades=[];state.tsel=new Set();state.rows=[];state.extras={sur:[],ind:[]};state.dog=[];state.byCode={};state.sel=-1;state.filter='todo';state.pending={};
+  ['#f-oju','#f-dog','#f-past','#f-sim','#f-set'].forEach(s=>{$(s).value='';});
+  ['#s-oju','#s-dog','#s-past','#s-sim','#s-set'].forEach(s=>{$(s).className='st';$(s).textContent='';});
+  $('#setupwrap').open=true;$('#setup-sum').textContent='파일을 올리고 [매칭 시작]을 누르세요';state.findOpen=false;
+  $('#pickcard').hidden=true;PK.list=[];
+  $('#mapcard').hidden=true;$('#mapmsg').textContent='';$('#mapbody').innerHTML='';
+  $('#summary').innerHTML='';$('#bar').style.width='0';$('#tabsbox').hidden=true;
+  $('#b-bulk').disabled=true;$('#b-export').disabled=true;$('#b-safe').disabled=true;$('#b-safe').textContent='일치도 높은 항목 확정';$('#b-safeundo').hidden=true;
+  $('#list').innerHTML='<div class="empty">위에서 파일을 올리고 [매칭 시작]을 누르거나<br>[샘플 데이터로 해보기]를 눌러 보세요.</div>';
+  $('#detail').innerHTML='<div class="empty">왼쪽에서 항목을 선택하면 도급 후보가 나옵니다.</div>';
+  $('#t-name').value='';$('#t-msg').textContent='';$('#m-edit').style.display='none';$('#t-edit').style.display='none';$('#d-toggle').textContent='설정';renderTrades();
+  renderSteps();checkResume();window.scrollTo(0,0);
+}
+$('#b-home').onclick=goHome;$('#home-title').onclick=goHome;
+
+/* ---------- 안전 구간 일괄 확정 ---------- */
+function safeRows(){return state.rows.map((r,i)=>i).filter(i=>isSafe(state.rows[i],state.byCode));}
+$('#b-safe').onclick=()=>{
+  const ids=safeRows();if(!ids.length)return;
+  $('#sf-lead').textContent=`${ids.length}건을 확정합니다. 목록을 확인해 주세요.`;
+  $('#sf-list').innerHTML='<table><tr><th>외주 항목</th><th>→ 도급 후보</th><th>유사도</th><th>단가 차이</th></tr>'+ids.map(i=>{
+    const r=state.rows[i],c=r.cands[0],k=calc(r,c),d=items(c)[0];
+    return `<tr><td>${esc(r.o.name)} <span class="m">${esc(r.o.spec)}</span></td><td>${esc(d.code)} ${esc(d.name)} <span class="m">${esc(d.spec)}</span></td><td>${Math.round(c.score*100)}%</td><td>${(k.diff/k.conv*100).toFixed(1)}%</td></tr>`;}).join('')+'</table>';
+  $('#sf-ok').textContent=`${ids.length}건 확정`;$('#safe').classList.add('on');
+};
+function closeSafe(){$('#safe').classList.remove('on');}
+$('#sf-close').onclick=closeSafe;$('#sf-cancel').onclick=closeSafe;
+$('#safe').onclick=e=>{if(e.target.id==='safe')closeSafe();};
+$('#sf-ok').onclick=()=>{
+  safeRows().forEach(i=>{const r=state.rows[i],c=r.cands[0];r.decision={codes:c.codes,factor:'',manual:false,safe:true};});
+  closeSafe();render();
+};
+$('#b-safeundo').onclick=()=>{
+  const n=state.rows.filter(r=>r.decision&&r.decision.safe).length;
+  if(!n||!window.confirm(`일치도 높은 항목으로 일괄 확정한 ${n}건을 모두 미확정으로 되돌립니다. 계속할까요?`))return;
+  state.rows.forEach(r=>{if(r.decision&&r.decision.safe)r.decision=null;});render();
+};
+
+/* ---------- 사용방법 (팝업) ---------- */
+const HELP=[
+ {g:'처음이라면',id:'quick',t:'빠른 시작 (1분)',h:`<h2>빠른 시작 (1분)</h2><p class="lead">가짜 샘플로 전체 흐름을 한 번 해 보세요. 실제 파일은 필요 없습니다.</p>
+  <ol><li>아래 <b>[샘플로 연습하기]</b> 버튼을 누릅니다. 외주 항목 6건이 자동으로 매칭됩니다.</li>
+  <li>왼쪽 목록에서 항목을 하나 누르면 오른쪽에 <b>도급 후보</b>가 나옵니다.</li>
+  <li>후보가 맞으면 <b>Enter</b>(또는 [확정] 버튼). 다음 항목으로 넘어갑니다.</li>
+  <li>끝나면 화면 아래 <b>[엑셀 내려받기]</b>를 누릅니다.</li></ol>
+  <div class="tip"><b>기억할 한 가지</b> AI는 후보를 제안만 합니다. <b>확정은 항상 내가</b> 합니다. 확정하지 않은 항목은 엑셀에 "미확정"으로 남습니다.</div>
+  <div class="m">내 파일로 할 때는 왼쪽 <b>① 파일 올리기</b> 단계부터 보세요.</div>`},
+ {g:'단계별',id:'s1',t:'① 파일 올리기',h:`<h2>① 파일 올리기</h2><p class="lead">엑셀 파일 2개가 있으면 시작할 수 있습니다.</p>
+  <table><tr><th>칸</th><th>무슨 파일</th><th>꼭 필요한 열</th></tr>
+  <tr><td>① 외주내역서 (필수)</td><td>이번에 발주할 항목 목록</td><td>품명, 단위 (규격·수량·단가도 있으면 좋음)</td></tr>
+  <tr><td>② 도급내역서·단가표 (필수)</td><td>도급 단가표</td><td><b>코드</b>, 품명, 단위</td></tr>
+  <tr><td>② 선택 열 (현장마다 입력)</td><td>도급 단가표에 열을 추가</td><td><b>할증률</b>(예: 10 또는 10%), <b>할증 기준</b>(노무비·재료비·경비·직접비), <b>간접비 요율</b>. 값이 있는 줄은 매칭하지 않고 통합본의 할증·간접비 줄로 들어갑니다. 할증은 <b>도급 쪽에만</b>, 간접비는 도급·외주 양쪽에 출력됩니다.</td></tr>
+  <tr><td>③ 지난 매칭 파일 (선택)</td><td>지난달 엑셀의 <b>매칭기록</b> 시트</td><td>이게 있으면 같은 항목은 바로 찾아 줍니다</td></tr></table>
+  <div class="warnb"><b>외주내역서가 아직 없나요?</b> 아래 <b>"발주 항목 고르기"</b> 칸에 ④ 유사현장 내역서와 ⑤ 최근 정산내역서를 올리고 [항목 고르기 열기]를 누르세요. 두 파일이 한 화면에 합쳐져 보이고, 체크만 하면 외주내역서 초안이 만들어집니다. (유사현장에만 있는 항목은 <b>신규</b> 표시)</div>
+  <div class="m">파일 선택 후 [매칭 시작]을 누르면 됩니다. 파일은 이 컴퓨터의 브라우저 안에서만 처리되고 어디로도 전송되지 않습니다.</div>`},
+ {g:'단계별',id:'s2',t:'② 열 연결 확인',h:`<h2>② 열 연결 확인</h2><p class="lead">파일의 어느 열이 품명이고 어느 열이 단가인지 프로그램이 알아서 맞춥니다. 눈으로 한 번만 확인하세요.</p>
+  <ul><li>파일을 올리면 <b>"열 연결 확인"</b> 칸이 열립니다. "품명=A열, 단위=C열…"처럼 보입니다.</li>
+  <li>맞으면 그냥 [매칭 시작]. <b>틀린 열만</b> 드롭다운에서 바꾸세요.</li>
+  <li>제목 줄이 위에 있어서 헤더가 3행, 4행에 있어도 자동으로 찾습니다. 틀리면 <b>헤더 행</b> 숫자를 바꾸세요.</li>
+  <li>빨간 <b>*</b> 표시 열은 꼭 연결해야 합니다. 안 되어 있으면 시작이 막히고 어느 열인지 알려 줍니다.</li></ul>
+  <div class="tip">각 파일 옆에 "→ 100건 읽음"이 보이면 제대로 읽힌 것입니다. 0건이면 헤더 행 숫자를 확인하세요.</div>`},
+ {g:'단계별',id:'s3',t:'③ 후보 확인·확정',h:`<h2>③ 후보 확인·확정</h2><p class="lead">여기가 실제 작업입니다. 왼쪽 목록에서 항목을 고르고, 오른쪽 후보를 보고 확정합니다.</p>
+  <table><tr><th>목록의 색</th><th>뜻</th><th>할 일</th></tr>
+  <tr><td><span class="chip auto">지난 기록 일치</span></td><td>지난달에 확정한 것과 같은 항목</td><td>대부분 그대로 확정. [지난 기록 일치 항목 일괄 확정] 버튼으로 한 번에 가능</td></tr>
+  <tr><td><span class="chip cand">확인 필요</span></td><td>후보를 찾았지만 사람이 확인해야 함</td><td>1순위가 맞는지 보고 확정</td></tr>
+  <tr><td><span class="chip low">유사도 낮음</span></td><td>비슷한 게 없어서 엉뚱할 수 있음</td><td>후보를 잘 보고 버튼으로 확정하거나 직접 찾기</td></tr>
+  <tr><td><span class="chip none">후보 없음</span></td><td>도급에 없는 항목일 수 있음</td><td>직접 찾거나 보류</td></tr></table>
+  <p><b>위쪽 분류 탭</b>: <b>내가 할 일</b>(처음 열리는 탭 — 확정하면 여기서 줄어듭니다) · <b>주의</b>(단위 ⚠, 세분화 ⛓, 단가차이 큼을 따로 모아 봄) · <b>끝난 것</b>(확정·보류) · 전체.</p>
+  <p><b>공종이 여러 개일 때</b>: 맨 위 [문서 설정]의 [설정]에서 공종(예: RC공사, 금속공사)을 추가하고 간접비 항목·요율(%)을 공종마다 입력합니다. 항목마다 오른쪽 위 [공종]에서 지정하거나, 여러 건은 목록에서 체크한 뒤 목록 위 [지정]으로 한꺼번에 지정합니다(체크한 항목만 바뀝니다). 공종을 추가해도 항목은 자동으로 지정되지 않습니다. 엑셀은 한 표 안에서 공종명 → [직접비] → [간접비] → 소계가 공종마다 이어지고, 맨 아래에 합계가 붙습니다. 공종을 추가하지 않으면 지금처럼 한 장으로 나옵니다.</p>
+  <p><b>한꺼번에 확정</b>: [지난 기록 일괄 확정]은 지난달에 확정한 것과 같은 항목, [일치도 높은 항목 확정 N건]은 유사도 90% 이상 · 단위 같음 · 단가 차이 3% 이내인 항목입니다. 누르면 대상 목록이 먼저 보이고, 확인 후 확정합니다. [일괄 확정 취소]로 되돌릴 수 있습니다.</p>
+  <p><b>표시 읽는 법</b></p>
+  <ul><li><b>⚠ 단위</b>: 외주와 도급의 단위가 다릅니다(예: 외주 m / 도급 EA). <b>환산계수</b>를 입력해야 확정됩니다. "도급 1EA = 외주 2.4m"이면 2.4를 입력.</li>
+  <li><b>⛓ 세분화</b>: 외주 1개가 도급 여러 줄입니다. "구성 항목 바꾸기"에서 규격을 고르세요.</li>
+  <li><b>단가 차이</b>: 외주와 도급 단가 차이가 10%를 넘으면 노란 경고가 뜹니다. 묶음 누락이나 단위를 확인하세요.</li></ul>
+  <p><b>후보가 틀렸을 때</b>: 오른쪽 아래 <b>"도급 단가표에서 직접 찾기"</b>에 품명이나 코드를 검색해서 체크 → [후보로 추가] → [확정]. 도급 여러 줄이면 여러 개를 체크하세요.</p>
+  <table><tr><th>단축키</th><th>동작</th></tr>
+  <tr><td>↑ ↓</td><td>항목 이동</td></tr><tr><td>Enter</td><td>확정 (유사도 낮음·단가차이 큰 항목은 막힘 → 버튼으로)</td></tr>
+  <tr><td>H / U</td><td>보류 / 확정 취소</td></tr><tr><td>1~9</td><td>후보 번호로 선택</td></tr><tr><td>/</td><td>직접 찾기 검색창으로 이동</td></tr></table>
+  <div class="tip">위쪽 <b>탭</b>(확인 필요, 후보 없음·낮음, 단위 ⚠, 세분화 ⛓, 차이 큼…)을 누르면 그 종류만 모아 볼 수 있습니다.</div>`},
+ {g:'단계별',id:'s4',t:'④ 엑셀 받기',h:`<h2>④ 엑셀 받기</h2><p class="lead">화면 아래 <b>[엑셀 내려받기]</b>를 누르면 통합본이 저장됩니다.</p>
+  <ul><li><b>내역통합본</b> 시트: 맨 위에 "공사명 내역서" 제목과 현장명·작성일이 들어가고, 왼쪽에 도급, 오른쪽에 외주가 나란히 있습니다. 단가합계는 SUM, 금액은 ROUND 수식이라 수량·단가를 고치면 자동 계산됩니다. 색은 헤더와 합계 행에만 있습니다. <b>공사명·현장명·작성일은 화면 맨 위 [📄 엑셀 제목 정보]의 [수정]을 눌러 입력</b>하세요.</li>
+  <li><b>파일명</b>은 <b>[현장명]_공사명_Rev.0.xlsx</b>로 시작하고, 내려받을 때마다 Rev 번호가 1씩 올라갑니다(Rev.1, Rev.2…). 번호는 현장명·공사명이 같은 파일끼리 이어서 셉니다. 다른 PC에서 이어 작업하면 [다음 Rev] 칸에서 번호를 직접 맞추세요.</li>
+  <li><b>매칭기록</b> 시트: 이번에 확정한 매칭입니다. <b>다음 달에 ③ 지난 매칭 파일로 올리면</b> 같은 항목을 다시 찾지 않아도 됩니다.</li>
+  <li>확정하지 않은 항목은 비고에 <b>미확정</b>, 보류한 항목은 <b>보류</b>로 표시됩니다.</li></ul>
+  <div class="warnb">내려받기 전에 위쪽 숫자(확정 / 확인 필요 / 후보 없음)를 한 번 보세요. 남은 항목이 의도한 것인지 확인하면 됩니다.</div>`},
+ {g:'도움',id:'faq',t:'자주 묻는 질문',h:`<h2>자주 묻는 질문</h2>
+  <details><summary>실수로 창을 닫았어요</summary><p>괜찮습니다. 작업은 자동 저장됩니다. 다시 열면 맨 위에 <b>"저장된 작업이 있습니다"</b>가 나오고 [이어서 하기]를 누르면 됩니다.</p></details>
+  <details><summary>파일 올리는 칸이 사라졌어요</summary><p>매칭이 시작되면 작업 화면을 넓게 쓰도록 <b>[파일 준비]</b> 칸이 한 줄로 접힙니다. 그 줄을 누르면 다시 펼쳐져서 파일을 바꾸거나 열 연결을 고칠 수 있습니다.</p></details>
+  <details><summary>처음 화면으로 돌아가고 싶어요</summary><p>맨 위 <b>[🏠 처음으로]</b> 또는 제목을 누르세요. 하던 작업은 저장되어 있어서 [이어서 하기]로 다시 열 수 있습니다.</p></details>
+  <details><summary>파일이 어디로 전송되나요?</summary><p>어디로도 전송되지 않습니다. 이 컴퓨터의 브라우저 안에서만 처리됩니다. (공용 PC라면 작업 후 아래쪽 [저장 데이터 지우기]를 누르세요.)</p></details>
+  <details><summary>"단위가 달라 환산계수를 입력해야 합니다"라고 나와요</summary><p>외주와 도급의 단위가 다르다는 뜻입니다. "도급 1단위가 외주 몇 단위인지"를 입력하세요. 예) 도급 코너비드 1EA = 외주 2.4m → <b>2.4</b>. 모르면 확정하지 말고 보류하세요.</p></details>
+  <details><summary>Enter를 눌렀는데 확정이 안 돼요</summary><p>유사도가 낮거나 단가 차이가 10%를 넘는 항목은 실수를 막기 위해 Enter로 확정되지 않습니다. 후보를 확인한 뒤 <b>[확정] 버튼</b>을 눌러 주세요.</p></details>
+  <details><summary>후보에 맞는 게 없어요</summary><p>"도급 단가표에서 직접 찾기"로 검색하세요. 정말 도급에 없는 항목이면 <b>보류</b>로 두고 비고에서 확인하세요. 억지로 맞추지 않는 게 안전합니다.</p></details>
+  <details><summary>엑셀 파일이 안 읽히거나 내려받기가 안 돼요</summary><p>엑셀 읽기·쓰기는 인터넷에서 불러오는 부품을 사용합니다. 인터넷 연결을 확인하세요. 연결이 안 되면 CSV로 내려받아집니다. 열이 안 읽히면 ② 열 연결 확인에서 헤더 행 번호를 확인하세요.</p></details>
+  <details><summary>같은 자재인데 이름이 달라서 후보가 안 나와요</summary><p>화면 위쪽 <b>[유사어 사전]</b>에 "모르타르 = 시멘트몰탈 = 몰탈"처럼 등록하고 [매칭 시작]을 다시 누르세요. 한 번 확정한 매칭은 <b>매칭기록</b>으로 다음 달에 재사용됩니다.</p></details>`}
+];
+let helpIdx=0;
+function renderHelp(){
+  $('#hnav').innerHTML=HELP.map((x,i)=>(i===0||HELP[i-1].g!==x.g?`<div class="sep">${x.g}</div>`:'')+`<button data-i="${i}" class="${i===helpIdx?'on':''}">${x.t}</button>`).join('');
+  $('#hnav').querySelectorAll('button').forEach(b=>b.onclick=()=>{helpIdx=+b.dataset.i;renderHelp();});
+  $('#hbody').innerHTML=HELP[helpIdx].h;$('#hbody').scrollTop=0;
+  $('#h-prev').disabled=helpIdx===0;$('#h-next').disabled=helpIdx===HELP.length-1;
+}
+function openHelp(step){ // step: 1~4 이면 해당 단계 설명, 없으면 빠른 시작
+  helpIdx=step?HELP.findIndex(x=>x.id==='s'+step):0;if(helpIdx<0)helpIdx=0;
+  renderHelp();$('#help').classList.add('on');
+}
+function closeHelp(){$('#help').classList.remove('on');}
+$('#b-help').onclick=()=>openHelp();
+$('#h-close').onclick=closeHelp;
+$('#help').onclick=e=>{if(e.target.id==='help')closeHelp();};
+$('#h-prev').onclick=()=>{helpIdx=Math.max(0,helpIdx-1);renderHelp();};
+$('#h-next').onclick=()=>{helpIdx=Math.min(HELP.length-1,helpIdx+1);renderHelp();};
+$('#h-sample').onclick=()=>{closeHelp();$('#b-sample').click();};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#help').classList.contains('on'))closeHelp();if($('#safe').classList.contains('on'))closeSafe();}},true);
+
+/* ---------- 공종 · 간접비 ---------- */
+const TKEY='matchHelper.tradePresets';
+// 표준 간접비 항목과 산정 기준(제안). 기준은 현장·발주처·시기마다 다를 수 있어 표에서 사람이 고치며, 요율은 비워 둠(0%)
+const STD=[['산재보험료','lab'],['고용보험료','lab'],['국민건강보험료','lab'],['노인장기요양보험료','ref','국민건강보험료'],['국민연금보험료','lab'],['퇴직공제부금','lab'],['산업안전보건관리비','mat+lab','',1],['환경보전비','all'],['일반관리비','cost'],['이윤','lab+exp+ref','일반관리비'],['건설기계','all','',1]];
+const INSURE=STD.map(s=>s[0]);
+const BASE_OPTS=[['all','직접비 합계'],['lab','노무비'],['mat','재료비'],['exp','경비'],['mat+lab','재료비+노무비'],['lab+exp','노무비+경비'],['cost','직접비+위 간접비 합계 (순공사원가)'],['ref','다른 간접비 항목 금액'],['lab+exp+ref','노무비+경비+다른 항목 금액']];
+const BASE_OK=/^(all|cost|(mat|lab|exp|ref)(\+(mat|lab|exp|ref))*)$/;
+const mkInd=(name,rate,base,ref,v)=>{const x={name,rate:rate||0,base:BASE_OK.test(base||'')?base:'all'};if(x.base.includes('ref')&&ref)x.ref=ref;if(v)x.var=true;return x;};
+// 고정 요율: 한 번 저장해 두면 새 공종·다음 달에도 자동으로 채워짐. 변동 항목(안전관리비·건설기계 등)은 저장하지 않고 매번 입력
+const FKEY='matchHelper.fixedRates';
+const fixedDefs=()=>{try{return JSON.parse(store.get(FKEY)||'{}');}catch(e){return{};}};
+const applyFixed=x=>{if(x.var)return x;const d=fixedDefs()[x.name];if(d&&!x.rate){x.rate=d.rate;if(BASE_OK.test(d.base||'')){x.base=d.base;if(d.ref)x.ref=d.ref;else delete x.ref;}}return x;};
+const stdInd=name=>{const s=STD.find(z=>z[0]===name);return applyFixed(s?mkInd(name,0,s[1],s[2],s[3]):mkInd(name,0,'all'));};
+const r6=x=>Math.round(x*1e6)/1e6;
+$('#ins-list').innerHTML=INSURE.map(x=>`<option value="${x}">`).join('');
+function presets(){try{return JSON.parse(store.get(TKEY)||'{}');}catch(e){return{};}}
+function savePreset(t){const p=presets();p[t.name]={ind:t.ind.map(x=>({...x}))};store.set(TKEY,JSON.stringify(p));}
+const tradeCount=n=>state.rows.filter(r=>r.trade===n).length;
+const baseOpts=x=>{const o=BASE_OPTS.slice();if(!o.some(z=>z[0]===x.base))o.push([x.base,x.base]);return o.map(z=>`<option value="${z[0]}" ${z[0]===x.base?'selected':''}>${z[1]}</option>`).join('');};
+function renderTrades(){
+  const T=state.trades,un=state.rows.filter(r=>!T.some(t=>t.name===r.trade)).length;
+  $('#t-sum').innerHTML=T.length?'공종 '+T.map(t=>`<b>${esc(t.name)}</b>${state.rows.length?' '+tradeCount(t.name)+'건':''}`).join(' · ')+(state.rows.length&&un?` &nbsp;<span style="color:var(--r);font-weight:700">공종 미지정 ${un}건</span>`:''):'공종 없음 (내역서 한 장)';
+  $('#t-list').innerHTML=T.map((t,ti)=>`<div class="tb" data-ti="${ti}">
+    <div class="tbh"><b>${esc(t.name)}</b> <span class="m">${state.rows.length?tradeCount(t.name)+'건 지정됨':''}</span> <button data-act="del">공종 삭제</button></div>
+    <table><tr><th>간접비 항목</th><th>산정 기준 (이 금액에 요율을 곱함)</th><th style="width:110px">요율 (%)</th><th style="width:56px" title="현장마다 요율이 달라지는 항목. 고정 요율 저장에서 제외되고 매번 입력합니다.">변동</th><th style="width:60px"></th></tr>
+    ${t.ind.map((x,xi)=>`<tr data-xi="${xi}" class="${x.var?'vr':''}"><td><input type="text" class="in-name" value="${esc(x.name)}"></td><td><select class="in-base">${baseOpts(x)}</select> <select class="in-ref" ${String(x.base).includes('ref')?'':'hidden'}>${t.ind.slice(0,xi).map(y=>`<option ${y.name===x.ref?'selected':''}>${esc(y.name)}</option>`).join('')||'<option value="">(위에 항목 없음)</option>'}</select></td><td><input type="number" class="in-rate${x.rate?'':' z'}" step="0.01" min="0" value="${r6(x.rate*100)}"></td><td style="text-align:center"><input type="checkbox" class="in-var" ${x.var?'checked':''} title="변동 항목"></td><td><button data-act="rm">삭제</button></td></tr>`).join('')||'<tr><td colspan="5" class="m">항목이 없습니다. 아래 [표준 항목 넣기]나 직접 추가를 쓰세요.</td></tr>'}
+    </table>
+    <div class="tba"><input type="text" class="in-new" list="ins-list" placeholder="항목 선택 또는 직접 입력 (예: 산재보험료)"><button data-act="add">항목 추가</button><button data-act="fix" title="변동 항목을 뺀 항목의 요율·기준을 이 브라우저에 저장합니다. 새 공종이나 다음 달에 자동으로 채워집니다.">고정 요율 저장</button><button data-act="std" title="산재·고용·건강·연금·퇴직공제·안전관리비·환경보전비·일반관리비·이윤을 기준과 함께 넣습니다. 요율은 비워 둡니다(0%).">표준 항목 넣기</button></div></div>`).join('');
+  document.querySelectorAll('#t-list .tb').forEach(el=>{
+    const t=T[+el.dataset.ti];
+    el.querySelectorAll('tr[data-xi]').forEach(tr=>{
+      const x=t.ind[+tr.dataset.xi];
+      tr.querySelector('.in-name').oninput=e=>{const old=x.name;x.name=e.target.value.trim()||x.name;t.ind.forEach(y=>{if(y.ref===old)y.ref=x.name;});savePreset(t);renderTradeBits();};
+      tr.querySelector('.in-rate').oninput=e=>{x.rate=r6(Math.max(0,Number(e.target.value)||0)/100);e.target.classList.toggle('z',!x.rate);savePreset(t);};
+      tr.querySelector('.in-base').onchange=e=>{x.base=e.target.value;if(x.base.includes('ref')){if(!x.ref){const up=t.ind[+tr.dataset.xi-1];x.ref=up?up.name:'';}}else delete x.ref;savePreset(t);renderTrades();};
+      tr.querySelector('.in-var').onchange=e=>{if(e.target.checked)x.var=true;else delete x.var;savePreset(t);renderTrades();};
+      tr.querySelector('.in-ref').onchange=e=>{x.ref=e.target.value;savePreset(t);};
+      tr.querySelector('[data-act=rm]').onclick=()=>{t.ind.splice(+tr.dataset.xi,1);savePreset(t);renderTrades();};
+    });
+    el.querySelector('[data-act=add]').onclick=()=>{const inp=el.querySelector('.in-new'),nm=inp.value.trim();if(!nm)return;
+      if(t.ind.some(x=>x.name===nm)){inp.value='';return;}const nx=stdInd(nm);if(nx.ref&&!t.ind.some(y=>y.name===nx.ref)){delete nx.ref;}t.ind.push(nx);savePreset(t);renderTrades();
+      const last=document.querySelector(`#t-list .tb[data-ti="${T.indexOf(t)}"] tr:last-of-type .in-rate`);if(last)last.focus();};
+    el.querySelector('[data-act=fix]').onclick=()=>{const d=fixedDefs();let k=0;t.ind.forEach(x=>{if(!x.var&&x.rate>0){d[x.name]={rate:x.rate,base:x.base,ref:x.ref||''};k++;}});store.set(FKEY,JSON.stringify(d));$('#t-msg').textContent=k?`고정 요율 ${k}개를 저장했습니다 (변동 항목은 제외). 새 공종이나 다음 달에 자동으로 채워집니다.`:'저장할 고정 요율이 없습니다. 요율을 입력하고 변동 항목은 [변동]에 체크하세요.';};
+    el.querySelector('[data-act=std]').onclick=()=>{t.ind.forEach(applyFixed);let k=0;STD.forEach(s=>{if(!t.ind.some(y=>y.name===s[0])){const nx=stdInd(s[0]);if(nx.ref&&!t.ind.some(y=>y.name===nx.ref))delete nx.ref;t.ind.push(nx);k++;}});savePreset(t);renderTrades();$('#t-msg').textContent=k?`표준 항목 ${k}개를 넣었습니다. 저장된 고정 요율은 채워졌고, 빨간 칸(변동 항목 등)은 요율을 입력하세요. 산정 기준도 현장에 맞는지 확인하세요.`:'이미 모두 들어 있습니다.';};
+    el.querySelector('[data-act=del]').onclick=()=>{
+      if(!window.confirm(`공종 "${t.name}"을(를) 삭제합니다. 이 공종으로 지정한 항목 ${tradeCount(t.name)}건은 공종 미지정이 됩니다. (요율 프리셋은 남아 있습니다)`))return;
+      state.rows.forEach(r=>{if(r.trade===t.name)r.trade='';});state.trades.splice(T.indexOf(t),1);renderTrades();render();};
+  });
+  renderTradeBits();
+}
+function renderTradeBits(){ // 목록 위 일괄 지정칸, 상세의 공종 선택
+  const T=state.trades,on=T.length&&state.rows.length;
+  $('#bulkTrade').hidden=!on;
+  if(on){const cur=$('#bt-sel').value;$('#bt-sel').innerHTML=T.map(t=>`<option>${esc(t.name)}</option>`).join('');if(T.some(t=>t.name===cur))$('#bt-sel').value=cur;}
+}
+function addTrade(name){
+  name=name.trim();if(!name)return'공종명을 입력하세요.';if(state.trades.some(t=>t.name===name))return'이미 있는 공종입니다.';
+  const p=presets()[name],ind=p?p.ind.map(x=>({...x})):(state.extras.ind||[]).map(x=>mkInd(x.name,x.rate,x.base));
+  state.trades.push({name,ind}); // 항목의 공종은 자동으로 정하지 않는다. 사람이 항목마다(또는 체크한 항목만) 지정
+  savePreset(state.trades[state.trades.length-1]);return'';
+}
+$('#t-add').onclick=()=>{const m=addTrade($('#t-name').value);$('#t-msg').textContent=m;if(!m){$('#t-name').value='';renderTrades();render();}};
+$('#t-name').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#t-add').click();}};
+$('#d-toggle').onclick=()=>{const on=$('#m-edit').style.display==='none';$('#m-edit').style.display=on?'flex':'none';$('#t-edit').style.display=on?'block':'none';$('#d-toggle').textContent=on?'접기':'설정';};
+function syncTsel(){const v=visible(),s=state.tsel||(state.tsel=new Set()),n=[...s].filter(i=>i<state.rows.length).length;$('#bt-n').textContent=n;$('#bt-go').disabled=!n;$('#bt-all').checked=v.length>0&&v.every(i=>s.has(i));}
+$('#bt-all').onchange=e=>{const v=visible();if(!state.tsel)state.tsel=new Set();v.forEach(i=>{if(e.target.checked)state.tsel.add(i);else state.tsel.delete(i);});render();};
+$('#bt-go').onclick=()=>{const nm=$('#bt-sel').value,s=[...(state.tsel||[])].filter(i=>i<state.rows.length);if(!nm||!s.length)return;s.forEach(i=>{state.rows[i].trade=nm;});state.tsel=new Set();renderTrades();render();};
+$('#t-exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,presets:presets(),fixed:fixedDefs()},null,1)],{type:'application/json'}));a.download='공종_간접비_프리셋.json';a.click();};
+$('#t-imp').onclick=()=>$('#t-file').click();
+$('#t-file').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=ev=>{
+  try{const d=JSON.parse(ev.target.result),p=d.presets||{};if(typeof p!=='object')throw new Error('형식');
+    const cur=presets(),ok={};Object.keys(p).forEach(k=>{if(p[k]&&Array.isArray(p[k].ind))ok[k]={ind:p[k].ind.filter(x=>x&&x.name).map(x=>mkInd(String(x.name),r6(Math.max(0,Number(x.rate)||0)),x.base,x.ref?String(x.ref):'',x.var))};});
+    store.set(TKEY,JSON.stringify(Object.assign(cur,ok)));if(d.fixed&&typeof d.fixed==='object')store.set(FKEY,JSON.stringify(Object.assign(fixedDefs(),d.fixed)));
+    state.trades.forEach(t=>{if(ok[t.name])t.ind=ok[t.name].ind.map(x=>({...x}));});
+    $('#t-msg').textContent=`프리셋 ${Object.keys(ok).length}개를 불러왔습니다.`;renderTrades();}
+  catch(err){$('#t-msg').textContent='불러오기 실패: 이 프로그램이 내보낸 json 파일이 아닙니다.';}};rd.readAsText(f);e.target.value='';};
+
+/* ---------- 엑셀 제목 정보 ---------- */
+const META_KEY='matchHelper.meta';
+function getMeta(){return{project:$('#m-project').value,site:$('#m-site').value,date:$('#m-date').value};}
+// 파일명: [현장명]_공사명_Rev.N.xlsx  — N은 현장명·공사명 조합마다 따로 0부터 시작해 내려받을 때마다 1씩 증가
+const REV_KEY='matchHelper.rev';
+const safe=s=>String(s).replace(/[\\/:*?"<>|]/g,'').trim();
+function nameParts(){const m=getMeta();return{site:safe(m.site)||'00현장',project:safe(m.project)||'00공사'};}
+function revMap(){try{return JSON.parse(store.get(REV_KEY)||'{}');}catch(e){return{};}}
+function revKey(){const p=nameParts();return p.site+'|'+p.project;}
+function curRev(){const v=Number($('#m-rev').value);return Number.isInteger(v)&&v>=0?v:0;}
+function outName(ext){const p=nameParts();return `[${p.site}]_${p.project}_Rev.${curRev()}.${ext}`;}
+function refreshRev(){const m=revMap();$('#m-rev').value=m[revKey()]??0;showName();}
+function showName(){const m=getMeta(),p=nameParts();$('#m-fname').textContent=outName('xlsx');
+  $('#m-sum').innerHTML=`${p.site} · ${p.project} · 작성일 ${m.date||'-'} · <b>Rev.${curRev()}</b>`;}
+function bumpRev(){const m=revMap();m[revKey()]=curRev()+1;store.set(REV_KEY,JSON.stringify(m));refreshRev();}
+(function(){
+  let m={};try{m=JSON.parse(store.get(META_KEY)||'{}');}catch(e){}
+  const d=new Date();$('#m-date').value=m.date||`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  if(m.project)$('#m-project').value=m.project;if(m.site)$('#m-site').value=m.site;
+  ['#m-project','#m-site','#m-date'].forEach(s=>$(s).oninput=()=>{store.set(META_KEY,JSON.stringify(getMeta()));if(s!=='#m-date')refreshRev();});
+  $('#m-rev').oninput=()=>{const m=revMap();m[revKey()]=curRev();store.set(REV_KEY,JSON.stringify(m));showName();};
+  $('#m-date').addEventListener('input',showName);
+  refreshRev();
+})();
+
+renderTrades();loadSyn();renderSteps();checkResume();
+if(!store.get('matchHelper.seenHelp')&&$('#resume').hidden){store.set('matchHelper.seenHelp','1');setTimeout(()=>openHelp(),300);} // 처음 방문 때 한 번만 자동으로 열림
+</script>
+</body>
+</html>
