@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Firesight | 건물 소방점검 확인·입찰 플랫폼 (프로토타입)</title>
+<style>
+:root{
+  --bg:#FAFAF9; --bg2:#F2F1F0; --ink:#0F0E0D; --ink2:#33312C; --mute:#6B6862; --line:#E4E2DE;
+  --dark:#0F0E0D; --dark2:#1A1917; --dark3:#26241F; --fire:#C2410C; --water:#2563EB; --ok:#15803D; --warn:#B45309;
+  --serif:"Noto Serif KR","Batang","바탕","AppleMyungjo","Times New Roman",serif;
+  --sans:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Segoe UI",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1280px;margin:0 auto;padding:0 32px}
+.serif{font-family:var(--serif);font-weight:400;letter-spacing:-0.02em}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:500;padding:12px 20px;border-radius:4px;border:1px solid var(--ink);cursor:pointer;font-family:var(--sans);transition:opacity .15s}
+.btn:hover{opacity:.85}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.light{background:var(--bg);color:var(--ink);border-color:var(--bg)}
+.btn.sm{padding:8px 14px;font-size:13px}
+.eyebrow{font-size:13px;font-weight:500;color:var(--mute);letter-spacing:.02em}
+.arrow-link{font-size:14px;font-weight:500;display:inline-flex;gap:6px;align-items:center;border-bottom:1px solid currentColor;padding-bottom:2px}
+
+/* header */
+header{position:sticky;top:0;z-index:50;background:rgba(250,250,249,.92);backdrop-filter:blur(8px);border-bottom:1px solid transparent}
+header.scrolled{border-bottom-color:var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:64px}
+.logo{font-family:var(--serif);font-size:22px;letter-spacing:-0.03em;display:flex;align-items:center;gap:8px}
+.logo svg{width:18px;height:18px}
+.nav ul{display:flex;gap:28px;list-style:none;font-size:14px;font-weight:500;color:var(--ink2)}
+.nav ul a:hover{color:var(--ink)}
+
+/* hero */
+.hero{padding:88px 0 56px}
+.hero h1{font-size:clamp(40px,5.4vw,68px);line-height:1.12;max-width:900px}
+.hero p.lead{font-size:20px;color:var(--ink2);max-width:640px;margin:24px 0 36px}
+.hero .ctas{display:flex;gap:12px;flex-wrap:wrap}
+
+/* app window */
+.stage{margin-top:64px;border-radius:8px;padding:40px;background:radial-gradient(120% 140% at 10% 0%,#3a3630 0%,#1b1916 45%,#0f0e0d 100%);position:relative;overflow:hidden}
+.stage::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.025) 0 2px,transparent 2px 9px);pointer-events:none}
+.app{position:relative;display:grid;grid-template-columns:220px 1fr;min-height:720px;border-radius:8px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.45);background:#fff}
+.side{background:var(--dark2);color:#D6D3CE;padding:18px 12px;font-size:13px;display:flex;flex-direction:column;gap:2px}
+.side .brand{font-family:var(--serif);font-size:17px;color:#fff;padding:4px 10px 16px;display:flex;align-items:center;gap:8px}
+.side .grp{font-size:11px;color:#8A867F;padding:14px 10px 6px;letter-spacing:.04em}
+.side button{all:unset;cursor:pointer;padding:8px 10px;border-radius:5px;display:flex;align-items:center;gap:10px;color:#D6D3CE}
+.side button:hover{background:var(--dark3)}
+.side button.on{background:var(--dark3);color:#fff}
+.side button .dot{width:6px;height:6px;border-radius:50%;background:#55524C}
+.side button.on .dot{background:#fff}
+.side .foot{margin-top:auto;padding:12px 10px;font-size:11px;color:#8A867F;line-height:1.5;border-top:1px solid var(--dark3)}
+.main{display:flex;flex-direction:column;min-width:0}
+.topbar{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.topbar h3{font-family:var(--serif);font-weight:400;font-size:18px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.search{display:flex;gap:8px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--bg)}
+.search input{flex:1;border:1px solid var(--line);border-radius:4px;padding:10px 12px;font-family:var(--sans);font-size:14px;background:#fff;outline:none}
+.search input:focus{border-color:var(--ink)}
+.chips{display:flex;gap:6px;padding:10px 20px 0;flex-wrap:wrap}
+.chip{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:pointer;background:#fff;color:var(--ink2)}
+.chip:hover,.chip.on{border-color:var(--ink);color:var(--ink)}
+.pane{display:none;padding:20px;overflow:auto;flex:1}
+.pane.on{display:block}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:1fr 1fr}
+.card{border:1px solid var(--line);border-radius:6px;padding:16px;background:#fff}
+.card .k{font-size:12px;color:var(--mute)}
+.card .v{font-family:var(--serif);font-size:26px;line-height:1.25;margin-top:4px}
+.card .s{font-size:12px;color:var(--mute);margin-top:4px}
+.card h4{font-size:14px;font-weight:600;margin-bottom:10px}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:3px;background:var(--bg2);color:var(--ink2)}
+.tag.red{background:#FBEAE3;color:var(--fire)}
+.tag.blue{background:#E6EDFC;color:var(--water)}
+.tag.green{background:#E3F2E8;color:var(--ok)}
+.tag.amber{background:#FBF0DC;color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:12px;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.win td{background:#F4F8F5}
+.note{font-size:12px;color:var(--mute);margin-top:10px;line-height:1.6}
+.bar{height:6px;background:var(--bg2);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink)}
+
+/* 3D */
+.sim{display:grid;grid-template-columns:1fr 300px;gap:14px}
+#three{height:430px;border-radius:6px;background:linear-gradient(#1b1a18,#0f0e0d);position:relative;overflow:hidden}
+#three .hint{position:absolute;left:12px;bottom:10px;font-size:11px;color:#8A867F}
+#three .legend{position:absolute;left:12px;top:10px;font-size:11px;color:#D6D3CE;display:flex;flex-direction:column;gap:4px}
+#three .legend span{display:flex;gap:6px;align-items:center}
+#three .legend i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.ctrl{display:flex;flex-direction:column;gap:12px}
+.ctrl select{width:100%;padding:9px;border:1px solid var(--line);border-radius:4px;font-family:var(--sans);font-size:14px;background:#fff}
+.log{font-size:12px;line-height:1.7;max-height:190px;overflow:auto;font-variant-numeric:tabular-nums}
+.log div{padding:3px 0;border-bottom:1px dashed var(--line);color:var(--ink2)}
+.log b{font-weight:600;color:var(--ink);margin-right:6px}
+.flow{display:flex;gap:6px;align-items:stretch;overflow-x:auto;padding:4px 0}
+.flow .st{flex:1;min-width:108px;border:1px solid var(--line);border-radius:6px;padding:10px;font-size:12px;background:#fff;transition:all .3s;position:relative}
+.flow .st b{display:block;font-size:13px;margin-bottom:2px}
+.flow .st span{color:var(--mute)}
+.flow .st.act{border-color:var(--fire);background:#FDF3EE;box-shadow:0 0 0 3px rgba(194,65,12,.12)}
+.flow .st.done{border-color:var(--ink)}
+.flow .ar{align-self:center;color:#B5B1AA}
+
+/* timeline */
+.months{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-top:8px}
+.months div{height:44px;border-radius:4px;background:var(--bg2);font-size:11px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;color:var(--mute);position:relative}
+.months div.c{background:var(--ink);color:#fff}
+.months div.o{background:#57534E;color:#fff}
+.months div.now::after{content:"오늘";position:absolute;top:-18px;font-size:10px;color:var(--fire);font-weight:600}
+.months div.now{outline:2px solid var(--fire);outline-offset:1px}
+
+/* sections */
+section.block{padding:112px 0}
+.strip{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:28px 0}
+.strip .row{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+.strip .srcs{display:flex;gap:36px;flex-wrap:wrap;font-family:var(--serif);font-size:17px;color:var(--ink2)}
+h2.big{font-size:clamp(32px,3.6vw,48px);line-height:1.18;max-width:820px}
+.sub{font-size:18px;color:var(--ink2);max-width:640px;margin-top:18px}
+.aud{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:56px}
+.aud .item{background:var(--bg2);border-radius:8px;padding:36px;display:flex;flex-direction:column;min-height:420px}
+.aud .item h3{font-family:var(--serif);font-weight:400;font-size:30px;margin-bottom:12px}
+.aud .item p{color:var(--ink2);max-width:440px}
+.aud .item ul{list-style:none;margin:24px 0;font-size:14px;color:var(--ink2)}
+.aud .item ul li{padding:10px 0;border-top:1px solid var(--line)}
+.aud .item .arrow-link{margin-top:auto;align-self:flex-start}
+.dark{background:var(--dark);color:#F5F4F2}
+.dark .sub,.dark p{color:#BDB9B2}
+.dark .eyebrow{color:#8A867F}
+.newband{display:grid;grid-template-columns:1.1fr 1fr;gap:64px;align-items:center}
+.newband .pill{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.08em;border:1px solid #55524C;border-radius:999px;padding:3px 10px;color:#D6D3CE;margin-bottom:20px}
+.eval-mini{background:var(--dark2);border:1px solid var(--dark3);border-radius:8px;padding:22px;font-size:13px}
+.eval-mini .r{display:grid;grid-template-columns:110px 1fr 46px;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--dark3)}
+.eval-mini .r:last-child{border:none}
+.eval-mini .b{height:6px;background:var(--dark3);border-radius:3px;overflow:hidden}
+.eval-mini .b i{display:block;height:100%;background:#F5F4F2}
+.eval-mini .r.w .b i{background:#E8875A}
+.mods{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);margin-top:56px}
+.mods .m{padding:32px 32px 36px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:12px;min-height:240px}
+.mods .m:not(:nth-child(3n+1)){padding-left:32px;border-left:1px solid var(--line)}
+.mods .m .n{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.mods .m h3{font-family:var(--serif);font-weight:400;font-size:24px}
+.mods .m p{color:var(--ink2);font-size:15px}
+.mods .m .arrow-link{margin-top:auto;align-self:flex-start}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:56px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.compare>div{padding:36px}
+.compare>div:first-child{background:var(--bg2)}
+.compare h3{font-family:var(--serif);font-weight:400;font-size:24px;margin-bottom:20px}
+.compare li{list-style:none;padding:12px 0;border-top:1px solid var(--line);font-size:15px;color:var(--ink2)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);margin-top:56px;border-top:1px solid #33312C}
+.stats>div{padding:32px 24px 0 0}
+.stats .v{font-family:var(--serif);font-size:52px;line-height:1.1;color:#fff}
+.stats .k{font-size:14px;color:#BDB9B2;margin-top:10px;max-width:220px}
+.laws{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:48px}
+.laws a{border:1px solid var(--line);border-radius:6px;padding:20px;display:flex;flex-direction:column;gap:8px;background:#fff;transition:border-color .15s}
+.laws a:hover{border-color:var(--ink)}
+.laws a b{font-weight:600;font-size:15px}
+.laws a span{font-size:13px;color:var(--mute)}
+.laws a em{font-style:normal;font-size:13px;margin-top:auto;font-weight:500}
+.cta{text-align:center;padding:120px 0}
+.cta h2{font-size:clamp(34px,4vw,56px);line-height:1.15}
+footer{background:var(--dark);color:#8A867F;font-size:13px;padding:56px 0 40px;border-top:1px solid #26241F}
+footer .cols{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:32px}
+footer h5{color:#D6D3CE;font-weight:500;font-size:13px;margin-bottom:12px}
+footer li{list-style:none;padding:4px 0}
+footer .disc{margin-top:48px;padding-top:24px;border-top:1px solid #26241F;line-height:1.7;font-size:12px}
+
+@media (max-width:1000px){
+  .app{grid-template-columns:1fr}.side{flex-direction:row;overflow-x:auto}.side button{white-space:nowrap;flex-shrink:0}.side .grp,.side .foot,.side .brand{display:none}
+  .g4{grid-template-columns:1fr 1fr}.g3,.sim,.aud,.newband,.compare,.laws{grid-template-columns:1fr}
+  .mods{grid-template-columns:1fr}.mods .m:not(:nth-child(3n+1)){padding-left:0;border-left:none}
+  .stats{grid-template-columns:1fr 1fr}.nav ul{display:none}.stage{padding:14px}
+  footer .cols{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<header id="hdr">
+  <div class="wrap nav">
+    <a href="#" class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3-1-3 0-6 1-9.5z"/></svg>
+      Firesight
+    </a>
+    <ul>
+      <li><a href="#platform">플랫폼</a></li>
+      <li><a href="#owners">건물주</a></li>
+      <li><a href="#agent">에이전트 결과</a></li>
+      <li><a href="#vendors">점검업체</a></li>
+      <li><a href="#bidding">입찰</a></li>
+      <li><a href="#laws">법령 근거</a></li>
+    </ul>
+    <a href="#demo" class="btn sm">데모 체험</a>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap">
+    <h1 class="serif">우리 건물의 소방 안전을,<br>눈으로 보고 공정하게 맡기다</h1>
+    <p class="lead">Firesight는 건축물 정보와 화재안전기준을 연결해 우리 건물에 어떤 소방시설이 있는지 보여주고, 점검 기한을 알려주며, 적정 점검비를 기준으로 전국 점검업체가 공정하게 입찰하게 합니다.</p>
+    <div class="ctas">
+      <a href="#demo" class="btn">내 건물 조회하기</a>
+      <a href="#vendors" class="btn ghost">점검업체로 참여하기</a>
+    </div>
+
+    <!-- LIVE APP -->
+    <div class="stage" id="demo">
+      <div class="app">
+        <aside class="side">
+          <div class="brand">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3-1-3 0-6 1-9.5z"/></svg>
+            Firesight
+          </div>
+          <div class="grp">내 건물</div>
+          <button class="on" data-tab="overview"><span class="dot"></span>건물 개요</button>
+          <button data-tab="sim"><span class="dot"></span>3D · 화재 시뮬레이션</button>
+          <button data-tab="schedule"><span class="dot"></span>점검 일정</button>
+          <div class="grp">점검 발주</div>
+          <button data-tab="cost"><span class="dot"></span>적정 점검비 산정</button>
+          <button data-tab="bid"><span class="dot"></span>입찰 · 자동 평가</button>
+          <div class="grp">근거</div>
+          <button data-tab="law"><span class="dot"></span>법령 · 화재안전기준</button>
+          <div class="foot">프로토타입 · 샘플 데이터<br>실제 API 연결 전입니다</div>
+        </aside>
+
+        <div class="main">
+          <div class="topbar">
+            <h3 id="bTitle">건물을 선택하세요</h3>
+            <span class="tag" id="bTag">샘플</span>
+          </div>
+          <div class="search">
+            <input id="addr" placeholder="건물 주소를 입력하세요 (예: 테헤란로, 성남, 물류)" autocomplete="off">
+            <button class="btn sm" id="go">조회</button>
+          </div>
+          <div class="chips" id="chips"></div>
+
+          <!-- 개요 -->
+          <div class="pane on" id="p-overview">
+            <div class="grid g4" id="kpis"></div>
+            <div class="grid g2" style="margin-top:14px">
+              <div class="card">
+                <h4>건축물대장 요약 <span class="tag" style="margin-left:6px">건축HUB API 예정</span></h4>
+                <table id="regTable"></table>
+              </div>
+              <div class="card">
+                <h4>법상 설치 대상 소방시설 (추정) <span class="tag amber" style="margin-left:6px">간이 규칙</span></h4>
+                <table id="facTable"></table>
+                <p class="note">시행령 별표4를 단순화한 규칙으로 추정했습니다. 실제 설치 여부는 소방 완공도면·완공검사 증명서로 확인해야 합니다.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3D -->
+          <div class="pane" id="p-sim">
+            <div class="sim">
+              <div id="three">
+                <div class="legend">
+                  <span><i style="background:#60A5FA"></i>스프링클러 헤드</span>
+                  <span><i style="background:#FBBF24"></i>감지기</span>
+                  <span><i style="background:#EF4444"></i>옥내소화전</span>
+                  <span><i style="background:#A3E635"></i>수신기 · 펌프</span>
+                </div>
+                <div class="hint">드래그: 회전 · 휠: 확대</div>
+              </div>
+              <div class="ctrl">
+                <div class="card">
+                  <h4>화재 시뮬레이션</h4>
+                  <select id="fireFloor"></select>
+                  <button class="btn" id="fireBtn" style="width:100%;justify-content:center;margin-top:10px;background:var(--fire);border-color:var(--fire)">이 층에서 화재 발생</button>
+                  <button class="btn ghost sm" id="resetBtn" style="width:100%;justify-content:center;margin-top:6px">초기화</button>
+                </div>
+                <div class="card" style="flex:1">
+                  <h4>작동 기록</h4>
+                  <div class="log" id="log"><div>층을 고르고 화재를 발생시키면 소방시설이 작동하는 순서가 기록됩니다.</div></div>
+                </div>
+              </div>
+            </div>
+            <div class="card" style="margin-top:14px">
+              <h4>소화 시스템 작동 흐름</h4>
+              <div class="flow" id="flow"></div>
+              <p class="note" id="flowNote"></p>
+            </div>
+          </div>
+
+          <!-- 일정 -->
+          <div class="pane" id="p-schedule">
+            <div class="grid g3" id="dueCards"></div>
+            <div class="card" style="margin-top:14px">
+              <h4>연간 점검 캘린더</h4>
+              <div class="months" id="months"></div>
+              <div style="display:flex;gap:16px;font-size:12px;color:var(--mute);margin-top:10px">
+                <span><span class="tag" style="background:var(--ink);color:#fff">■</span> 종합점검 월</span>
+                <span><span class="tag" style="background:#57534E;color:#fff">■</span> 작동점검 월</span>
+              </div>
+              <p class="note" id="ruleNote"></p>
+            </div>
+          </div>
+
+          <!-- 점검비 -->
+          <div class="pane" id="p-cost">
+            <div class="grid g4" id="costKpis"></div>
+            <div class="grid g2" style="margin-top:14px">
+              <div class="card">
+                <h4>인력 구성별 투입 인력 비교 (종합점검)</h4>
+                <table id="crewTable"></table>
+                <p class="note">점검인력 1단위 = 관리사 1명 + 보조 2명. 보조인력을 늘리면 1일 점검면적이 늘어나 점검일수가 줄어듭니다.</p>
+              </div>
+              <div class="card">
+                <h4>금액 환산 (단가 미확인)</h4>
+                <table id="costTable"></table>
+                <p class="note">이 화면은 단가를 넣지 않습니다. 금액은 투입 인력(인·일) × 단가로 사람이 단가를 입력할 때만 계산합니다. 1일 한도면적 등 인력 기준은 가상 규칙(테스트 모드)입니다.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 입찰 -->
+          <div class="pane" id="p-bid">
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+                <h4 style="margin:0">입찰 공고 · 내역서 (자동 생성)</h4>
+                <div style="display:flex;gap:8px">
+                  <button class="btn sm ghost" id="pubBtn">공고 등록 (데모)</button>
+                  <button class="btn sm" id="evalBtn">입찰 접수 · 자동 평가</button>
+                </div>
+              </div>
+              <table id="specTable" style="margin-top:12px"></table>
+            </div>
+            <div class="card" style="margin-top:14px" id="evalCard">
+              <h4>입찰 평가 결과</h4>
+              <p class="note" style="margin-top:0">'입찰 접수 · 자동 평가'를 누르면 샘플 업체 4곳의 입찰을 받아 평가합니다.</p>
+            </div>
+          </div>
+
+          <!-- 법령 -->
+          <div class="pane" id="p-law">
+            <div class="card">
+              <h4>이 건물에 적용되는 근거 (요약)</h4>
+              <table id="lawTable"></table>
+              <p class="note">실제 서비스에서는 국가법령정보센터 Open API로 최신 조문 원문을 불러와 연결합니다.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DATA STRIP -->
+<div class="strip">
+  <div class="wrap row">
+    <span class="eyebrow">연결하는 공공 데이터</span>
+    <div class="srcs">
+      <span>국가법령정보센터</span><span>건축HUB 건축물대장</span><span>건축인허가 정보</span><span>화재안전기준 NFPC · NFTC</span>
+    </div>
+  </div>
+</div>
+
+<!-- AUDIENCE -->
+<!-- AGENT RESULT -->
+<section class="block" id="agent">
+  <div class="wrap">
+    <span class="eyebrow">에이전트 실행 결과 · 테스트 모드</span>
+    <h2 class="serif big">입력 · 초안 요약 · 미확인 · Human Gate</h2>
+    <p class="sub">가상 건물 8건(샘플_입력.xlsx)을 소방점검 판정 에이전트로 돌린 초안입니다. 건물별 가상 기준층 도면, 3D, 화재 시뮬레이션도 함께 볼 수 있습니다. 확정은 사람이 합니다.</p>
+    <iframe id="agentFrame" src="agent.html" title="에이전트 실행 결과" style="display:block;width:100%;height:2600px;border:1px solid var(--line);border-radius:8px;background:#f7f5f0;margin-top:24px"></iframe>
+    <p class="note" style="margin-top:10px">결과가 잘려 보이면 <a href="agent.html" target="_blank" style="text-decoration:underline">결과 화면만 따로 열기</a></p>
+  </div>
+</section>
+<script>
+(function(){const fr=document.getElementById("agentFrame");function fit(){try{const d=fr.contentDocument;if(d&&d.body){fr.style.height=(d.documentElement.scrollHeight+4)+"px";}}catch(e){}}
+fr.addEventListener("load",()=>{fit();let n=0;const t=setInterval(()=>{fit();if(++n>10)clearInterval(t)},500);try{new ResizeObserver(fit).observe(fr.contentDocument.body)}catch(e){}});addEventListener("resize",fit);})();
+</script>
+
+<section class="block" id="platform">
+  <div class="wrap">
+    <h2 class="serif big">건물주와 점검업체를 잇는 하나의 소방점검 플랫폼</h2>
+    <p class="sub">지인에게 맡기던 점검을 데이터에 근거해 비교하고 결정합니다. 건물주는 이해하고, 점검업체는 실력으로 수주합니다.</p>
+    <div class="aud">
+      <div class="item" id="owners">
+        <span class="eyebrow">건물주 · 관계인</span>
+        <h3 style="margin-top:10px">우리 건물을 이해하고, 적정가를 알고 맡기세요</h3>
+        <p>주소만 입력하면 건물 정보와 법상 필요한 소방시설, 다음 점검 기한, 적정 점검비를 한 화면에서 확인합니다.</p>
+        <ul>
+          <li>3D로 보는 소방시설 배치와 작동 원리</li>
+          <li>작동점검 · 종합점검 기한 자동 알림</li>
+          <li>법정 인력 기준으로 계산한 참고 기준가</li>
+        </ul>
+        <a href="#demo" class="arrow-link">건물주로 시작하기 →</a>
+      </div>
+      <div class="item" id="vendors">
+        <span class="eyebrow">소방시설관리업체</span>
+        <h3 style="margin-top:10px">영업 대신 실력으로, 전국의 점검을 수주하세요</h3>
+        <p>지역과 규모 조건에 맞는 점검 공고가 자동으로 도착합니다. 같은 내역서로 입찰하고 투명한 기준으로 평가받습니다.</p>
+        <ul>
+          <li>조건에 맞는 공고 자동 수신</li>
+          <li>표준 내역서로 동일 조건 입찰</li>
+          <li>가격 · 기술 · 평판 공개 평가</li>
+        </ul>
+        <a href="#bidding" class="arrow-link">점검업체로 참여하기 →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- NEW BAND -->
+<section class="block dark" id="bidding">
+  <div class="wrap newband">
+    <div>
+      <span class="pill">NEW</span>
+      <h2 class="serif big" style="color:#fff">자동 입찰 평가</h2>
+      <p class="sub">법정 점검인력 기준으로 산출한 기준가를 바탕으로 입찰을 받고, 가격과 기술 역량을 함께 평가합니다. 기준가보다 지나치게 낮은 입찰은 부실 점검 위험으로 표시합니다.</p>
+      <div style="margin-top:32px"><a href="#demo" class="btn light" onclick="openTab('bid')">평가 데모 보기</a></div>
+    </div>
+    <div class="eval-mini" id="evalMini"></div>
+  </div>
+</section>
+
+<!-- MODULES -->
+<section class="block">
+  <div class="wrap">
+    <h2 class="serif big">건물 소방의 모든 단계를 위한 기능</h2>
+    <div class="mods">
+      <div class="m"><span class="n">01</span><h3>법령 연결</h3><p>소방시설법과 화재안전기준을 불러와 이 건물에 해당하는 조항만 골라 보여줍니다.</p><a href="#laws" class="arrow-link">자세히 →</a></div>
+      <div class="m"><span class="n">02</span><h3>건물 조회</h3><p>주소로 건축물대장과 인허가 정보를 불러오고, 건물주가 올린 도면으로 정확도를 높입니다.</p><a href="#demo" class="arrow-link">자세히 →</a></div>
+      <div class="m"><span class="n">03</span><h3>3D 소방시설</h3><p>건물 외형과 층별 소방시설을 3D로 보여줍니다. 스프링클러, 감지기, 소화전, 펌프의 위치를 한눈에 봅니다.</p><a href="#demo" class="arrow-link" onclick="openTab('sim')">자세히 →</a></div>
+      <div class="m"><span class="n">04</span><h3>화재 시뮬레이션</h3><p>원하는 층에서 화재를 발생시키고 감지부터 진압까지 설비가 작동하는 순서를 따라갑니다.</p><a href="#demo" class="arrow-link" onclick="openTab('sim')">자세히 →</a></div>
+      <div class="m"><span class="n">05</span><h3>점검 기한 알림</h3><p>사용승인일과 시행규칙을 바탕으로 작동점검과 종합점검 기한을 계산해 미리 알립니다.</p><a href="#demo" class="arrow-link" onclick="openTab('schedule')">자세히 →</a></div>
+      <div class="m"><span class="n">06</span><h3>입찰 · 평가</h3><p>표준 내역서를 자동 생성해 공고하고, 들어온 입찰을 점수화해 낙찰 결정을 돕습니다.</p><a href="#demo" class="arrow-link" onclick="openTab('bid')">자세히 →</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARE -->
+<section class="block" style="padding-top:0">
+  <div class="wrap">
+    <h2 class="serif big">아는 업체에 맡기던 방식에서, 비교하고 결정하는 방식으로</h2>
+    <div class="compare">
+      <div>
+        <span class="eyebrow">지금까지</span>
+        <h3 style="margin-top:8px">관행에 기대는 점검</h3>
+        <ul>
+          <li>우리 건물에 어떤 소방시설이 있는지 모른다</li>
+          <li>점검 기한을 놓쳐 과태료 위험이 생긴다</li>
+          <li>점검비가 적정한지 판단할 기준이 없다</li>
+          <li>업체는 인맥 영업으로 수주한다</li>
+        </ul>
+      </div>
+      <div>
+        <span class="eyebrow">Firesight</span>
+        <h3 style="margin-top:8px">데이터에 근거한 점검</h3>
+        <ul>
+          <li>3D와 작동 흐름으로 우리 건물을 이해한다</li>
+          <li>기한 전에 자동으로 알림을 받는다</li>
+          <li>법정 인력 기준의 기준가로 비교한다</li>
+          <li>업체는 같은 조건에서 공정하게 경쟁한다</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS (법정 기준) -->
+<section class="block dark">
+  <div class="wrap">
+    <span class="eyebrow">기준이 되는 숫자 · 가상 규칙</span>
+    <h2 class="serif big" style="color:#fff;margin-top:12px">모든 계산은 법정 기준에서 시작합니다</h2>
+    <div class="stats">
+      <div><div class="v">연 1회</div><div class="k">종합점검 대상 건물의 종합점검 (사용승인일이 속한 달)</div></div>
+      <div><div class="v">6개월</div><div class="k">종합점검 후 작동점검까지의 간격</div></div>
+      <div><div class="v">1 + 2</div><div class="k">점검인력 1단위: 관리사 1명과 보조인력 2명</div></div>
+      <div><div class="v">8,000㎡</div><div class="k">종합점검 1단위의 1일 점검 한도면적 (가상)</div></div>
+    </div>
+    <p class="note" style="color:#8A867F;margin-top:40px">위 수치는 테스트 모드의 가상 규칙입니다. 실제 조문 값은 미확인이며, 서비스 반영 전 최신 소방시설법 시행규칙 원문으로 확인해야 합니다.</p>
+  </div>
+</section>
+
+<!-- LAWS -->
+<section class="block" id="laws">
+  <div class="wrap">
+    <h2 class="serif big">법령과 기준에 근거합니다</h2>
+    <p class="sub">모든 추정과 계산은 공개된 법령과 고시를 근거로 하며, 근거 조항을 함께 보여줍니다.</p>
+    <div class="laws">
+      <a href="https://www.law.go.kr/법령/소방시설설치및관리에관한법률" target="_blank" rel="noopener"><b>소방시설 설치 및 관리에 관한 법률</b><span>자체점검 의무, 점검 결과 보고</span><em>원문 보기 →</em></a>
+      <a href="https://www.law.go.kr/법령/소방시설설치및관리에관한법률시행령" target="_blank" rel="noopener"><b>같은 법 시행령 별표 4</b><span>용도 · 규모별 소방시설 설치 대상</span><em>원문 보기 →</em></a>
+      <a href="https://www.law.go.kr/법령/소방시설설치및관리에관한법률시행규칙" target="_blank" rel="noopener"><b>같은 법 시행규칙 별표</b><span>점검 시기 · 대상 · 점검인력 배치기준</span><em>원문 보기 →</em></a>
+      <a href="https://www.law.go.kr/행정규칙/스프링클러설비의화재안전성능기준(NFPC103)" target="_blank" rel="noopener"><b>화재안전성능기준 (NFPC)</b><span>설비별 성능 기준</span><em>원문 보기 →</em></a>
+      <a href="https://www.law.go.kr/행정규칙/스프링클러설비의화재안전기술기준(NFTC103)" target="_blank" rel="noopener"><b>화재안전기술기준 (NFTC)</b><span>설비별 상세 기술 기준</span><em>원문 보기 →</em></a>
+      <a href="https://www.law.go.kr/행정규칙/엔지니어링사업대가의기준" target="_blank" rel="noopener"><b>엔지니어링사업 대가의 기준</b><span>실비정액가산식 점검비 산정</span><em>원문 보기 →</em></a>
+    </div>
+  </div>
+</section>
+
+<section class="cta dark">
+  <div class="wrap">
+    <h2 class="serif">우리 건물의 소방, 이제 직접 확인하세요</h2>
+    <p class="sub" style="margin:18px auto 36px">주소 하나로 시작합니다.</p>
+    <a href="#demo" class="btn light">내 건물 조회하기</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <div><div class="logo" style="color:#F5F4F2">Firesight</div><p style="margin-top:12px;max-width:300px">건물 소방점검 확인 · 입찰 플랫폼 프로토타입</p></div>
+      <div><h5>플랫폼</h5><ul><li>건물 조회</li><li>3D · 시뮬레이션</li><li>점검 일정</li><li>입찰 · 평가</li></ul></div>
+      <div><h5>대상</h5><ul><li>건물주 · 관계인</li><li>소방시설관리업체</li><li>소방안전관리자</li></ul></div>
+      <div><h5>근거</h5><ul><li>소방시설법</li><li>화재안전기준</li><li>엔지니어링 대가기준</li></ul></div>
+    </div>
+    <div class="disc">본 화면은 아이디어 검증용 프로토타입입니다. 표시된 건물은 모두 가상의 샘플이며, 소방시설 추정 · 점검 기한 · 기준가는 간이 규칙으로 계산한 참고값으로 법적 효력이 없습니다. 실제 설치 현황과 점검 의무는 관할 소방서와 소방시설관리사를 통해 확인하세요.</div>
+  </div>
+</footer>
+
+<script>
+/* ---------- 샘플 데이터 (가상) ---------- */
+const BUILDINGS = [
+  {id:'A', name:'샘플 오피스타워', addr:'서울특별시 강남구 테헤란로 (샘플)', use:'업무시설', useKey:'office', above:15, below:4, floorArea:2100, total:39900, height:62, approval:'2012-05-21', structure:'철골철근콘크리트조', keys:['테헤란','강남','서울','오피스']},
+  {id:'B', name:'샘플 근린상가', addr:'경기도 성남시 분당구 (샘플)', use:'제1·2종 근린생활시설', useKey:'retail', above:5, below:1, floorArea:700, total:4200, height:21, approval:'2018-09-03', structure:'철근콘크리트조', keys:['성남','분당','경기','상가','근린']},
+  {id:'C', name:'샘플 물류센터', addr:'경기도 이천시 (샘플)', use:'창고시설', useKey:'warehouse', above:4, below:0, floorArea:12000, total:48000, height:38, approval:'2021-03-15', structure:'철골조', keys:['이천','물류','창고']},
+];
+let B = null;
+
+/* ---------- 규칙: 소방시설 추정 (간이) ---------- */
+function facilities(b){
+  const f=[]; const add=(key,name,cat,why)=>f.push({key,name,cat,why});
+  const below = b.below*b.floorArea;
+  add('ext','소화기구','소화','모든 특정소방대상물(연면적 33㎡ 이상)');
+  if(b.total>=3000 || (b.above>=4 && b.floorArea>=600) || (b.below>0 && b.floorArea>=600))
+    add('hyd','옥내소화전설비','소화','연면적 3,000㎡ 이상 또는 지하·4층 이상 층 바닥면적 600㎡ 이상');
+  if(b.above>=6 || (b.useKey==='retail' && b.total>=5000) || (b.useKey==='warehouse' && b.total>=5000))
+    add('spr','스프링클러설비','소화', b.above>=6?'층수 6층 이상 건축물':'용도별 바닥면적 합계 5,000㎡ 이상');
+  const detTh = {office:1000, retail:600, warehouse:2000}[b.useKey];
+  if(b.total>=detTh) add('det','자동화재탐지설비','경보',`${b.use} 연면적 ${detTh.toLocaleString()}㎡ 이상`);
+  if(b.total>=3500 || b.above>=11 || b.below>=3) add('pa','비상방송설비','경보','연면적 3,500㎡ 이상 또는 11층 이상 또는 지하 3층 이상');
+  add('exit','유도등 · 유도표지','피난','모든 특정소방대상물');
+  if(b.below>=1 && b.floorArea>=1000) add('smk','제연설비','소화활동','지하층 바닥면적 1,000㎡ 이상 (용도 조건 단순화)');
+  if((b.above>=5 && b.total>=6000) || b.above>=7) add('stand','연결송수관설비','소화활동','5층 이상 연면적 6,000㎡ 이상 또는 7층 이상');
+  if(b.above>=11 || (b.below>=3 && below>=1000)) add('outlet','비상콘센트설비','소화활동','11층 이상 또는 지하 3층 이상');
+  if(b.floorArea*2>=9000) add('outhyd','옥외소화전설비','소화','지상 1·2층 바닥면적 합계 9,000㎡ 이상');
+  if(b.total>=5000) add('water','소화수조 · 저수조','소화용수','연면적 5,000㎡ 이상');
+  return f;
+}
+const has = k => facilities(B).some(x=>x.key===k);
+
+/* ---------- 점검 대상·기한 ---------- */
+function inspectionPlan(b){
+  const spr = facilities(b).some(x=>x.key==='spr');
+  const special = b.above>=30 || b.height>=120 || b.total>=100000;
+  const m = +b.approval.slice(5,7); // 1~12
+  return {comprehensive: spr, special, compMonth: m, opMonth: spr ? ((m+5)%12)+1 : m};
+}
+function nextDeadline(month){ // 해당 월 말일
+  const t=new Date(); t.setHours(0,0,0,0);
+  let d=new Date(t.getFullYear(), month, 0);
+  if(d<t) d=new Date(t.getFullYear()+1, month, 0);
+  return d;
+}
+const dday = d => Math.round((d - new Date(new Date().toDateString()))/86400000);
+const fmtD = d => `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+const md = n => n.toLocaleString()+'인·일';
+
+/* ---------- 투입 인력 (가상 규칙 · 단가 없음) ---------- */
+const LIMIT = {comp:{base:8000, add:2000}, op:{base:10000, add:2500}};
+function crewCost(area, type, extra){
+  const lim = LIMIT[type].base + LIMIT[type].add*extra;
+  const days = Math.max(1, Math.ceil(area/lim));
+  const people = 3+extra;
+  return {extra, lim, days, people, md: days*people, total: days*people};
+}
+function bestCrew(area,type){
+  let best=null; for(let k=0;k<=4;k++){const c=crewCost(area,type,k); if(!best||c.total<best.total-1|| (Math.abs(c.total-best.total)<1 && c.days<best.days)) best=c;} return best;
+}
+
+/* ---------- 렌더 ---------- */
+const $ = s => document.querySelector(s);
+function select(id){
+  B = BUILDINGS.find(x=>x.id===id);
+  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.id===id));
+  $('#bTitle').textContent = `${B.name} · ${B.addr}`;
+  renderOverview(); renderSchedule(); renderCost(); renderBidSpec(); renderLaw(); build3D(); setupFlow();
+  $('#evalCard').innerHTML='<h4>입찰 평가 결과</h4><p class="note" style="margin-top:0">\'입찰 접수 · 자동 평가\'를 누르면 샘플 업체 4곳의 입찰을 받아 평가합니다.</p>';
+}
+function renderOverview(){
+  const p=inspectionPlan(B), f=facilities(B);
+  const c=nextDeadline(p.compMonth), o=nextDeadline(p.opMonth);
+  const first = p.comprehensive ? (c<o?['종합점검',c]:['작동점검',o]) : ['작동점검',o];
+  $('#kpis').innerHTML = `
+    <div class="card"><div class="k">연면적</div><div class="v">${B.total.toLocaleString()}㎡</div><div class="s">지상 ${B.above}층 · 지하 ${B.below}층</div></div>
+    <div class="card"><div class="k">추정 소방시설</div><div class="v">${f.length}종</div><div class="s">${p.comprehensive?'종합점검 대상':'작동점검 대상'}${p.special?' · 특급':''}</div></div>
+    <div class="card"><div class="k">다음 점검</div><div class="v">D-${dday(first[1])}</div><div class="s">${first[0]} · ${fmtD(first[1])}까지</div></div>
+    <div class="card"><div class="k">종합점검 투입 인력</div><div class="v">${md(bestCrew(B.total,'comp').md)}</div><div class="s">가상 규칙 · 단가 미포함</div></div>`;
+  const rows=[['대지위치',B.addr],['주용도',B.use],['구조',B.structure],['층수',`지상 ${B.above}층 / 지하 ${B.below}층`],['높이',B.height+'m'],['기준층 바닥면적',B.floorArea.toLocaleString()+'㎡'],['연면적',B.total.toLocaleString()+'㎡'],['사용승인일',B.approval]];
+  $('#regTable').innerHTML = rows.map(r=>`<tr><th style="width:120px">${r[0]}</th><td>${r[1]}</td></tr>`).join('');
+  const cc={'소화':'red','경보':'amber','피난':'green','소화활동':'blue','소화용수':'blue'};
+  $('#facTable').innerHTML = `<tr><th>시설</th><th>분류</th><th>추정 근거</th></tr>`+f.map(x=>`<tr><td><b style="font-weight:600">${x.name}</b></td><td><span class="tag ${cc[x.cat]}">${x.cat}</span></td><td style="color:var(--mute);font-size:12px">${x.why}</td></tr>`).join('');
+}
+function renderSchedule(){
+  const p=inspectionPlan(B);
+  const c=nextDeadline(p.compMonth), o=nextDeadline(p.opMonth);
+  const status = d => {const n=dday(d); return n<=30?['red','임박']:n<=90?['amber','준비']:['green','여유'];};
+  let html='';
+  if(p.comprehensive){const s=status(c); html+=`<div class="card"><div class="k">종합점검 기한</div><div class="v">${fmtD(c)}</div><div class="s"><span class="tag ${s[0]}">${s[1]}</span> D-${dday(c)} · 매년 ${p.compMonth}월${p.special?' (특급: 반기 1회)':''}</div></div>`;}
+  const s2=status(o);
+  html+=`<div class="card"><div class="k">작동점검 기한</div><div class="v">${fmtD(o)}</div><div class="s"><span class="tag ${s2[0]}">${s2[1]}</span> D-${dday(o)} · 매년 ${p.opMonth}월</div></div>`;
+  const notify = new Date(Math.min(c,o)); notify.setDate(notify.getDate()-60);
+  html+=`<div class="card"><div class="k">입찰 공고 권장일</div><div class="v">${fmtD(notify)}</div><div class="s">가장 가까운 기한 60일 전 자동 공고</div></div>`;
+  if(!p.comprehensive) html = html.replace('<div class="card">','<div class="card"><div class="k">종합점검</div><div class="v">대상 아님</div><div class="s">스프링클러 미설치(추정)</div></div><div class="card">');
+  $('#dueCards').innerHTML=html;
+  const now=new Date().getMonth()+1;
+  $('#months').innerHTML = Array.from({length:12},(_,i)=>{const m=i+1; let cls=''; if(p.comprehensive&&m===p.compMonth)cls='c'; else if(m===p.opMonth)cls='o'; if(m===now)cls+=' now'; return `<div class="${cls}">${m}월</div>`;}).join('');
+  $('#ruleNote').textContent = p.comprehensive
+    ? `사용승인일(${B.approval})이 속한 ${p.compMonth}월에 종합점검, 그로부터 6개월이 되는 ${p.opMonth}월에 작동점검을 받습니다. 각 달 말일까지가 기한입니다.`
+    : `종합점검 대상이 아니므로 사용승인일(${B.approval})이 속한 ${p.opMonth}월 말일까지 작동점검을 연 1회 받습니다.`;
+}
+function renderCost(){
+  const comp=bestCrew(B.total,'comp'), op=bestCrew(B.total,'op');
+  const p=inspectionPlan(B);
+  $('#costKpis').innerHTML=`
+    <div class="card"><div class="k">점검 면적</div><div class="v">${B.total.toLocaleString()}㎡</div><div class="s">연면적 기준 (가감계수 미적용)</div></div>
+    <div class="card"><div class="k">최적 인력</div><div class="v">관리사 1 · 보조 ${2+comp.extra}</div><div class="s">종합점검 ${comp.days}일 소요</div></div>
+    <div class="card"><div class="k">종합점검 투입 인력</div><div class="v">${p.comprehensive?md(comp.md):'—'}</div><div class="s">${p.comprehensive?'관리사 1 · 보조 '+(2+comp.extra)+' · '+comp.days+'일':'대상 아님'}</div></div>
+    <div class="card"><div class="k">작동점검 투입 인력</div><div class="v">${md(op.md)}</div><div class="s">관리사 1 · 보조 ${2+op.extra} · ${op.days}일</div></div>`;
+  $('#crewTable').innerHTML=`<tr><th>인력 구성</th><th class="num">1일 한도</th><th class="num">일수</th><th class="num">투입 인력</th></tr>`+
+    [0,1,2,3,4].map(k=>{const c=crewCost(B.total,'comp',k); return `<tr class="${k===comp.extra?'win':''}"><td>관리사 1 · 보조 ${2+k}${k===comp.extra?' <span class="tag green">최적</span>':''}</td><td class="num">${c.lim.toLocaleString()}㎡</td><td class="num">${c.days}일</td><td class="num">${md(c.md)}</td></tr>`}).join('');
+  const c=comp;
+  $('#costTable').innerHTML=[
+    ['투입 인력',`관리사 1 + 보조 ${2+c.extra}명 = ${c.people}인 × ${c.days}일`,md(c.md)],
+    ['단가','넣지 않음 (사람이 입력)','미확인'],
+    ['금액','투입 인력 × 단가','단가 입력 시 계산'],
+  ].map(r=>`<tr><td>${r[0]}</td><td style="color:var(--mute);font-size:12px">${r[1]}</td><td class="num">${r[2]}</td></tr>`).join('');
+}
+function renderBidSpec(){
+  const p=inspectionPlan(B), f=facilities(B), comp=bestCrew(B.total,'comp'), op=bestCrew(B.total,'op');
+  const items=[];
+  if(p.comprehensive) items.push(['종합점검 (연 1회)',`관리사 1 · 보조 ${2+comp.extra} · ${comp.days}일`,comp.total]);
+  items.push(['작동점검 (연 1회)',`관리사 1 · 보조 ${2+op.extra} · ${op.days}일`,op.total]);
+  const sum=items.reduce((a,b)=>a+b[2],0);
+  B._ref=sum;
+  $('#specTable').innerHTML=`
+    <tr><th style="width:140px">공고명</th><td colspan="2">${B.name} ${new Date().getFullYear()+1}년 소방시설 자체점검 용역</td></tr>
+    <tr><th>대상</th><td colspan="2">${B.use} · 연면적 ${B.total.toLocaleString()}㎡ · 지상 ${B.above}/지하 ${B.below}층</td></tr>
+    <tr><th>점검 대상 시설</th><td colspan="2" style="font-size:12px">${f.map(x=>x.name).join(', ')}</td></tr>
+    <tr><th>참가 자격</th><td colspan="2" style="font-size:12px">소방시설관리업 등록 업체 · 관할 지역 · 법정 점검인력 확보</td></tr>
+    <tr><th>항목</th><th>투입 기준</th><th class="num">투입 인력</th></tr>
+    ${items.map(i=>`<tr><td>${i[0]}</td><td style="font-size:12px;color:var(--mute)">${i[1]}</td><td class="num">${md(i[2])}</td></tr>`).join('')}
+    <tr><td><b>합계</b></td><td style="font-size:12px;color:var(--mute)">금액은 단가 입력 후 산정 · 가상 하한선: 기준의 80%</td><td class="num"><b>${md(sum)}</b></td></tr>`;
+}
+function evaluate(){
+  const ref=B._ref, minOk=ref*0.8;
+  const firms=[
+    {n:'A사 (가상)', r:0.62, yrs:6, crew:2, rate:3.9},
+    {n:'B사 (가상)', r:0.86, yrs:14, crew:3, rate:4.6},
+    {n:'C사 (가상)', r:0.94, yrs:11, crew:3, rate:4.4},
+    {n:'D사 (가상)', r:1.07, yrs:18, crew:4, rate:4.7},
+  ].map(x=>({...x, bid:ref*x.r}));
+  const need=2+bestCrew(B.total,'comp').extra;
+  const validLow=Math.min(...firms.filter(x=>x.bid>=minOk).map(x=>x.bid));
+  firms.forEach(x=>{
+    x.low = x.bid<minOk;
+    x.price = x.low ? 60*0.5 : 60*Math.min(1, validLow/x.bid);
+    x.tech = Math.min(15, x.yrs) + (x.crew>=need?10:x.crew/need*10) + x.rate/5*15;
+    x.score = x.price + x.tech;
+  });
+  const valid=firms.filter(x=>!x.low).sort((a,b)=>b.score-a.score);
+  const win=valid[0];
+  $('#evalCard').innerHTML=`
+    <h4>입찰 평가 결과 <span class="tag" style="margin-left:6px">가격 60 + 기술 40</span></h4>
+    <table>
+      <tr><th>업체</th><th class="num">기준 대비 입찰</th><th class="num">가격(60)</th><th class="num">기술(40)</th><th class="num">총점</th><th>판정</th></tr>
+      ${firms.map(x=>`<tr class="${x===win?'win':''}"><td><b style="font-weight:600">${x.n}</b><div style="font-size:11px;color:var(--mute)">관리사 경력 ${x.yrs}년 · 보조 ${x.crew}명 · 평점 ${x.rate}</div></td>
+      <td class="num">${Math.round(x.r*100)}%</td><td class="num">${x.price.toFixed(1)}</td><td class="num">${x.tech.toFixed(1)}</td><td class="num"><b>${x.score.toFixed(1)}</b></td>
+      <td>${x===win?'<span class="tag green">낙찰 권고</span>':x.low?'<span class="tag red">저가 위험</span>':'<span class="tag">적격</span>'}</td></tr>`).join('')}
+    </table>
+    <p class="note"><b style="color:var(--ink)">권고:</b> ${win.n}. 기준의 ${Math.round(win.r*100)}% 입찰로 법정 보조인력(${need}명) 이상을 투입하고 평점이 높습니다. ${firms.filter(x=>x.low).map(x=>x.n).join(', ')}는 가상 하한선(기준의 80%) 미만이라 부실 점검 위험으로 가격 점수를 절반만 인정했습니다. 낙찰은 건물주가 결정합니다.</p>
+    <p class="note">평가 기준: 가격점수 = 60 × (적격 최저가 ÷ 입찰가) · 기술점수 = 관리사 경력(최대 15) + 법정 보조인력 충족(10) + 평점(15)</p>`;
+}
+function renderLaw(){
+  const p=inspectionPlan(B);
+  const rows=[
+    ['소방시설법 제22조','자체점검 의무: 관계인은 소방시설을 정기적으로 점검해야 함','공통'],
+    ['소방시설법 제23조','점검 결과를 소방본부·소방서에 보고','공통'],
+    ['시행령 별표 4',`용도·규모별 설치 대상 → 이 건물 ${facilities(B).length}종 추정`,'설치'],
+    ['시행규칙 별표 3',p.comprehensive?`스프링클러 설치 → 종합점검 대상 (${p.compMonth}월) + 작동점검 (${p.opMonth}월)`:`작동점검만 대상 (${p.opMonth}월)`,'점검'],
+    ['시행규칙 별표 4','점검인력 1단위(관리사 1 + 보조 2), 1일 점검 한도면적','인력'],
+    ['NFPC/NFTC 103 등','스프링클러·옥내소화전·자동화재탐지설비 등 설비별 기준','설비'],
+    ['엔지니어링사업 대가의 기준','금액 환산 시 참고 (단가는 미확인, 사람이 입력)','비용'],
+  ];
+  $('#lawTable').innerHTML=`<tr><th>근거</th><th>내용</th><th>구분</th></tr>`+rows.map(r=>`<tr><td style="white-space:nowrap;font-weight:600">${r[0]}</td><td>${r[1]}</td><td><span class="tag">${r[2]}</span></td></tr>`).join('');
+}
+
+/* ---------- 작동 흐름 ---------- */
+let FLOW=[];
+function setupFlow(){
+  const spr=has('spr'), det=has('det');
+  FLOW = spr ? [
+    ['화재 발생','가연물 연소'],[det?'감지기 작동':'열 감지','연기·열 감지'],['수신기','화재 위치 표시'],['경보','비상방송·경종'],['헤드 개방','68℃ 이상 유리벌브 파열'],['알람밸브','유수 검지 · 압력 저하'],['펌프 기동','압력챔버 → 주펌프'],['방수 · 진압','헤드 살수 지속']
+  ] : [
+    ['화재 발생','가연물 연소'],[det?'감지기 작동':'발견','연기·열 감지'],['수신기','화재 위치 표시'],['경보','경종·사이렌'],['초기 소화','소화기·옥내소화전'],['119 신고','자동 또는 수동']
+  ];
+  $('#flow').innerHTML = FLOW.map((s,i)=>`${i?'<span class="ar">→</span>':''}<div class="st" data-i="${i}"><b>${s[0]}</b><span>${s[1]}</span></div>`).join('');
+  $('#flowNote').textContent = spr ? '습식 스프링클러 기준 흐름입니다. 실제 방식(습식·건식·준비작동식)은 도면으로 확인합니다.' : '스프링클러가 없는 건물(추정)이라 경보와 초기 소화 중심으로 작동합니다.';
+  const sel=$('#fireFloor'); sel.innerHTML='';
+  for(let i=B.above;i>=1;i--) sel.innerHTML+=`<option value="${i}">지상 ${i}층</option>`;
+  for(let i=1;i<=B.below;i++) sel.innerHTML+=`<option value="${-i}">지하 ${i}층</option>`;
+  $('#log').innerHTML='<div>층을 고르고 화재를 발생시키면 소방시설이 작동하는 순서가 기록됩니다.</div>';
+}
+function flowStep(i){
+  document.querySelectorAll('#flow .st').forEach(el=>{const k=+el.dataset.i; el.classList.toggle('act',k===i); el.classList.toggle('done',k<i);});
+}
+
+/* ---------- 탭 ---------- */
+function openTab(t){
+  document.querySelectorAll('.side button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));
+  if(t==='sim' && window.__resize3d) setTimeout(window.__resize3d,20);
+}
+document.querySelectorAll('.side button').forEach(b=>b.onclick=()=>openTab(b.dataset.tab));
+
+/* ---------- 검색 ---------- */
+$('#chips').innerHTML = BUILDINGS.map(b=>`<span class="chip" data-id="${b.id}">${b.name}</span>`).join('');
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>select(c.dataset.id));
+function search(){
+  const q=$('#addr').value.trim(); if(!q) return;
+  const hit=BUILDINGS.find(b=>b.keys.some(k=>q.includes(k)||k.includes(q))||b.name.includes(q));
+  if(hit){select(hit.id);} else {alert('프로토타입에서는 샘플 건물 3개만 조회됩니다. (예: 테헤란, 성남, 물류)\n실제 서비스에서는 건축HUB 건축물대장 API로 조회합니다.');}
+}
+$('#go').onclick=search; $('#addr').addEventListener('keydown',e=>{if(e.key==='Enter')search();});
+$('#pubBtn').onclick=()=>alert('데모: 에이전트는 공고 초안까지만 만듭니다. 실제 공고 게시와 업체 알림 발송은 건물주가 승인한 뒤 사람이 합니다.');
+$('#evalBtn').onclick=evaluate;
+
+/* ---------- 섹션 미니 평가 ---------- */
+$('#evalMini').innerHTML = `<div style="font-size:12px;color:#8A867F;margin-bottom:8px">샘플 공고 · 총점 (100점)</div>`+
+  [['한빛방재',97.8,1],['누리소방기술',89.1,0],['대성안전점검',87.3,0],['가온소방관리',57.7,0]].map(r=>`<div class="r ${r[2]?'w':''}"><span>${r[0]}</span><div class="b"><i style="width:${r[1]}%"></i></div><span style="text-align:right">${r[1]}</span></div>`).join('')+
+  `<div style="font-size:12px;color:#8A867F;margin-top:10px">가온소방관리: 기준가 62% → 저가 위험</div>`;
+
+window.addEventListener('scroll',()=>$('#hdr').classList.toggle('scrolled',scrollY>10));
+if(!window.build3D) window.build3D=function(){};
+/* 3D 없이도 흐름·기록 재생 (module이 로드되면 핸들러를 덮어씀) */
+let fbT=[];
+$('#fireBtn').onclick=()=>{
+  fbT.forEach(clearTimeout); fbT=[];
+  const fl=+$('#fireFloor').value, name=fl>0?`지상 ${fl}층`:`지하 ${-fl}층`;
+  const msgs = has('spr')
+    ? [['00:00',`${name} 화재 발생`],['00:20',`${name} 감지기 작동`],['00:25','수신기에 화재 신호 표시'],['00:30','전 층 경보 발령'],['01:10','화재 근처 스프링클러 헤드 개방'],['01:12','알람밸브 유수 검지'],['01:15','소화펌프 자동 기동'],['01:30','살수 지속 → 확산 억제']]
+    : [['00:00',`${name} 화재 발생`],['00:20','감지·발견'],['00:25','수신기에 화재 신호 표시'],['00:30','경보 발령'],['01:00','소화기·옥내소화전으로 초기 소화'],['01:30','119 신고 · 피난 유도']];
+  $('#log').innerHTML='';
+  msgs.forEach((m,i)=>fbT.push(setTimeout(()=>{flowStep(i); $('#log').innerHTML+=`<div><b>${m[0]}</b>${m[1]}</div>`;},i*1300)));
+};
+$('#resetBtn').onclick=()=>{fbT.forEach(clearTimeout); flowStep(-1); $('#log').innerHTML='<div>초기화되었습니다.</div>';};
+select('A');
+setTimeout(()=>{ if(!window.__three){ $('#three').insertAdjacentHTML('beforeend','<div id="noThree" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#BDB9B2;font-size:13px;text-align:center;padding:20px;line-height:1.8">3D 엔진(three.js)을 불러오지 못했습니다.<br>인터넷이 연결된 브라우저(Chrome 등)에서 열어 주세요.<br>작동 흐름과 기록은 그대로 확인할 수 있습니다.</div>'); } },4000);
+</script>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script>
+(function(){
+if(!window.THREE || !THREE.OrbitControls) return;
+const OrbitControls = THREE.OrbitControls;
+
+const host = document.getElementById('three');
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+host.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 2000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+scene.add(new THREE.AmbientLight(0xffffff, .6));
+const dl = new THREE.DirectionalLight(0xffffff, .9); dl.position.set(60,120,80); scene.add(dl);
+
+let group=null, S={}, timers=[], fireObj=null, sprays=[];
+const FH=3.6; // floor height (scene units)
+
+function resize(){ const w=host.clientWidth, h=host.clientHeight; if(!w) return; renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+window.__resize3d = resize;
+new ResizeObserver(resize).observe(host);
+
+function mat(c,o=1,e=0){ return new THREE.MeshStandardMaterial({color:c, transparent:o<1, opacity:o, emissive:c, emissiveIntensity:e}); }
+
+window.build3D = function(){
+  clearSim();
+  if(group) scene.remove(group);
+  group = new THREE.Group(); scene.add(group);
+  const b = B;
+  const fac = facilities(b).map(f=>f.key);
+  const spr=fac.includes('spr'), det=fac.includes('det'), hyd=fac.includes('hyd');
+  // footprint
+  const side = Math.sqrt(b.floorArea);
+  const W = Math.min(60, side*0.55)*1.25, D = Math.min(60, side*0.55)*0.8;
+  S = {floors:{}, b, W, D, spr, det, hyd};
+  // ground
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(W*4, D*4), new THREE.MeshStandardMaterial({color:0x3a3631, transparent:true, opacity:.35, side:THREE.DoubleSide, depthWrite:false})); g.rotation.x=-Math.PI/2; g.position.y=-0.01; group.add(g);
+  const floors=[]; for(let i=-b.below;i<=b.above;i++){ if(i!==0) floors.push(i); }
+  floors.forEach(fl=>{
+    const y = (fl>0? (fl-1) : fl) * FH;
+    const fg = new THREE.Group(); fg.position.y=y; group.add(fg);
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(W,0.25,D), mat(fl<0?0x3a3631:0x4a4640,1)); slab.position.y=0.12; fg.add(slab);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(W,FH-0.3,D), mat(fl<0?0x8a7f70:0xcfd8e3, fl<0?0.08:0.07)); box.position.y=FH/2; fg.add(box);
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(W,FH-0.3,D)), new THREE.LineBasicMaterial({color:fl<0?0x6b6359:0x9aa3ad, transparent:true, opacity:.5})); edges.position.y=FH/2; fg.add(edges);
+    const F={g:fg, y, heads:[], dets:[], hyd:null, alarm:[]};
+    // sprinkler heads grid
+    if(spr){ const nx=Math.max(3,Math.round(W/7)), nz=Math.max(2,Math.round(D/7));
+      for(let a=0;a<nx;a++)for(let c=0;c<nz;c++){ const h=new THREE.Mesh(new THREE.SphereGeometry(0.32,8,8), mat(0x60a5fa,1,.2)); h.position.set(-W/2+W*(a+.5)/nx, FH-0.5, -D/2+D*(c+.5)/nz); fg.add(h); F.heads.push(h);} }
+    if(det){ const nx=Math.max(2,Math.round(W/12)), nz=Math.max(2,Math.round(D/12));
+      for(let a=0;a<nx;a++)for(let c=0;c<nz;c++){ const d=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,0.2,12), mat(0xfbbf24,1,.15)); d.position.set(-W/2+W*(a+.5)/nx+1.6, FH-0.35, -D/2+D*(c+.5)/nz+1.2); fg.add(d); F.dets.push(d);} }
+    if(hyd){ const h=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.8,0.5), mat(0xef4444,1,.2)); h.position.set(-W/2+1.2,1.3,D/2-0.4); fg.add(h); F.hyd=h; }
+    S.floors[fl]=F;
+  });
+  // receiver at 1F, pump at lowest
+  const lowest = b.below? -b.below : 1;
+  const rec = new THREE.Mesh(new THREE.BoxGeometry(2,2.2,0.8), mat(0xa3e635,1,.2)); rec.position.set(W/2-2, S.floors[1].y+1.4, D/2-0.6); group.add(rec); S.rec=rec;
+  const pump = new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,2.4,16), mat(0xa3e635,1,.15)); pump.position.set(W/2-3, S.floors[lowest].y+1.5, -D/2+3); group.add(pump); S.pump=pump;
+  // riser
+  const top = S.floors[b.above].y+FH-0.5, bot=S.floors[lowest].y+1.5;
+  const riser = new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,top-bot,10), mat(0x64748b,1,0)); riser.position.set(W/2-3, (top+bot)/2, -D/2+3); group.add(riser); S.riser=riser;
+  // camera
+  const Hs = (b.above)*FH, cx=0, cy=Hs*0.4 - b.below*FH*0.3;
+  const dist = Math.max(W,D,Hs)*1.9+20;
+  camera.position.set(dist*0.75, cy+dist*0.45, dist*0.85);
+  controls.target.set(cx,cy,0); controls.update();
+  resize();
+};
+
+function clearSim(){
+  timers.forEach(clearTimeout); timers=[];
+  if(fireObj){ fireObj.parent && fireObj.parent.remove(fireObj); fireObj=null; }
+  sprays.forEach(s=>s.parent&&s.parent.remove(s)); sprays=[];
+  Object.values(S.floors||{}).forEach(F=>{ F.heads.forEach(h=>{h.material.color.set(0x60a5fa);h.material.emissive.set(0x60a5fa);h.material.emissiveIntensity=.2;h.scale.setScalar(1);}); F.dets.forEach(d=>{d.material.emissiveIntensity=.15;}); if(F.hyd) F.hyd.material.emissiveIntensity=.2; F.g.children[1].material.color.set(F.y<0?0x8a7f70:0xcfd8e3); F.g.children[1].material.opacity=F.y<0?0.08:0.07; });
+  if(S.riser){ S.riser.material.color.set(0x64748b); S.riser.material.emissive.set(0x000000); }
+  if(S.rec) S.rec.material.emissiveIntensity=.2; if(S.pump) S.pump.material.emissiveIntensity=.15;
+  S.pumpOn=false; S.alarmOn=false; S.fireFloor=null;
+  if(typeof flowStep==='function') flowStep(-1);
+}
+document.getElementById('resetBtn').onclick=()=>{clearSim(); document.getElementById('log').innerHTML='<div>초기화되었습니다.</div>';};
+
+function log(t,msg){ const el=document.getElementById('log'); if(el.dataset.fresh!=='1'){el.innerHTML='';el.dataset.fresh='1';} el.innerHTML+=`<div><b>${t}</b>${msg}</div>`; el.scrollTop=1e6; }
+const at=(ms,fn)=>timers.push(setTimeout(fn,ms));
+
+document.getElementById('fireBtn').onclick=()=>{
+  clearSim(); const lg=document.getElementById('log'); lg.dataset.fresh='0';
+  const fl=+document.getElementById('fireFloor').value, F=S.floors[fl]; S.fireFloor=fl;
+  const name = fl>0?`지상 ${fl}층`:`지하 ${-fl}층`;
+  const fx = (Math.random()-.5)*S.W*0.6, fz=(Math.random()-.5)*S.D*0.5;
+  fireObj = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.SphereGeometry(1,16,16), new THREE.MeshBasicMaterial({color:0xff5a1f, transparent:true, opacity:.9}));
+  const glow = new THREE.PointLight(0xff6a2a, 2, 30); glow.position.y=1;
+  fireObj.add(core); fireObj.add(glow); fireObj.position.set(fx,1.2,fz); F.g.add(fireObj); S.fireCore=core; S.fireScale=0.4;
+  const spr=S.spr;
+  at(0,()=>{flowStep(0);log('00:00',`${name} 화재 발생`);});
+  at(1400,()=>{flowStep(1); F.dets.forEach(d=>d.material.emissiveIntensity=1.2); log('00:20', S.det?`${name} 감지기 작동 (연기·열)`:`${name} 화재 발견 (자동화재탐지설비 없음 추정)`);});
+  at(2800,()=>{flowStep(2); S.rec.material.emissiveIntensity=1.4; log('00:25',`수신기에 ${name} 화재 신호 표시`);});
+  at(4000,()=>{flowStep(3); S.alarmOn=true; log('00:30', has('pa')?'비상방송 · 전 층 경보 발령':'경종 · 사이렌 경보 발령');});
+  if(spr){
+    at(5400,()=>{flowStep(4);
+      const near=[...F.heads].sort((a,b)=>a.position.distanceTo(fireObj.position)-b.position.distanceTo(fireObj.position)).slice(0,4);
+      near.forEach(h=>{h.material.color.set(0x22d3ee);h.material.emissive.set(0x22d3ee);h.material.emissiveIntensity=1.5;h.scale.setScalar(1.6);
+        const cone=new THREE.Mesh(new THREE.ConeGeometry(2.2,FH-1,16,1,true), new THREE.MeshBasicMaterial({color:0x38bdf8,transparent:true,opacity:.25,side:THREE.DoubleSide}));
+        cone.position.set(h.position.x,(FH-1)/2+0.2,h.position.z); F.g.add(cone); sprays.push(cone);});
+      log('01:10','화재 근처 스프링클러 헤드 4개 개방 (68℃)');});
+    at(6800,()=>{flowStep(5); S.riser.material.color.set(0x3b82f6); S.riser.material.emissive.set(0x1d4ed8); log('01:12','알람밸브 유수 검지 → 수신기에 밸브 개방 표시');});
+    at(8200,()=>{flowStep(6); S.pumpOn=true; S.pump.material.emissiveIntensity=1.3; log('01:15','배관 압력 저하 → 소화펌프 자동 기동');});
+    at(9800,()=>{flowStep(7); S.extinguish=true; log('01:30','살수 지속 → 화재 확산 억제');});
+    at(13500,()=>{flowStep(8); log('03:00','화재 진압 · 관계인 확인 후 펌프 수동 정지');});
+  } else {
+    at(5400,()=>{flowStep(4); if(F.hyd) F.hyd.material.emissiveIntensity=1.5; log('01:00', S.hyd?'관계인이 옥내소화전 · 소화기로 초기 소화':'관계인이 소화기로 초기 소화');});
+    at(7000,()=>{flowStep(5); log('01:30','119 신고 · 피난 유도');});
+    at(9000,()=>{S.extinguish=true;});
+  }
+};
+
+const clock=new THREE.Clock();
+(function loop(){
+  requestAnimationFrame(loop);
+  const t=clock.getElapsedTime();
+  if(fireObj && S.fireCore){
+    if(S.extinguish) S.fireScale=Math.max(0.05,S.fireScale-0.004); else S.fireScale=Math.min(2.2,S.fireScale+0.004);
+    const s=S.fireScale*(1+Math.sin(t*12)*0.08); S.fireCore.scale.setScalar(s); fireObj.children[1].intensity=1.5*S.fireScale;
+    if(S.fireScale<=0.06){ fireObj.visible=false; }
+  }
+  if(S.alarmOn && S.floors){ const on=Math.sin(t*8)>0; Object.values(S.floors).forEach(F=>{const m=F.g.children[1].material; m.color.set(on?0xf59e0b:(F.y<0?0x8a7f70:0xcfd8e3)); m.opacity=on?0.12:0.07;}); if(S.extinguish && S.fireScale<0.1){S.alarmOn=false; Object.values(S.floors).forEach(F=>{F.g.children[1].material.color.set(F.y<0?0x8a7f70:0xcfd8e3);});} }
+  if(S.pumpOn && S.pump){ S.pump.rotation.y+=0.2; }
+  sprays.forEach((c,i)=>{c.material.opacity=0.18+Math.sin(t*10+i)*0.08;});
+  controls.update(); renderer.render(scene,camera);
+})();
+
+window.__three=true;
+const nt=document.getElementById('noThree'); if(nt) nt.remove();
+if(B) build3D();
+})();
+</script>
+</body>
+</html>
