@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 외부 전송 차단: 이 페이지는 인터넷으로 아무것도 보내지 않는다 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'">
+<title>주간보고 취합기</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; background:#eef0f3; color:#222; font-family:'맑은 고딕','Malgun Gothic',sans-serif; line-height:1.6; }
+  header { background:#1F4E79; color:#fff; padding:14px 24px; }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:2px 0 0; font-size:13px; opacity:.85; }
+  main { max-width:980px; margin:0 auto; padding:16px; }
+  .card { background:#fff; border-radius:8px; padding:18px 20px; margin-bottom:16px; box-shadow:0 1px 4px rgba(0,0,0,.12); }
+  .card > h2 { margin:0 0 10px; font-size:16px; color:#1F4E79; }
+  #drop { display:block; border:2px dashed #8aa9c9; border-radius:8px; padding:22px; text-align:center; cursor:pointer; }
+  #drop.over { background:#e8f1fb; }
+  input[type=text], input[type=date], select, textarea { font:inherit; font-size:13px; padding:3px 6px; border:1px solid #bbb; border-radius:4px; }
+  textarea { width:100%; height:90px; }
+  button, .btn { font:inherit; font-size:13px; padding:6px 14px; border:1px solid #1F4E79; background:#fff; color:#1F4E79; border-radius:4px; cursor:pointer; }
+  button.primary { background:#1F4E79; color:#fff; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:8px 0; }
+  .item { display:flex; gap:6px; align-items:center; margin:3px 0; }
+  .item input[type=text] { flex:1; min-width:160px; }
+  .item.off input[type=text] { color:#999; }
+  .item.flag input[type=text] { background:#fff59d; }
+  .badge { width:46px; flex:none; font-size:11px; text-align:center; border-radius:3px; }
+  .new { background:#d7f0d7; } .changed { background:#ffe3c2; }
+  .muted { font-size:12px; color:#666; }
+  .scroll { overflow-x:auto; }
+  #preview { border:1px solid #ddd; padding:32px 40px; }
+  #preview h1 { text-align:center; margin:0; font-size:24px; }
+  #preview h3 { margin:22px 0 6px; font-size:16px; }
+  #preview ul { margin:0; padding-left:36px; }
+  #preview canvas { width:100%; height:auto; }
+  .meta { text-align:right; font-size:13px; margin:6px 0 0; }
+  mark { background:#ff0; }
+  @media print {
+    @page { size:A4; margin:15mm; }
+    body { background:#fff; }
+    header, .noprint { display:none !important; }
+    main { max-width:none; padding:0; }
+    .card { box-shadow:none; padding:0; }
+    .card > h2 { display:none; }
+    #preview { border:0; padding:0; }
+    mark { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>주간보고 취합기</h1>
+  <p>파일은 이 PC 안에서만 처리됩니다. 외부 전송과 AI 사용이 없습니다.</p>
+</header>
+<main>
+  <section class="card noprint">
+    <h2>① 보고자료 올리기</h2>
+    <label id="drop">여기에 파일을 끌어 놓거나 눌러서 선택 (워드 .docx, 한글 .hwpx)
+      <input id="file" type="file" multiple accept=".docx,.hwpx,.txt" hidden></label>
+    <div id="sources"></div>
+    <details>
+      <summary>한글 .hwp 파일이나 메일 본문은 붙여넣기</summary>
+      <textarea id="paste" placeholder="한글에서 전체 선택(Ctrl+A) → 복사 → 여기에 붙여넣기"></textarea>
+      <div class="row"><select id="pasteTrade"></select><button id="pasteAdd">붙여넣은 내용 추가</button></div>
+    </details>
+  </section>
+
+  <section class="card noprint">
+    <h2>② 기본 정보</h2>
+    <div class="row">
+      보고일 <input type="date" id="date">
+      현장 <input type="text" id="site" placeholder="현장명">
+      <label class="btn">지난주 저장파일 열기<input type="file" id="prev" accept=".json" hidden></label>
+      <span id="prevInfo" class="muted">지난주 파일 없음</span>
+    </div>
+    <div class="muted">마일스톤 (단계 이름과 상태를 직접 정합니다)</div>
+    <div id="milestones"></div>
+    <button id="msAdd">단계 추가</button>
+  </section>
+
+  <section class="card noprint">
+    <h2>③ 골라내고 고치기</h2>
+    <div class="muted">체크한 줄만 보고서에 들어갑니다. 노란 줄은 확인이 필요한 문장입니다.</div>
+    <div id="items" class="scroll"></div>
+    <div id="gone"></div>
+    <h2 style="font-size:14px;margin-top:14px">그래프에 표시할 일정</h2>
+    <div id="events"></div>
+  </section>
+
+  <section class="card">
+    <h2>④ 미리보기와 내려받기</h2>
+    <div class="row noprint">
+      <button class="primary" id="dl">워드 파일 받기</button>
+      <button id="print">인쇄 / PDF 저장</button>
+      <button id="save">이번 주 저장 (다음 주 비교용)</button>
+    </div>
+    <div id="preview"></div>
+  </section>
+</main>
+
+<script>
+'use strict';
+const CATS = ['건축','전기','설비','도급','공무','기타'];
+const SECS = ['금주','차주','이슈'];
+const STATES = ['완료','진행 중','착수','예정'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let sources = [], items = [], events = [], prev = null, seq = 0;
+let milestones = ['착공','지하 골조','지상 골조','조적·마감','수전','준공'].map(n => ({name:n, state:'예정'}));
+
+/* ---------- 파일 읽기 (docx / hwpx 는 zip 안의 XML) ---------- */
+async function unzip(buf) {
+  const v = new DataView(buf), u8 = new Uint8Array(buf);
+  let e = buf.byteLength - 22;
+  while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('압축 형식이 아닙니다');
+  const out = {}; let p = v.getUint32(e + 16, true);
+  for (let i = 0, n = v.getUint16(e + 10, true); i < n; i++) {
+    const method = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true);
+    const nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true);
+    const off = v.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl));
+    const start = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true);
+    const data = u8.slice(start, start + size);
+    out[name] = async () => new TextDecoder().decode(method === 0 ? data :
+      await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    p += 46 + nl + xl + cl;
+  }
+  return out;
+}
+const kids = (el, name) => [...el.children].filter(c => c.localName === name);
+const deep = (el, name) => [...el.getElementsByTagName('*')].filter(c => c.localName === name);
+function paraText(p) {
+  let s = '';
+  for (const n of p.getElementsByTagName('*')) {
+    if (n.localName === 't') s += n.textContent;
+    else if (n.localName === 'tab' && n.parentElement.localName === 'r') s += ' ';
+    else if (n.localName === 'br') s += '\n';
+  }
+  return s;
+}
+function xmlBlocks(root) {
+  const blocks = [];
+  (function walk(el) {
+    for (const c of el.children) {
+      if (c.localName === 'tbl') {
+        blocks.push({rows: kids(c, 'tr').map(tr => kids(tr, 'tc').map(tc =>
+          deep(tc, 'p').map(paraText).join('\n').split('\n').map(s => s.trim()).filter(Boolean)))});
+      } else if (c.localName === 'p' && !deep(c, 'tbl').length) {
+        paraText(c).split('\n').forEach(t => t.trim() && blocks.push({text: t.trim()}));
+      } else walk(c);
+    }
+  })(root);
+  return blocks;
+}
+function textBlocks(text) {
+  const blocks = [];
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    if (line.includes('\t')) {
+      const last = blocks[blocks.length - 1];
+      const row = line.split('\t').map(c => c.trim() ? [c.trim()] : []);
+      last && last.rows ? last.rows.push(row) : blocks.push({rows: [row]});
+    } else blocks.push({text: line.trim()});
+  }
+  return blocks;
+}
+async function readBlocks(file) {
+  if (/\.txt$/i.test(file.name)) return textBlocks(await file.text());
+  const zip = await unzip(await file.arrayBuffer());
+  const names = zip['word/document.xml'] ? ['word/document.xml'] :
+    Object.keys(zip).filter(n => /^Contents\/section\d+\.xml$/.test(n)).sort();
+  if (!names.length) throw new Error('읽을 수 있는 본문이 없습니다');
+  const blocks = [];
+  for (const n of names) blocks.push(...xmlBlocks(new DOMParser().parseFromString(await zip[n](), 'application/xml').documentElement));
+  return blocks;
+}
+
+/* ---------- 분류 규칙 ---------- */
+const secOf = s => /금주|이번\s*주|실적/.test(s) ? '금주' : /차주|다음\s*주|담주|계획/.test(s) ? '차주' : /특이|이슈|건의|협조|문제/.test(s) ? '이슈' : null;
+const catOf = s => /발주처|도급/.test(s) && !/하도급/.test(s) ? '도급' : /공무/.test(s) ? '공무' : /기타/.test(s) ? '기타' : null;
+function keywordCat(t, trade) {
+  if (/발주처|(^|[^하])도급/.test(t)) return '도급';
+  if (/기성|정산|설계\s?변경|계약|공정표/.test(t)) return '공무';
+  if (/안전교육|안전\s?점검|화재\s?예방|회의|출역|인원/.test(t)) return '기타';
+  return trade;
+}
+const ENDINGS = [
+  [/^\s*(\d+[).]|[-•·*※])\s*/, ''],
+  [/(을|를|에)\s?(착수|설치|제출|실시)(하였|했)습니다/g, ' $2'],
+  [/진행\s?중입니다/g, '진행 중'], [/검토\s?중입니다/g, '검토 중'],
+  [/(을|를)\s?실시할 예정입니다/g, ' 실시 예정'], [/할 예정입니다/g, ' 예정'],
+  [/(이|가)\s?예정(되어 있습니다|입니다)/g, ' 예정'], [/예정(되어 있습니다|입니다)/g, '예정'], [/\.\s*(?=\()/g, ' '], [/필요합니다/g, '필요'], [/(하였|했)습니다/g, ''],
+  [/끝냄/g, '완료'], [/\s?해야\s?(됨|함)/g, ' 필요'], [/\s?바꿔\s?달라고 함/g, ' 변경 요청'],
+  [/까지\s?(드릴게요|드리겠습니다)/g, ' 제출 예정'], [/\s?있대요/g, ' 예정'],
+  [/설치중/g, '설치 중'], [/취합중/g, '취합 중'], [/검토중/g, '검토 중'],
+  [/\.{1,}(?=\s|$)/g, '.'], [/[.~]+$/, ''], [/\.(?=\s)/g, ','], [/\s{2,}/g, ' ']
+];
+const tidy = s => ENDINGS.reduce((t, [a, b]) => t.replace(a, b), s).trim();
+const AMBIGUOUS = /그\s?건|지난번|얘기\s?중|다시\s?확인|재확인|미정|확인\s?필요/;
+
+function classify(blocks, trade) {
+  const out = [];
+  let sec = null, cat = null;
+  const add = (c, s, raw, note) => {
+    let text = tidy(raw);
+    if (!text) return;
+    if (note) text += ` (${note})`;
+    if (s === '차주' && !/예정|필요|대기|요망|요청/.test(text)) text += ' 예정';
+    out.push({cat: c || keywordCat(raw, trade), sec: s || '금주', text, orig: raw, include: true, flag: AMBIGUOUS.test(raw)});
+  };
+  const skip = raw => out.push({cat: trade, sec: '금주', text: raw, orig: raw, include: false, flag: false, unsorted: true});
+
+  for (const b of blocks) {
+    if (b.rows) {
+      const head = b.rows[0].map(c => c.join(' '));
+      const grid = head.some(h => /금주/.test(h)) && head.some(h => /차주/.test(h));
+      for (const row of b.rows.slice(grid ? 1 : 0)) {
+        if (grid) {                                   // 작업항목 | 금주 | 차주 | 비고
+          const name = (row[0] || []).join(' ');
+          const made = [];
+          let note = '';
+          head.forEach((h, i) => {
+            const val = (row[i] || []).join(' ').trim();
+            if (i === 0 || !val || val === '-') return;
+            if (/비고/.test(h)) note = val; else made.push([secOf(h), `${name} ${val}`]);
+          });
+          const issue = /대기|필요|지연|요청/.test(note);
+          made.forEach(([s, t], i) => add(null, s, t, !issue && note && i === made.length - 1 ? note : ''));
+          if (issue) add(null, '이슈', `${name} ${note}`);
+        } else {                                      // 구분 | 내용
+          const label = (row[0] || []).join('').replace(/\s/g, '');
+          const lines = row.slice(1).flat();
+          if (/^(구분|항목)$/.test(label)) continue;
+          const c = catOf(label), s = secOf(label);
+          if (c || s) lines.forEach(l => add(c, s || (/예정/.test(l) ? '차주' : '금주'), l));
+          else lines.forEach(l => skip(`${label} ${l}`));
+        }
+      }
+      continue;
+    }
+    const t = b.text;
+    const marked = /^[▶■□◆●\[]/.test(t);
+    if ((marked || t.length <= 8) && t.length <= 20 && (secOf(t) || catOf(t))) {   // 소제목
+      const both = /발주처|도급/.test(t) && /공무/.test(t);
+      cat = both ? null : catOf(t);
+      sec = secOf(t) || (cat || both ? 'auto' : null);
+      continue;
+    }
+    const label = t.match(/^[※\-\s\d).]*(금주|차주|이슈|기타|발주처|도급|공무)\s*[:：]\s*(.+)$/);
+    const autoSec = l => /예정|까지/.test(l) ? '차주' : '금주';
+    if (label) {
+      const c = catOf(label[1]);
+      add(c, secOf(label[1]) || autoSec(label[2]), label[2]);
+    } else if (/^※/.test(t)) {
+      /까지|요망|예정/.test(t) ? add(null, '차주', t) : skip(t);
+    } else if (sec) {
+      add(cat, sec === 'auto' ? autoSec(t) : sec, t);
+    } else skip(t);
+  }
+  return out;
+}
+
+/* ---------- 지난주 비교 ---------- */
+function similar(a, b) {
+  const grams = s => { const k = s.replace(/[\s\d%()\/.,]/g, ''); const g = []; for (let i = 0; i < k.length - 1; i++) g.push(k.slice(i, i + 2)); return g; };
+  const x = grams(a), y = grams(b), pool = [...y];
+  let hit = 0;
+  for (const g of x) { const i = pool.indexOf(g); if (i >= 0) { hit++; pool.splice(i, 1); } }
+  return x.length + y.length ? 2 * hit / (x.length + y.length) : 0;
+}
+function compare() {
+  items.forEach(i => { i.status = ''; i.before = ''; });
+  if (!prev) return [];
+  const left = [...prev.items];
+  for (const it of items) {                           // 1차: 완전히 같은 줄
+    const k = left.findIndex(p => p.cat === it.cat && p.text === it.text);
+    if (k >= 0) { it.status = 'same'; left.splice(k, 1); }
+  }
+  for (const it of items) {                           // 2차: 비슷한 줄
+    if (it.status || !it.include) continue;
+    let best = -1, score = 0.5;
+    left.forEach((p, k) => { const s = p.cat === it.cat ? similar(p.text, it.text) : 0; if (s >= score) { best = k; score = s; } });
+    if (best >= 0) { it.status = 'changed'; it.before = left[best].text; left.splice(best, 1); }
+    else it.status = 'new';
+  }
+  return left;
+}
+
+/* ---------- 일정 ---------- */
+const reportDate = () => new Date(($('date').value || new Date().toISOString().slice(0, 10)) + 'T00:00:00');
+function buildEvents() {
+  const base = reportDate(), old = new Map(events.map(e => [e.key, e])), seen = {};
+  events = [];
+  for (const it of items.filter(i => i.include)) {
+    for (const m of it.text.matchAll(/(\d{1,2})\/(\d{1,2})/g)) {
+      const d = new Date(base.getFullYear(), m[1] - 1, +m[2]);
+      if (d < base - 1000 * 60 * 60 * 24 * 60) d.setFullYear(d.getFullYear() + 1);   // 연말 → 다음 해
+      const days = Math.round((d - base) / 86400000);
+      if (days <= 0 || days > 30) continue;
+      const key = `${days}:${it.text}`;
+      seen[days] = (seen[days] || 0) + 1;
+      events.push(old.get(key) || {key, days, on: seen[days] <= 1,
+        label: it.text.replace(/\(?\d{1,2}\/\d{1,2}\)?(까지)?/g, '').replace(/\s?(제출\s)?예정.*$|\(.*?\)/g, '').trim().slice(0, 11)});
+    }
+  }
+  events.sort((a, b) => a.days - b.days);
+}
+
+/* ---------- 마일스톤 그래프 ---------- */
+function drawGraph() {
+  const cv = document.createElement('canvas'); cv.width = 1600; cv.height = 720;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 1600, 720);
+  const text = (s, x, y, size, color, bold, align = 'center') => {
+    g.font = `${bold ? 'bold ' : ''}${size}px "맑은 고딕", sans-serif`; g.fillStyle = color; g.textAlign = align; g.fillText(s, x, y);
+  };
+  const line = (x1, y1, x2, y2, color, w) => { g.strokeStyle = color; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+  const dot = (x, y, r, fill, edge) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = fill; g.fill(); g.strokeStyle = edge; g.lineWidth = 6; g.stroke(); };
+  const n = milestones.length, xs = milestones.map((m, i) => n > 1 ? 140 + i * 1320 / (n - 1) : 800);
+  const cur = milestones.findIndex(m => m.state === '진행 중');
+  for (let i = 0; i < n - 1; i++) line(xs[i], 110, xs[i + 1], 110, milestones[i].state === '완료' ? '#1F4E79' : '#D0D0D0', 12);
+  const style = {'완료':['#1F4E79','#1F4E79'], '진행 중':['#E8710A','#E8710A'], '착수':['#FBD3AA','#E8710A'], '예정':['#fff','#A6A6A6']};
+  milestones.forEach((m, i) => {
+    dot(xs[i], 110, i === cur ? 34 : 24, ...style[m.state]);
+    text(m.name, xs[i], 55, n > 7 ? 26 : 34, i === cur ? '#C55A00' : '#222', true);
+    text(m.state + (i === cur ? ' (현재)' : ''), xs[i], 188, 29, i === cur ? '#C55A00' : '#555');
+  });
+  line(40, 260, 1560, 260, '#D9D9D9', 2);
+  text('주요 일정', 45, 318, 32, '#222', true, 'left');
+  const base = reportDate(), on = events.filter(e => e.on);
+  const span = Math.max(7, ...on.map(e => e.days)), x = d => 140 + d * 1320 / span, y = 500;
+  line(x(0), y, x(span), y, '#7F7F7F', 6);
+  for (let d = 0; d <= span; d++) line(x(d), y - 9, x(d), y + 9, '#7F7F7F', 3);
+  const groups = [{days: 0, labels: ['보고일']}];
+  for (const e of on) { const last = groups[groups.length - 1]; last.days === e.days ? last.labels.push(e.label) : groups.push({days: e.days, labels: [e.label]}); }
+  groups.forEach((gr, i) => {
+    const up = i % 2 === 1, color = i === 0 ? '#C00000' : '#1F4E79';
+    const d = new Date(base); d.setDate(d.getDate() + gr.days);
+    const lines = [`${d.getMonth() + 1}/${d.getDate()}`, ...gr.labels];
+    dot(x(gr.days), y, 10, color, color);
+    line(x(gr.days), up ? y - 36 : y + 13, x(gr.days), up ? y - 13 : y + 36, color, 3);
+    lines.forEach((s, k) => text(s, x(gr.days), up ? y - 52 - (lines.length - 1 - k) * 38 : y + 68 + k * 38, 28, i === 0 ? color : '#222'));
+  });
+  return cv;
+}
+
+/* ---------- 보고서 구성 ---------- */
+function sections() {
+  const day = i => { const m = i.text.match(/(\d{1,2})\/(\d{1,2})/); return m ? (+m[1] % 12) * 31 + +m[2] + (m[1] === '12' ? 0 : 400) : 0; };
+  return CATS.map(cat => {
+    const list = SECS.flatMap(s => items.filter(i => i.include && i.cat === cat && i.sec === s))
+      .filter((it, k, arr) => arr.findIndex(o => o.text === it.text) === k);
+    if (cat === '기타') list.sort((a, b) => day(a) - day(b));      // 기타는 날짜순
+    return {cat, list};
+  });
+}
+const dateLabel = () => { const d = reportDate(); return `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}. (${'일월화수목금토'[d.getDay()]})`; };
+const metaLine = () => `보고일: ${dateLabel()}` + ($('site').value ? `   /   현장: ${$('site').value}` : '');
+
+function renderPreview() {
+  buildEvents(); renderEvents(); drawPreview();
+}
+function drawPreview() {
+  const box = $('preview');
+  box.innerHTML = `<h1>주간업무 보고</h1><p class="meta">${esc(metaLine())}</p><h3>[마일스톤]</h3>`;
+  box.appendChild(drawGraph());
+  box.insertAdjacentHTML('beforeend', sections().map(s => `<h3>[${s.cat}]</h3><ul>${s.list.length ?
+    s.list.map(i => `<li>${i.flag ? `<mark>${esc(i.text)}</mark>` : esc(i.text)}</li>`).join('') : '<li>해당 없음</li>'}</ul>`).join(''));
+}
+
+/* ---------- 화면 ---------- */
+const options = (list, v) => list.map(o => `<option${o === v ? ' selected' : ''}>${o}</option>`).join('');
+function renderItems() {
+  const gone = compare();
+  const order = [...items].sort((a, b) => CATS.indexOf(a.cat) - CATS.indexOf(b.cat) || SECS.indexOf(a.sec) - SECS.indexOf(b.sec));
+  const row = i => `<div class="item${i.include ? '' : ' off'}${i.flag ? ' flag' : ''}" data-id="${i.id}">
+    <input type="checkbox" data-k="include"${i.include ? ' checked' : ''} title="보고서에 넣기">
+    <select data-k="cat">${options(CATS, i.cat)}</select><select data-k="sec">${options(SECS, i.sec)}</select>
+    <span class="badge ${i.status}" title="${esc(i.before ? '지난주: ' + i.before : '')}">${i.status === 'new' ? '새로' : i.status === 'changed' ? '바뀜' : ''}</span>
+    <input type="text" data-k="text" value="${esc(i.text)}" title="${esc('원문: ' + i.orig)}">
+    <label class="muted" title="확인 필요 표시"><input type="checkbox" data-k="flag"${i.flag ? ' checked' : ''}>확인</label></div>`;
+  const sorted = order.filter(i => !i.unsorted), rest = order.filter(i => i.unsorted);
+  $('items').innerHTML = sorted.map(row).join('') +
+    (rest.length ? `<details><summary>분류하지 못한 줄 ${rest.length}개 (제목·인사말 포함, 필요하면 체크)</summary>${rest.map(row).join('')}</details>` : '');
+  $('gone').innerHTML = gone.length ? `<p class="muted"><b>지난주에 있었는데 사라진 항목</b><br>${gone.map(p => esc(`[${p.cat}] ${p.text}`)).join('<br>')}</p>` : '';
+  renderPreview();
+}
+function renderEvents() {
+  $('events').innerHTML = events.length ? events.map((e, k) => {
+    const d = reportDate(); d.setDate(d.getDate() + e.days);
+    return `<div class="item" data-k="${k}"><input type="checkbox"${e.on ? ' checked' : ''}><span>${d.getMonth() + 1}/${d.getDate()}</span><input type="text" value="${esc(e.label)}" maxlength="14"></div>`;
+  }).join('') : '<div class="muted">보고일 이후 날짜가 적힌 항목이 없습니다.</div>';
+}
+function renderMilestones() {
+  $('milestones').innerHTML = milestones.map((m, k) => `<div class="item" data-k="${k}">
+    <input type="text" value="${esc(m.name)}"><select>${options(STATES, m.state)}</select><button title="삭제">×</button></div>`).join('');
+}
+function renderSources() {
+  $('sources').innerHTML = sources.map(s => `<div class="row" data-id="${s.id}"><b>${esc(s.name)}</b>
+    <select>${options(CATS.slice(0, 3), s.trade)}</select><button>빼기</button></div>`).join('');
+}
+function addSource(name, blocks) {
+  const trade = /설비|기계/.test(name) ? '설비' : /전기/.test(name) ? '전기' : '건축';
+  const s = {id: ++seq, name, trade, blocks};
+  sources.push(s);
+  items.push(...classify(blocks, trade).map(i => ({...i, id: ++seq, src: s.id})));
+  const whole = blocks.map(b => b.text || b.rows.flat(2).join(' ')).join(' ');
+  const d = whole.match(/보고일\s*[:：]?\s*(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+  if (d && !$('date').value) $('date').value = `${d[1]}-${d[2].padStart(2, '0')}-${d[3].padStart(2, '0')}`;
+  const site = whole.match(/현장\s*[:：]\s*(.+?\))/);
+  if (site && !$('site').value) $('site').value = site[1];
+}
+async function addFiles(files) {
+  for (const f of files) {
+    if (sources.some(s => s.name === f.name)) { alert(`${f.name}: 이미 올린 파일입니다. 먼저 빼고 다시 올려 주세요.`); continue; }
+    try { addSource(f.name, await readBlocks(f)); }
+    catch (e) { alert(`${f.name}: 읽지 못했습니다 (${e.message}). 내용을 붙여넣어 주세요.`); }
+  }
+  renderSources(); renderItems();
+}
+
+/* ---------- 워드 파일 만들기 ---------- */
+const CRC = Array.from({length: 256}, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+const crc32 = d => { let c = -1; for (const b of d) c = CRC[(c ^ b) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
+function zipStore(files) {
+  const enc = new TextEncoder(), parts = [], dir = [];
+  const le = (...f) => { const a = []; for (const [v, n] of f) for (let i = 0; i < n; i++) a.push((v >>> (8 * i)) & 255); return new Uint8Array(a); };
+  let off = 0, dirSize = 0;
+  for (const [name, body] of files) {
+    const n = enc.encode(name), d = typeof body === 'string' ? enc.encode(body) : body, c = crc32(d);
+    const common = [[20, 2], [0x0800, 2], [0, 2], [0, 2], [0x21, 2], [c, 4], [d.length, 4], [d.length, 4], [n.length, 2], [0, 2]];
+    const local = le([0x04034b50, 4], ...common);
+    parts.push(local, n, d);
+    const central = le([0x02014b50, 4], [20, 2], ...common, [0, 2], [0, 2], [0, 2], [0, 4], [off, 4]);
+    dir.push(central, n);
+    off += local.length + n.length + d.length; dirSize += central.length + n.length;
+  }
+  const end = le([0x06054b50, 4], [0, 2], [0, 2], [files.length, 2], [files.length, 2], [dirSize, 4], [off, 4], [0, 2]);
+  return new Blob([...parts, ...dir, end], {type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+function makeDocx() {
+  const run = (t, size, bold, hl) => `<w:r><w:rPr>${bold ? '<w:b/>' : ''}<w:sz w:val="${size * 2}"/>${hl ? '<w:highlight w:val="yellow"/>' : ''}</w:rPr><w:t xml:space="preserve">${esc(t)}</w:t></w:r>`;
+  const para = (inner, ppr = '') => `<w:p><w:pPr>${ppr}</w:pPr>${inner}</w:p>`;
+  const png = Uint8Array.from(atob(drawGraph().toDataURL('image/png').split(',')[1]), c => c.charCodeAt(0));
+  const cx = 5400000, cy = cx * 720 / 1600;
+  const picture = `<w:r><w:drawing><wp:inline><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="1" name="milestone"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="1" name="g.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImg"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+  const head = t => para(run(t, 13, true), '<w:spacing w:before="240" w:after="80"/>');
+  const body = para(run('주간업무 보고', 18, true), '<w:jc w:val="center"/>') +
+    para(run(metaLine(), 10), '<w:jc w:val="right"/>') + head('[마일스톤]') + para(picture, '<w:jc w:val="center"/>') +
+    sections().map(s => head(`[${s.cat}]`) + (s.list.length ? s.list : [{text: '해당 없음'}]).map(i =>
+      para(run(i.text, 11, false, i.flag), '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr><w:spacing w:after="20"/>')).join('')).join('');
+  const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const WML = 'application/vnd.openxmlformats-officedocument.wordprocessingml';
+  return zipStore([
+    ['[Content_Types].xml', `${X}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="${WML}.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="${WML}.styles+xml"/><Override PartName="/word/numbering.xml" ContentType="${WML}.numbering+xml"/></Types>`],
+    ['_rels/.rels', `${X}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="word/document.xml"/></Relationships>`],
+    ['word/_rels/document.xml.rels', `${X}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdImg" Type="${REL}/image" Target="media/g.png"/><Relationship Id="rIdNum" Type="${REL}/numbering" Target="numbering.xml"/><Relationship Id="rIdSty" Type="${REL}/styles" Target="styles.xml"/></Relationships>`],
+    ['word/styles.xml', `${X}<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="맑은 고딕" w:hAnsi="맑은 고딕" w:eastAsia="맑은 고딕"/><w:lang w:val="en-US" w:eastAsia="ko-KR"/></w:rPr></w:rPrDefault></w:docDefaults></w:styles>`],
+    ['word/numbering.xml', `${X}<w:numbering ${W}><w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`],
+    ['word/document.xml', `${X}<w:document ${W} xmlns:r="${REL}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1000" w:right="1100" w:bottom="1000" w:left="1100" w:header="500" w:footer="500" w:gutter="0"/></w:sectPr></w:body></w:document>`],
+    ['word/media/g.png', png]
+  ]);
+}
+function download(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------- 이벤트 연결 ---------- */
+$('pasteTrade').innerHTML = options(CATS.slice(0, 3), '건축');
+$('file').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
+$('drop').ondragover = e => { e.preventDefault(); $('drop').classList.add('over'); };
+$('drop').ondragleave = () => $('drop').classList.remove('over');
+$('drop').ondrop = e => { e.preventDefault(); $('drop').classList.remove('over'); addFiles([...e.dataTransfer.files]); };
+$('pasteAdd').onclick = () => {
+  if (!$('paste').value.trim()) return;
+  const trade = $('pasteTrade').value;
+  addSource(`${trade} 붙여넣기 ${seq + 1}`, textBlocks($('paste').value));
+  $('paste').value = ''; renderSources(); renderItems();
+};
+$('sources').onchange = e => {
+  const s = sources.find(x => x.id == e.target.closest('[data-id]').dataset.id);
+  s.trade = e.target.value;
+  items = items.filter(i => i.src !== s.id).concat(classify(s.blocks, s.trade).map(i => ({...i, id: ++seq, src: s.id})));
+  renderItems();
+};
+$('sources').onclick = e => {
+  if (e.target.tagName !== 'BUTTON') return;
+  const id = +e.target.closest('[data-id]').dataset.id;
+  sources = sources.filter(s => s.id !== id); items = items.filter(i => i.src !== id);
+  renderSources(); renderItems();
+};
+$('items').onchange = e => {
+  const row = e.target.closest('[data-id]'), it = items.find(i => i.id == row.dataset.id), k = e.target.dataset.k;
+  it[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+  if (k === 'text') { compare(); renderPreview(); return; }
+  if (k === 'include' && it.include) it.unsorted = false;
+  renderItems();
+};
+$('events').onchange = e => {
+  const ev = events[e.target.closest('[data-k]').dataset.k];
+  e.target.type === 'checkbox' ? ev.on = e.target.checked : ev.label = e.target.value;
+  drawPreview();
+};
+$('milestones').onchange = e => {
+  const m = milestones[e.target.closest('[data-k]').dataset.k];
+  m[e.target.tagName === 'SELECT' ? 'state' : 'name'] = e.target.value;
+  drawPreview();
+};
+$('milestones').onclick = e => {
+  if (e.target.tagName !== 'BUTTON') return;
+  milestones.splice(e.target.closest('[data-k]').dataset.k, 1); renderMilestones(); drawPreview();
+};
+$('msAdd').onclick = () => { milestones.push({name: '새 단계', state: '예정'}); renderMilestones(); drawPreview(); };
+$('date').onchange = renderPreview;
+$('site').onchange = drawPreview;
+$('prev').onchange = async e => {
+  try {
+    const data = JSON.parse(await e.target.files[0].text());
+    if (!Array.isArray(data.items)) throw new Error();
+    prev = data;
+    if (Array.isArray(data.milestones)) { milestones = data.milestones.filter(m => STATES.includes(m.state)); renderMilestones(); }
+    $('prevInfo').textContent = `지난주(${data.date}) 파일 불러옴`;
+    renderItems();
+  } catch { alert('이 취합기에서 저장한 파일이 아닙니다.'); }
+  e.target.value = '';
+};
+$('save').onclick = () => download(new Blob([JSON.stringify({date: $('date').value, milestones,
+  items: items.filter(i => i.include).map(({cat, sec, text}) => ({cat, sec, text}))}, null, 1)], {type: 'application/json'}),
+  `주간보고_저장_${$('date').value || '날짜없음'}.json`);
+$('dl').onclick = () => download(makeDocx(), `종합_주간업무보고_${$('date').value || '날짜없음'}.docx`);
+$('print').onclick = () => window.print();
+
+renderMilestones(); renderItems();
+</script>
+</body>
+</html>
