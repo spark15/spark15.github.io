@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>철골 Work front 점검</title>
+<style>
+  body{font-family:"Malgun Gothic",sans-serif;margin:0;padding:24px;background:#f5f6f8;color:#1d2330}
+  main{max-width:1400px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 4px} h2{font-size:16px;margin:28px 0 8px}
+  .muted{color:#667085;font-size:13px}
+  .bar{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:16px 0}
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .card{background:#fff;border-radius:8px;padding:14px;border-top:4px solid}
+  .card b{display:block;font-size:30px}
+  .s-지연{border-color:#d92d20}.s-확인{border-color:#7a5af8}.s-주의{border-color:#f79009}.s-정상{border-color:#12b76a}
+  table{width:100%;border-collapse:collapse;background:#fff;font-size:14px}
+  th,td{padding:8px 10px;border-bottom:1px solid #e4e7ec;text-align:left}
+  .tag{border:1px solid;border-radius:4px;padding:1px 6px;font-weight:bold;white-space:nowrap}
+  .tag.s-지연{color:#b42318}.tag.s-확인{color:#5925dc}.tag.s-주의{color:#b54708}.tag.s-정상{color:#067647}
+  .scroll{overflow-x:auto}
+  button{padding:8px 14px;border:1px solid #98a2b3;border-radius:6px;background:#fff;cursor:pointer}
+  button.main{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+  textarea{width:100%;box-sizing:border-box;height:140px;font-family:Consolas,monospace;font-size:13px}
+  .inputs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  details{background:#fff;border-radius:8px;padding:12px 16px;margin-top:20px}
+  summary{cursor:pointer;font-weight:bold}
+  .cad{background:#0f1722;border-radius:8px;padding:8px}
+  .cad svg{display:block;width:100%;height:auto;font-family:Consolas,"Malgun Gothic",monospace}
+  .views{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+  .viewhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;min-height:30px;font-size:14px}
+  .views .cad svg{height:520px}
+  @media(max-width:900px){.views{grid-template-columns:minmax(0,1fr)}.views .cad svg{height:420px}}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin:0 4px 0 8px}
+  table.num th,table.num td{text-align:center;padding:5px 8px}
+  table.num tr.sum td{font-weight:bold;background:#eef2f8}
+  .dials{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .dial{background:#fff;border-radius:8px;padding:12px;text-align:center}
+  .dial svg{display:block;width:100%;max-width:300px;height:auto;margin:0 auto}
+  @media(max-width:700px){.dials{grid-template-columns:1fr}}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
+  .tabs button[aria-pressed="true"]{background:#1d4ed8;border-color:#1d4ed8;color:#fff;font-weight:bold}
+  #vendorRows tr.picked td{background:#dbe7ff;font-weight:bold}
+  .chart{background:#fff;border-radius:8px;margin:12px 0;padding:14px}
+  .chart figcaption{font-weight:bold;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .key{font-weight:normal;font-size:13px}
+  .key i{display:inline-block;width:11px;height:11px;border-radius:2px;margin:0 4px 0 12px}
+  #vendorChart{display:block;width:100%;min-width:620px;height:auto}
+  .alarm{background:#fef3f2;border:2px solid #d92d20;color:#912018;border-radius:8px;padding:10px 14px;font-weight:bold;margin:12px 0}
+  #contacts input{width:100%;box-sizing:border-box;padding:4px 6px;min-width:90px}
+  #contacts td{white-space:nowrap;font-size:13px}
+  #contacts button{padding:4px 10px;white-space:nowrap}
+  .badge{border-radius:4px;padding:2px 7px;font-weight:bold;white-space:nowrap}
+  .badge.risk{background:#d92d20;color:#fff}.badge.check{background:#ede9fe;color:#5925dc}.badge.ok{color:#067647}
+  header{background:#14285a;color:#fff;border-radius:10px;padding:18px 22px}
+  header .muted{color:#fff}
+  header .bar{margin:14px 0 0}
+  .handScroll{max-height:480px;overflow:auto}
+  #handRows select{padding:2px 4px}
+  #error{color:#b42318;font-weight:bold;white-space:pre-line}
+  @media(max-width:700px){.cards,.inputs{grid-template-columns:1fr 1fr}.inputs{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+  <h1>철골 Work front 점검</h1>
+  <div class="muted">처음 열면 가짜 데이터가 들어 있습니다. 자료는 이 PC의 브라우저 안에서만 계산되며 저장되거나 전송되지 않습니다.</div>
+
+  <div class="bar">
+    <label>기준일 <input type="date" id="today"></label>
+    <label>범위 <select id="range"><option value="7">1주</option><option value="14" selected>2주</option><option value="21">3주</option><option value="9999">전체</option></select></label>
+    <label><input type="checkbox" id="showOk"> 정상 부재도 보기</label>
+  </div>
+  </header>
+
+  <div id="error" role="alert"></div>
+  <h2>전체 점검 결과</h2>
+  <div class="cards" id="cards"></div>
+
+  <h2>공정률 계기판 (전체)</h2>
+  <div class="dials" id="dials"></div>
+
+  <h2>동별 점검 결과</h2>
+  <div class="scroll"><table class="num">
+    <thead><tr><th>동</th><th>부재</th><th>지연</th><th>확인 필요</th><th>주의</th><th>정상</th><th>설치 공정률</th><th>제작 진척률</th><th>1주 이내 제작 공정률</th><th>2주 이내 제작 공정률</th></tr></thead>
+    <tbody id="dongRows"></tbody>
+  </table></div>
+  <div class="muted">동은 그리드 위치로 나눕니다: E~K행은 FAB, 그 밖(A~E, K~O행)은 SUP.</div>
+
+  <h2>협력사별 자원 점검</h2>
+  <div class="tabs" id="vendorTabs" role="group" aria-label="협력사 선택"></div>
+  <div class="scroll"><table class="num">
+    <thead><tr><th>협력사</th><th>부재</th><th>지연</th><th>확인 필요</th><th>주의</th><th>정상</th><th>설치 공정률</th><th>제작 진척률</th><th>1주 이내 제작 공정률</th><th>2주 이내 제작 공정률</th></tr></thead>
+    <tbody id="vendorRows"></tbody>
+  </table></div>
+  <div class="muted">협력사를 고르면 아래의 상세 표, 도면, 챙겨야 할 부재, 복사 문구가 그 협력사만 보여줍니다. 위의 전체·동별 결과는 바뀌지 않습니다. 판정 건수는 범위와 상관없는 전체 부재 기준입니다.</div>
+
+  <figure class="chart">
+    <figcaption>업체별 진척률 (%)
+      <span class="key"><i style="background:#2a78d6"></i>설치 계획 <i style="background:#eb6834"></i>설치 실적 <i style="background:#1baf7a"></i>제작</span></figcaption>
+    <div class="scroll"><svg id="vendorChart" role="img" aria-label="업체별 설치 계획, 설치 실적, 제작 진척률 막대그래프"></svg></div>
+  </figure>
+  <h2 id="scopeTitle"></h2>
+
+  <h2>도면 (2D 평면도 · 3D 골조도)</h2>
+  <div class="bar">
+    <label>절 <select id="tier"><option value="0">전체</option><option value="1">1절</option><option value="2">2절</option><option value="3">3절</option><option value="4">4절</option><option value="5">5절</option><option value="6">6절 (DS 11~12층)</option></select></label>
+    <span class="legend"><i style="background:#4da3ff"></i>설치 완료 <i style="background:#ff5a4f"></i>지연 <i style="background:#b69cff"></i>확인 필요 <i style="background:#ffb020"></i>주의 <i style="background:#3ddc97"></i>정상</span>
+    <span class="muted">■ Column &nbsp;━ Girder &nbsp;┃ Beam &nbsp;(부재에 마우스를 올리면 내용이 보입니다. 절이 겹치면 절을 골라 확인하세요)</span>
+  </div>
+  <div class="views">
+    <section>
+      <div class="viewhead"><b>2D 평면도 (행 O~A)</b><label><input type="checkbox" id="allCols"> 전체 열(1~59) 보기</label></div>
+      <div class="cad"><svg id="plan2d" role="img" aria-label="2D 평면도"></svg></div>
+    </section>
+    <section>
+      <div class="viewhead"><b>3D 골조도 (1~6절)</b><label>회전 <input type="range" id="yaw" min="-80" max="80" value="-25"></label></div>
+      <div class="cad"><svg id="view3d" role="img" aria-label="3D 골조도"></svg></div>
+    </section>
+  </div>
+  <div class="muted" id="unplaced"></div>
+
+  <h2>설치 예정 위치의 제작 공정률 (1주 · 2주 · 3주 이내)</h2>
+  <div class="muted">대상 = 아직 설치 전이고 설치예정일이 기준일부터 해당 기간 안인 부재(예정일이 지난 부재 포함). 기간은 누적입니다.<br>
+  공정률 = 도달한 단계 수 ÷ (대상 부재 수 × 5). 5단계를 같은 비중(각 20%)으로 본 값이며, 현황이 없거나 읽을 수 없으면 0으로 계산합니다. 출하 = 출하검사까지 끝난 부재 수.<br>
+  위의 '범위' 선택과는 상관없이 계산합니다.</div>
+  <div class="scroll"><table class="num">
+    <thead><tr><th rowspan="2">절</th><th rowspan="2">종류</th><th colspan="3">1주 이내</th><th colspan="3">2주 이내</th><th colspan="3">3주 이내</th></tr>
+    <tr><th>대상</th><th>공정률</th><th>출하</th><th>대상</th><th>공정률</th><th>출하</th><th>대상</th><th>공정률</th><th>출하</th></tr></thead>
+    <tbody id="fab"></tbody>
+  </table></div>
+
+  <h2>철골 설치 계획 · 설치 진척률</h2>
+  <div class="muted">계획 = 설치예정일이 기준일까지인 부재, 실적 = 완료단계가 <b>설치</b>인 부재. 비율은 해당 업체·동·절·종류의 전체 부재 수 기준입니다.<br>동은 그리드 위치로 나눕니다: E~K행은 FAB, 그 밖(A~E, K~O행)은 SUP. 두 행에 걸친 빔은 가운데 위치로 판단합니다.</div>
+  <div class="scroll"><table class="num">
+    <thead><tr><th>업체명</th><th>동</th><th>절</th><th>종류</th><th>설치 예정</th><th>전체</th><th>계획(누계)</th><th>설치(누계)</th><th>계획 진척률</th><th>설치 진척률</th><th>차이</th></tr></thead>
+    <tbody id="install"></tbody>
+  </table></div>
+
+  <h2>챙겨야 할 부재</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>상태</th><th>부재</th><th>위치</th><th>종류</th><th>협력사</th><th>설치 예정</th><th>완료 단계</th><th>판정 이유</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+
+  <div id="alarm" class="alarm" role="status" hidden></div>
+
+  <h2>협력사 담당자 · 지연 우려 알림</h2>
+  <div class="muted">대상은 설치 전이고 설치예정일이 1·2·3주 이내인 부재입니다(누적, 예정일이 지난 부재 포함). <b>지연·주의</b>가 있으면 '지연 우려', <b>확인 필요</b>만 있으면 '현황 확인'으로 알립니다.<br>
+  '메일 작성'은 메일 프로그램에 초안을 띄웁니다. 자동으로 보내지 않으니 내용을 확인하고 직접 보내세요. 담당자 정보는 저장되지 않아 창을 닫으면 지워집니다.</div>
+  <div class="scroll"><table class="num">
+    <thead><tr><th>업체</th><th>담당자</th><th>메일 주소</th><th>1주 이내</th><th>2주 이내</th><th>3주 이내</th><th>알람</th><th>발송</th></tr></thead>
+    <tbody id="contacts"></tbody>
+  </table></div>
+  <div class="muted" id="mailStatus" role="status"></div>
+
+  <h2>확정 승인</h2>
+  <div class="muted">왼쪽부터 순서대로 승인합니다. 자료·기준일·범위·협력사가 바뀌면 승인이 지워집니다. 이 화면은 저장되지 않으므로 창을 닫기 전에 보고서를 복사해 두세요.</div>
+  <div class="scroll"><table>
+    <thead><tr id="apHead"></tr></thead>
+    <tbody><tr id="apBody"></tr></tbody>
+  </table></div>
+
+  <div class="bar">
+    <button class="main" id="copyReport">보고서 복사</button>
+    <button id="copyRequest">협력사별 확인 요청 문구 복사</button>
+    <span class="muted" id="copied" role="status"></span>
+  </div>
+  <textarea id="output" hidden aria-label="복사할 내용"></textarea>
+
+  <details>
+    <summary>자료 넣기 (엑셀에서 복사해 붙여넣거나 CSV 파일 선택)</summary>
+    <p class="muted">첫 줄의 제목은 그대로 두세요. 제작 단계: 가공착수(1차 가공) → 2차가공(완료) → 용접(제작) → 도장(완료) → 출하검사. 마지막으로 도달한 단계를 적고, 시작 전이면 미착수, 현장 설치가 끝났으면 설치라고 적습니다.<br>
+    기준표의 숫자는 "설치 예정일 며칠 전까지 그 단계가 끝나야 하는가"입니다.</p>
+    <div class="inputs" id="inputs"></div>
+    <div class="bar"><button id="reset">가짜 데이터로 되돌리기</button></div>
+  </details>
+
+  <details id="handBox">
+    <summary>손판정 입력 · 채점 (처음 70건 중 52건 이상 일치하면 합격)</summary>
+    <p class="muted">부재 목록의 처음 70건을 원본 자료를 보고 직접 판정하세요. 규칙 결과는 70건을 모두 고른 뒤에 보입니다. 이 화면은 저장되지 않으니 '손판정 복사'로 복사해 <b>샘플_입력.xlsx</b>의 판정비교 시트 C2에 붙여넣어 두세요.</p>
+    <div class="bar"><b id="handScore" role="status"></b>
+      <label><input type="checkbox" id="handPeek"> 지금 규칙 결과 보기 (본 뒤의 판정은 채점에 영향을 받을 수 있음)</label>
+      <button type="button" id="handCopy">손판정 복사</button></div>
+    <textarea id="handOut" hidden aria-label="복사할 손판정"></textarea>
+    <div class="scroll handScroll"><table class="num">
+      <thead><tr><th>번호</th><th>부재</th><th>협력사</th><th>설치 예정</th><th>완료 단계</th><th>손판정</th><th>규칙 결과</th><th>일치</th></tr></thead>
+      <tbody id="handRows"></tbody>
+    </table></div>
+  </details>
+</main>
+
+<script>
+const STAGES = ['가공착수','2차가공','용접','도장','출하검사'];
+const WARN_DAYS = 3;
+const SOURCES = {
+  std:    {title:'① 기준표', cols:['협력사','종류', ...STAGES],
+           sample:[
+             ['신한','Column','28','21','14','7','3'],
+             ['신한','Girder','25','18','13','8','3'],
+             ['신한','Beam','21','14','10','6','2'],
+             ['대주','Column','28','21','14','7','3'],
+             ['대주','Girder','25','18','13','8','3'],
+             ['대주','Beam','21','14','10','6','2'],
+             ['약동','Column','25','18','13','8','3'],
+             ['약동','Girder','28','21','14','7','3'],
+             ['약동','Beam','21','14','10','6','2'],
+             ['씨제이드','Column','28','21','14','7','3'],
+             ['씨제이드','Girder','25','18','13','8','3'],
+             ['씨제이드','Beam','25','18','13','8','3'],
+             ['가야','Column','25','18','13','8','3'],
+             ['가야','Girder','28','21','14','7','3'],
+             ['가야','Beam','21','14','10','6','2'],
+             ['유진','Column','28','21','14','7','3'],
+             ['유진','Girder','25','18','13','8','3'],
+             ['유진','Beam','25','18','13','8','3']]},
+  list:   {title:'② 부재 목록', cols:['부재번호','종류','위치','협력사'], opt:['그리드'],
+           sample:[
+             ['C301','Column','1절 46~50열','신한','F-46'],
+             ['C302','Column','1절 46~50열','신한','F-50'],
+             ['C303','Column','1절 46~50열','신한','J-46'],
+             ['C304','Column','1절 46~50열','신한','J-50'],
+             ['G301','Girder','1절 46~50열','신한','F-46~F-48'],
+             ['G302','Girder','1절 46~50열','신한','F-48~F-50'],
+             ['G303','Girder','1절 46~50열','신한','J-46~J-50'],
+             ['G304','Girder','1절 43~45·51~52열','신한','F-43~F-46'],
+             ['B301','Beam','1절 43~45·51~52열','신한','F-47~J-47'],
+             ['B302','Beam','1절 46~50열','신한','F-46~J-46'],
+             ['B303','Beam','1절 46~50열','신한','F-50~J-50'],
+             ['B304','Beam','1절 46~50열','신한','F-48~J-48'],
+             ['C305','Column','2절 46~50열','대주','F-46'],
+             ['C306','Column','2절 46~50열','대주','F-50'],
+             ['C307','Column','2절 46~50열','대주','J-46'],
+             ['C308','Column','2절 46~50열','대주','J-50'],
+             ['G305','Girder','2절 43~45·51~52열','대주','F-43~F-46'],
+             ['G306','Girder','2절 46~50열','대주','F-46~F-48'],
+             ['G307','Girder','2절 46~50열','대주','F-48~F-50'],
+             ['G308','Girder','2절 46~50열','대주','J-46~J-50'],
+             ['B305','Beam','2절 46~50열','대주','F-46~J-46'],
+             ['B306','Beam','2절 46~50열','대주','F-50~J-50'],
+             ['B307','Beam','2절 46~50열','대주','F-48~J-48'],
+             ['B308','Beam','2절 46~50열','대주','F-47~J-47'],
+             ['C309','Column','3절 43~45·51~52열','약동','F-46'],
+             ['C310','Column','3절 43~45·51~52열','약동','F-50'],
+             ['C311','Column','3절 46~50열','약동','J-46'],
+             ['C312','Column','3절 46~50열','약동','J-50'],
+             ['G309','Girder','3절 46~50열','약동','F-46~F-48'],
+             ['G310','Girder','3절 46~50열','약동','F-48~F-50'],
+             ['G311','Girder','3절 46~50열','약동','J-46~J-48'],
+             ['G312','Girder','3절 46~50열','약동','J-48~J-50'],
+             ['B309','Beam','3절 43~45·51~52열','약동','F-48~J-48'],
+             ['B310','Beam','3절 43~45·51~52열','약동','F-47~J-47'],
+             ['B311','Beam','3절 46~50열','약동','F-46~J-46'],
+             ['B312','Beam','3절 46~50열','약동','F-50~J-50'],
+             ['C313','Column','4절 46~50열','씨제이드','F-46'],
+             ['C314','Column','4절 46~50열','씨제이드','F-50'],
+             ['C315','Column','4절 46~50열','씨제이드','J-46'],
+             ['C316','Column','4절 46~50열','씨제이드','J-50'],
+             ['G313','Girder','4절 46~50열','씨제이드','F-46~F-50'],
+             ['G314','Girder','4절 43~45·51~52열','씨제이드','F-43~F-46'],
+             ['G315','Girder','4절 43~45·51~52열','씨제이드','J-43~J-46'],
+             ['G316','Girder','4절 46~50열','씨제이드','J-46~J-50'],
+             ['B313','Beam','4절 46~50열','씨제이드','F-46~J-46'],
+             ['B314','Beam','4절 46~50열','씨제이드','F-50~J-50'],
+             ['B315','Beam','4절 46~50열','씨제이드','F-48~J-48'],
+             ['B316','Beam','4절 46~50열','씨제이드','F-47~J-47'],
+             ['C317','Column','5절 46~50열','가야','F-46'],
+             ['C318','Column','5절 43~45·51~52열','가야','F-50'],
+             ['C319','Column','5절 43~45·51~52열','가야','J-46'],
+             ['C320','Column','5절 46~50열','가야','J-50'],
+             ['G317','Girder','5절 46~50열','가야','F-46~F-48'],
+             ['G318','Girder','5절 46~50열','가야','F-48~F-50'],
+             ['G319','Girder','5절 46~50열','가야','J-46~J-48'],
+             ['G320','Girder','5절 46~50열','가야','J-48~J-50'],
+             ['B317','Beam','5절 46~50열','가야','F-46~J-46'],
+             ['B318','Beam','5절 46~50열','가야','F-50~J-50'],
+             ['B319','Beam','5절 43~45·51~52열','가야','F-47~J-47'],
+             ['B320','Beam','5절 46~50열','가야','F-48~J-48'],
+             ['C321','Column','6절 46~50열','유진','F-46'],
+             ['C322','Column','6절 46~50열','유진','F-50'],
+             ['C323','Column','6절 46~50열','유진','J-46'],
+             ['C324','Column','6절 46~50열','유진','J-50'],
+             ['G321','Girder','6절 46~50열','유진','F-46~F-50'],
+             ['G322','Girder','6절 46~50열','유진','J-46~J-50'],
+             ['G323','Girder','6절 43~45·51~52열','유진','F-43~F-46'],
+             ['B321','Beam','6절 43~45·51~52열','유진','F-48~J-48'],
+             ['B322','Beam','6절 46~50열','유진','F-46~J-46'],
+             ['B323','Beam','6절 46~50열','유진','F-50~J-50'],
+             ['C325','Column','1절 46~50열','가야','A-46'],
+             ['C326','Column','1절 46~50열','가야','A-50'],
+             ['G324','Girder','1절 46~50열','가야','A-46~A-50'],
+             ['B324','Beam','1절 46~50열','가야','A-46~F-46'],
+             ['B325','Beam','1절 46~50열','가야','A-50~F-50'],
+             ['C327','Column','1절 46~50열','유진','O-46'],
+             ['C328','Column','1절 46~50열','유진','O-50'],
+             ['G325','Girder','1절 46~50열','유진','O-46~O-50'],
+             ['B326','Beam','1절 46~50열','유진','O-46~J-46'],
+             ['B327','Beam','1절 46~50열','유진','O-50~J-50'],
+             ['C329','Column','2절 46~50열','가야','A-46'],
+             ['C330','Column','2절 46~50열','가야','A-50'],
+             ['G326','Girder','2절 46~50열','가야','A-46~A-50'],
+             ['B328','Beam','2절 46~50열','가야','A-46~F-46'],
+             ['B329','Beam','2절 46~50열','가야','A-50~F-50'],
+             ['C331','Column','2절 46~50열','유진','O-46'],
+             ['C332','Column','2절 46~50열','유진','O-50'],
+             ['G327','Girder','2절 46~50열','유진','O-46~O-50'],
+             ['B330','Beam','2절 46~50열','유진','O-46~J-46'],
+             ['B331','Beam','2절 46~50열','유진','O-50~J-50'],
+             ['C333','Column','3절 46~50열','가야','A-46'],
+             ['C334','Column','3절 46~50열','가야','A-50'],
+             ['G328','Girder','3절 46~50열','가야','A-46~A-50'],
+             ['B332','Beam','3절 46~50열','가야','A-46~F-46'],
+             ['B333','Beam','3절 46~50열','가야','A-50~F-50'],
+             ['C335','Column','3절 46~50열','유진','O-46'],
+             ['C336','Column','3절 46~50열','유진','O-50'],
+             ['G329','Girder','3절 46~50열','유진','O-46~O-50'],
+             ['B334','Beam','3절 46~50열','유진','O-46~J-46'],
+             ['B335','Beam','3절 46~50열','유진','O-50~J-50'],
+             ['C337','Column','4절 46~50열','가야','A-46'],
+             ['C338','Column','4절 46~50열','가야','A-50'],
+             ['G330','Girder','4절 46~50열','가야','A-46~A-50'],
+             ['B336','Beam','4절 46~50열','가야','A-46~F-46'],
+             ['B337','Beam','4절 46~50열','가야','A-50~F-50'],
+             ['C339','Column','4절 46~50열','유진','O-46'],
+             ['C340','Column','4절 46~50열','유진','O-50'],
+             ['G331','Girder','4절 46~50열','유진','O-46~O-50'],
+             ['B338','Beam','4절 46~50열','유진','O-46~J-46'],
+             ['B339','Beam','4절 46~50열','유진','O-50~J-50'],
+             ['C341','Column','5절 가야구역','가야','A-46'],
+             ['C342','Column','5절 가야구역','가야','A-50'],
+             ['G332','Girder','5절 가야구역','가야','A-46~A-50'],
+             ['B340','Beam','5절 가야구역','가야','A-46~F-46'],
+             ['B341','Beam','5절 가야구역','가야','A-50~F-50'],
+             ['C343','Column','5절 유진구역','유진','O-46'],
+             ['C344','Column','5절 유진구역','유진','O-50'],
+             ['G333','Girder','5절 유진구역','유진','O-46~O-50'],
+             ['B342','Beam','5절 유진구역','유진','O-46~J-46'],
+             ['B343','Beam','5절 유진구역','유진','O-50~J-50'],
+             ['C345','Column','6절 가야구역','가야','A-46'],
+             ['C346','Column','6절 가야구역','가야','A-50'],
+             ['G334','Girder','6절 가야구역','가야','A-46~A-50'],
+             ['B344','Beam','6절 가야구역','가야','A-46~F-46'],
+             ['B345','Beam','6절 가야구역','가야','A-50~F-50'],
+             ['C347','Column','6절 유진구역','유진','O-46'],
+             ['C348','Column','6절 유진구역','유진','O-50'],
+             ['G335','Girder','6절 유진구역','유진','O-46~O-50'],
+             ['B346','Beam','6절 유진구역','유진','O-46~J-46'],
+             ['B347','Beam','6절 유진구역','유진','O-50~J-50']]},
+  plan:   {title:'③ 시공 계획', cols:['위치','종류','설치예정일'],
+           sample:[
+             ['1절 43~45·51~52열','Column','2026-12-19'],
+             ['1절 43~45·51~52열','Girder','2026-12-20'],
+             ['1절 43~45·51~52열','Beam','2026-12-18'],
+             ['2절 43~45·51~52열','Column','2026-12-21'],
+             ['2절 43~45·51~52열','Girder','2026-12-22'],
+             ['2절 43~45·51~52열','Beam','2026-12-23'],
+             ['3절 43~45·51~52열','Column','2026-12-23'],
+             ['3절 43~45·51~52열','Girder','2026-12-24'],
+             ['3절 43~45·51~52열','Beam','2026-12-26'],
+             ['4절 43~45·51~52열','Column','2026-12-25'],
+             ['4절 43~45·51~52열','Girder','2026-12-27'],
+             ['4절 43~45·51~52열','Beam','2026-12-28'],
+             ['5절 43~45·51~52열','Column','2026-12-19'],
+             ['5절 43~45·51~52열','Girder','2026-12-19'],
+             ['5절 43~45·51~52열','Beam','2026-12-30'],
+             ['6절 43~45·51~52열','Column','2026-12-30'],
+             ['6절 43~45·51~52열','Girder','2026-12-30'],
+             ['6절 43~45·51~52열','Beam','2026-12-29'],
+             ['1절 46~50열','Column','2026-12-15'],
+             ['1절 46~50열','Girder','2026-12-15'],
+             ['1절 46~50열','Beam','2026-12-15'],
+             ['2절 46~50열','Column','2026-12-15'],
+             ['2절 46~50열','Girder','2026-12-15'],
+             ['2절 46~50열','Beam','2026-12-15'],
+             ['3절 46~50열','Column','2026-12-15'],
+             ['3절 46~50열','Girder','2026-12-15'],
+             ['3절 46~50열','Beam','2026-12-15'],
+             ['4절 46~50열','Column','2026-12-15'],
+             ['4절 46~50열','Girder','2026-12-15'],
+             ['4절 46~50열','Beam','2026-12-15'],
+             ['5절 46~50열','Column','2026-12-15'],
+             ['5절 46~50열','Girder','2026-12-15'],
+             ['5절 46~50열','Beam','2026-12-15'],
+             ['6절 46~50열','Column','2026-12-15'],
+             ['6절 46~50열','Girder','2026-12-15'],
+             ['6절 46~50열','Beam','2026-12-15'],
+             ['5절 가야구역','Column','2026-12-19'],
+             ['5절 가야구역','Girder','2026-12-19'],
+             ['5절 가야구역','Beam','2026-12-19'],
+             ['5절 유진구역','Column','2026-12-30'],
+             ['5절 유진구역','Girder','2026-12-30'],
+             ['5절 유진구역','Beam','2026-12-30'],
+             ['6절 가야구역','Column','2026-12-19'],
+             ['6절 가야구역','Girder','2026-12-19'],
+             ['6절 가야구역','Beam','2026-12-19'],
+             ['6절 유진구역','Column','2026-12-30'],
+             ['6절 유진구역','Girder','2026-12-30'],
+             ['6절 유진구역','Beam','2026-12-30']]},
+  status: {title:'④ 제작 현황·시공 실적', cols:['부재번호','완료단계'],
+           sample:[
+             ['C301','설치'],
+             ['C302','설치'],
+             ['C303','설치'],
+             ['C304','설치'],
+             ['G301','설치'],
+             ['G302','설치'],
+             ['G303','설치'],
+             ['G304','출하검사'],
+             ['B301','출하검사'],
+             ['B302','설치'],
+             ['B303','설치'],
+             ['B304','설치'],
+             ['C305','설치'],
+             ['C306','설치'],
+             ['C307','설치'],
+             ['C308','설치'],
+             ['G305','출하검사'],
+             ['G306','설치'],
+             ['G307','설치'],
+             ['G308','설치'],
+             ['B305','설치'],
+             ['B306','설치'],
+             ['B307','설치'],
+             ['B308','설치'],
+             ['C311','설치'],
+             ['C312','설치'],
+             ['G309','설치'],
+             ['G310','설치'],
+             ['G311','설치'],
+             ['G312','설치'],
+             ['B311','설치'],
+             ['B312','설치'],
+             ['C313','설치'],
+             ['C314','설치'],
+             ['C315','설치'],
+             ['C316','설치'],
+             ['G313','설치'],
+             ['G316','설치'],
+             ['B313','설치'],
+             ['B314','설치'],
+             ['B315','설치'],
+             ['B316','설치'],
+             ['C317','설치'],
+             ['C318','도장'],
+             ['C319','도장'],
+             ['C320','설치'],
+             ['G317','설치'],
+             ['G318','설치'],
+             ['G319','설치'],
+             ['G320','설치'],
+             ['B317','설치'],
+             ['B318','설치'],
+             ['B320','설치'],
+             ['C321','설치'],
+             ['C322','설치'],
+             ['C323','설치'],
+             ['C324','설치'],
+             ['G321','설치'],
+             ['G322','설치'],
+             ['G323','도장'],
+             ['B321','가공착수'],
+             ['B322','설치'],
+             ['B323','설치'],
+             ['B319','가공착수'],
+             ['C325','설치'],
+             ['C326','설치'],
+             ['G324','설치'],
+             ['B324','설치'],
+             ['B325','설치'],
+             ['C327','설치'],
+             ['C328','설치'],
+             ['G325','설치'],
+             ['B326','설치'],
+             ['B327','설치'],
+             ['C329','설치'],
+             ['C330','설치'],
+             ['G326','설치'],
+             ['B328','설치'],
+             ['B329','설치'],
+             ['C331','설치'],
+             ['C332','설치'],
+             ['G327','설치'],
+             ['B330','설치'],
+             ['B331','설치'],
+             ['C333','설치'],
+             ['C334','설치'],
+             ['G328','설치'],
+             ['B332','설치'],
+             ['B333','설치'],
+             ['C335','설치'],
+             ['C336','설치'],
+             ['G329','설치'],
+             ['B334','설치'],
+             ['B335','설치'],
+             ['C337','설치'],
+             ['C338','설치'],
+             ['G330','설치'],
+             ['B336','설치'],
+             ['B337','설치'],
+             ['C339','설치'],
+             ['C340','설치'],
+             ['G331','설치'],
+             ['B338','설치'],
+             ['B339','설치'],
+             ['C341','도장'],
+             ['C342','도장'],
+             ['G332','도장'],
+             ['B340','도장'],
+             ['B341','도장'],
+             ['C343','도장'],
+             ['C344','도장'],
+             ['G333','도장'],
+             ['B342','도장'],
+             ['B343','도장'],
+             ['C345','도장'],
+             ['C346','도장'],
+             ['G334','도장'],
+             ['B344','도장'],
+             ['B345','도장'],
+             ['C347','도장'],
+             ['C348','도장'],
+             ['G335','도장'],
+             ['B346','도장'],
+             ['B347','도장']]}
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const toText = key => [[...SOURCES[key].cols, ...(SOURCES[key].opt || [])], ...SOURCES[key].sample].map(r => r.join('\t')).join('\n');
+let result = [];
+let overall = [];   // 전체 점검 결과(협력사 선택과 무관)
+
+function parse(key){
+  const {title, cols, opt = []} = SOURCES[key];
+  const lines = $(key).value.replace(/^﻿/,'').split(/\r?\n/).filter(l => l.replace(/[\t,\s]/g,''));
+  if(!lines.length) throw new Error(title + ': 내용이 없습니다.');
+  const sep = lines[0].includes('\t') ? '\t' : ',';
+  const split = l => l.split(sep).map(v => v.trim().replace(/^"(.*)"$/,'$1').trim());
+  const head = split(lines[0]).map(h => h.replace(/\s/g,''));
+  const missing = cols.filter(c => !head.includes(c));
+  if(missing.length) throw new Error(title + ': 제목 줄에 ' + missing.join(', ') + ' 열이 없습니다.');
+  return lines.slice(1).map(l => {
+    const v = split(l);
+    return Object.fromEntries([...cols, ...opt].map(c => [c, v[head.indexOf(c)] || '']));
+  });
+}
+
+// 날짜는 UTC 일 단위 숫자로 바꿔 계산한다 (시간대 영향 없음)
+function toDay(text, base){
+  let m = String(text).match(/^(\d{4})[-./]\s?(\d{1,2})[-./]\s?(\d{1,2})\.?$/);
+  let y, mo, d;
+  if(m){ [y,mo,d] = m.slice(1).map(Number); }
+  else {
+    m = String(text).match(/^(\d{1,2})[/월]\s?(\d{1,2})일?$/);
+    if(!m || base === null) return null;
+    [mo,d] = m.slice(1).map(Number);
+    y = new Date(base*864e5).getUTCFullYear();
+    const diff = Date.UTC(y,mo-1,d)/864e5 - base;
+    if(diff < -183) y++; else if(diff > 183) y--;
+  }
+  const date = new Date(Date.UTC(y,mo-1,d));
+  return date.getUTCMonth() === mo-1 && date.getUTCDate() === d ? date/864e5 : null;
+}
+const md = day => { const d = new Date(day*864e5); return (d.getUTCMonth()+1) + '/' + d.getUTCDate(); };
+const norm = s => String(s).replace(/\s/g,'').toUpperCase();
+
+function index(rows, keyOf){
+  const map = new Map();
+  rows.forEach(r => { const k = keyOf(r); if(!map.has(k)) map.set(k, []); map.get(k).push(r); });
+  return map;
+}
+
+function judge(today){
+  const list = parse('list');
+  const std = index(parse('std'), r => norm(r.협력사)+'|'+norm(r.종류));
+  const plan = index(parse('plan'), r => norm(r.위치)+'|'+norm(r.종류));
+  const status = index(parse('status'), r => norm(r.부재번호));
+  const listed = index(list, r => norm(r.부재번호));
+
+  const items = list.map(p => {
+    const item = {no:p.부재번호, loc:p.위치, type:p.종류, vendor:p.협력사, grid:p.그리드, date:null, done:'', state:'확인', note:''};
+    const plans = plan.get(norm(p.위치)+'|'+norm(p.종류)) || [];
+    const dates = plans.map(r => toDay(r.설치예정일, today));
+    if(dates.length && !dates.includes(null)) item.date = Math.min(...dates);
+    const st = status.get(norm(p.부재번호)) || [];
+    item.done = st.map(r => r.완료단계).join(', ');
+    const check = note => (item.note = note, item);
+
+    if(listed.get(norm(p.부재번호)).length > 1) return check('부재 목록에 같은 번호가 두 번 이상 있음');
+    if(!plans.length) return check('시공 계획에 해당 위치·종류가 없음');
+    if(item.date === null) return check('설치예정일 형식을 읽을 수 없음');
+    if(st.length > 1) return check('제작 현황이 두 줄 이상임');
+    if(item.done === '설치'){ item.state = '정상'; item.note = '설치 완료'; return item; }
+    if(!item.done) return check('제작 현황 자료 없음');
+    const at = item.done === '미착수' ? -1 : STAGES.indexOf(norm(item.done));
+    if(at === -1 && item.done !== '미착수') return check('알 수 없는 단계: ' + item.done);
+
+    if(at === STAGES.length-1){
+      const late = today - item.date;
+      item.state = late > 0 ? '지연' : '정상';
+      item.note = late > 0 ? '설치예정일 ' + late + '일 지남 (출하검사 완료, 미설치)' : '출하검사 완료';
+      return item;
+    }
+    const rule = std.get(norm(p.협력사)+'|'+norm(p.종류));
+    if(!rule) return check('기준표에 협력사·종류가 없음');
+    if(rule.length > 1) return check('기준표에 같은 조건이 두 줄 이상임');
+    const next = STAGES[at+1];
+    const lead = rule[0][next];
+    if(!/^\d+$/.test(lead)) return check('기준표의 ' + next + ' 일수가 비었거나 숫자가 아님');
+    const due = item.date - Number(lead);
+    const left = due - today;
+    item.state = left < 0 ? '지연' : left <= WARN_DAYS ? '주의' : '정상';
+    item.note = next + ' 기한 ' + md(due) + (left < 0 ? ' (' + -left + '일 지남)' : left === 0 ? ' (오늘)' : ' (' + left + '일 남음)');
+    return item;
+  });
+
+  status.forEach((rows, k) => {
+    if(!listed.has(k)) items.push({no:rows[0].부재번호, loc:'-', type:'-', vendor:'-', date:null,
+      done:rows.map(r => r.완료단계).join(', '), state:'확인', note:'부재 목록에 없는 번호'});
+  });
+  checkColumns(items);
+  return items;
+}
+
+// 기둥이 먼저 제작돼야 한다: 연결된 거더보다 제작 단계가 뒤처진 기둥은 확인 필요
+function checkColumns(items){
+  const made = i => Math.min(reached(i), STAGES.length);   // 설치는 제작 5단계 완료로 본다
+  const placed = items.map(i => [i, place(i)]).filter(([,p]) => p);
+  const girders = placed.filter(([i,p]) => norm(i.type) === 'GIRDER' && p.end);
+  placed.filter(([i]) => norm(i.type) === 'COLUMN').forEach(([col,c]) => {
+    const ahead = girders.filter(([g,p]) => p.t === c.t && made(g) > made(col) &&
+      c.r >= Math.min(p.r,p.end.r) && c.r <= Math.max(p.r,p.end.r) &&
+      c.c >= Math.min(p.c,p.end.c) && c.c <= Math.max(p.c,p.end.c));
+    if(!ahead.length) return;
+    col.note = '기둥 제작 확인 필요: 거더 ' + ahead.map(([g]) => g.no + '(' + g.done + ')').join(', ') +
+      '보다 뒤처짐 · 기존 판정 ' + label(col.state) + (col.note ? ' (' + col.note + ')' : '');
+    col.state = '확인';
+  });
+}
+
+const ORDER = {지연:0, 확인:1, 주의:2, 정상:3};
+const label = s => s === '확인' ? '확인 필요' : s;
+
+// ── 설치 진척률 · 제작 공정률 ──
+const WEEKS = [1,2,3];
+const pct = (a,b) => b ? Math.round(a/b*100) + '%' : '-';
+const installed = i => norm(i.done) === '설치';
+const reached = i => installed(i) ? STAGES.length : STAGES.indexOf(norm(i.done)) + 1;
+
+// 절·종류별로 묶고 마지막에 합계를 붙인다
+function groups(items){
+  // 위치가 '3절 1~47열'처럼 적혀 있어도 표에서는 절 단위로 합친다
+  const tierOf = loc => (String(loc).match(/^\s*[1-6]절/) || [loc])[0].trim();
+  const by = index(items.filter(i => i.loc !== '-'), i => tierOf(i.loc) + '|' + i.type);
+  const list = [...by.values()].map(v => ({loc:tierOf(v[0].loc), type:v[0].type, items:v}))
+    .sort((a,b) => a.loc.localeCompare(b.loc, 'ko', {numeric:true}) || a.type.localeCompare(b.type));
+  return [...list, {loc:'합계', type:'', items:list.flatMap(g => g.items), sum:true}];
+}
+// 동 구분: E~K행은 FAB, 그 밖은 SUP. 빔처럼 행에 걸치면 가운데 행으로 본다
+function dongOf(i){
+  const p = place(i);
+  if(!p) return '미확인';
+  const mid = p.end ? (p.r + p.end.r) / 2 : p.r;
+  return mid >= ROWS.indexOf('E') && mid <= ROWS.indexOf('K') ? 'FAB' : 'SUP';
+}
+// 설치 표의 줄: 업체별로 동·절·종류 줄과 업체 소계, 끝에 동별 소계와 전체 합계
+function installRows(items){
+  const listed = items.filter(i => i.loc !== '-');
+  const dongs = ['FAB','SUP','미확인'];
+  const rows = [...new Set(listed.map(i => i.vendor))].flatMap(v => {
+    const mine = listed.filter(i => i.vendor === v);
+    const detail = dongs.flatMap(d => {
+      const part = mine.filter(i => dongOf(i) === d);
+      return part.length ? groups(part).filter(g => !g.sum).map(g => ({...g, vendor:v, dong:d})) : [];
+    });
+    return [...detail, {vendor:v, dong:'', loc:'소계', type:'', items:mine, sum:true}];
+  });
+  const totals = dongs.map(d => ({vendor:'전체', dong:d, loc:'소계', type:'', items:listed.filter(i => dongOf(i) === d), sum:true}))
+    .filter(g => g.items.length);
+  return [...rows, ...totals, {vendor:'합계', dong:'', loc:'', type:'', items:listed, sum:true}];
+}
+
+// 업체별 막대그래프: 설치 계획 · 설치 실적 · 제작 진척률 (선택한 업체는 진하게)
+const SERIES = [['설치 계획','#2a78d6'], ['설치 실적','#eb6834'], ['제작','#1baf7a']];
+function vendorChart(items, names, today){
+  const W = 900, left = 40, top = 20, H = 200, base = top + H, slot = (W - left - 10) / (names.length || 1), bw = 30, gap = 2;
+  let s = [0,25,50,75,100].map(v => { const y = base - H*v/100;
+    return `<line x1="${left}" y1="${y}" x2="${W-10}" y2="${y}" stroke="#e4e7ec"/><text x="${left-6}" y="${y+4}" font-size="11" fill="#667085" text-anchor="end">${v}</text>`; }).join('');
+  names.forEach((v,n) => {
+    const mine = items.filter(i => i.vendor === v), ins = installStat(mine, today);
+    const values = [ins.plan/ins.total, ins.done/ins.total, mine.reduce((a,i) => a + reached(i), 0)/(mine.length*STAGES.length)];
+    const x0 = left + slot*n + (slot - (bw*3 + gap*2))/2;
+    s += `<g opacity="${!vendor || vendor === v ? 1 : .3}">`;
+    values.forEach((val,k) => {
+      const x = x0 + k*(bw+gap), h = H*val, y = base - h, r = Math.min(4, h);
+      s += `<g><title>${esc(v)} ${SERIES[k][0]} ${Math.round(val*100)}% (부재 ${mine.length}건)</title>` +
+        `<path d="M${x} ${base}V${y+r}Q${x} ${y} ${x+r} ${y}H${x+bw-r}Q${x+bw} ${y} ${x+bw} ${y+r}V${base}Z" fill="${SERIES[k][1]}"/>` +
+        `<text x="${x+bw/2}" y="${y-5}" font-size="11" fill="#1d2330" text-anchor="middle">${Math.round(val*100)}</text></g>`;
+    });
+    s += `</g><text x="${x0 + (bw*3+gap*2)/2}" y="${base+18}" font-size="13" fill="#1d2330" text-anchor="middle">${esc(v)}</text>`;
+  });
+  $('vendorChart').setAttribute('viewBox', `0 0 ${W} ${base+28}`);
+  $('vendorChart').innerHTML = items.length ? s : '';
+}
+function installStat(items, today){
+  const total = items.length;
+  const plan = items.filter(i => i.date !== null && i.date <= today).length;
+  const done = items.filter(installed).length;
+  return {total, plan, done, gap: total ? Math.round(done/total*100) - Math.round(plan/total*100) : 0};
+}
+function fabStat(items, today, week){
+  const t = items.filter(i => !installed(i) && i.date !== null && i.date <= today + week*7);
+  return {n:t.length, rate:pct(t.reduce((s,i) => s + reached(i), 0), t.length*STAGES.length),
+          ship:t.filter(i => reached(i) === STAGES.length).length};
+}
+const tr = (g, cells) => `<tr${g.sum ? ' class="sum"' : ''}>${cells.map(v => '<td>' + esc(v) + '</td>').join('')}</tr>`;
+let progressText = [];
+
+// 반원 다이얼: 0%가 왼쪽, 100%가 오른쪽. plan 이 있으면 계획 위치를 눈금으로 표시
+function dial(title, value, detail, color, plan){
+  const at = (v, r) => { const a = Math.PI * (1 - v); return [(120 + r*Math.cos(a)).toFixed(1), (115 - r*Math.sin(a)).toFixed(1)]; };
+  const arc = (v, c) => `<path d="M ${at(0,85)} A 85 85 0 0 1 ${at(v,85)}" fill="none" stroke="${c}" stroke-width="20"/>`;
+  const ticks = [0,.25,.5,.75,1].map(v => `<text x="${at(v,107)[0]}" y="${at(v,107)[1]}" font-size="10" fill="#667085" text-anchor="middle">${v*100}</text>`).join('');
+  const mark = plan === undefined ? '' : `<line x1="${at(plan,72)[0]}" y1="${at(plan,72)[1]}" x2="${at(plan,98)[0]}" y2="${at(plan,98)[1]}" stroke="#d92d20" stroke-width="3"/>`;
+  const [nx, ny] = at(value, 70);
+  return `<div class="dial"><b>${title}</b>
+    <svg viewBox="0 0 240 165" role="img" aria-label="${title} ${Math.round(value*100)}%">${arc(1,'#e4e7ec')}${value > 0 ? arc(value,color) : ''}${mark}${ticks}
+    <line x1="120" y1="115" x2="${nx}" y2="${ny}" stroke="#1d2330" stroke-width="4" stroke-linecap="round"/><circle cx="120" cy="115" r="7" fill="#1d2330"/>
+    <text x="120" y="155" font-size="30" font-weight="bold" text-anchor="middle" fill="#1d2330">${Math.round(value*100)}%</text></svg>
+    <div class="muted">${detail}</div></div>`;
+}
+
+function progress(items, today, everything = items){
+  const gs = groups(items);
+  $('install').innerHTML = items.length ? installRows(items).map(g => {
+    const s = installStat(g.items, today);
+    const dates = [...new Set(g.items.filter(i => i.date !== null).map(i => i.date))];
+    return tr(g, [g.vendor, g.dong, g.loc, g.type, g.sum ? '' : dates.map(md).join(', ') || '-', s.total, s.plan, s.done,
+      pct(s.plan, s.total), pct(s.done, s.total), s.total ? s.gap + '%p' : '-']);
+  }).join('') : '';
+  $('fab').innerHTML = items.length ? gs.map(g => tr(g, [g.loc, g.type,
+    ...WEEKS.flatMap(w => { const s = fabStat(g.items, today, w); return [s.n, s.rate, s.ship]; })])).join('') : '';
+  const all = gs.at(-1).items, s = installStat(all, today);
+  const steps = all.reduce((sum,i) => sum + reached(i), 0), full = all.length * STAGES.length;
+  const whole = installStat(everything, today), wholeSteps = everything.reduce((sum,i) => sum + reached(i), 0),
+    wholeFull = everything.length * STAGES.length;
+  $('dials').innerHTML = everything.length ?
+    dial('제작 진척률', wholeSteps/wholeFull, `도달 단계 ${wholeSteps} / ${wholeFull} (부재 ${everything.length}건 × 5단계)`, '#7a5af8') +
+    dial('설치 공정률', whole.done/whole.total, `설치 ${whole.done} / ${whole.total}건 · 빨간 눈금 = 계획 ${pct(whole.plan, whole.total)}`, '#1d4ed8', whole.plan/whole.total) : '';  progressText = items.length ? [
+    `제작 진척률: ${pct(steps, full)}`,
+    `설치 진척률: 계획 ${pct(s.plan, s.total)} (${s.plan}/${s.total}), 실적 ${pct(s.done, s.total)} (${s.done}/${s.total})`,
+    ...WEEKS.map(w => { const f = fabStat(all, today, w); return `제작 공정률 ${w}주 이내: ${f.rate} (대상 ${f.n}, 출하검사 완료 ${f.ship})`; })] : [];
+}
+
+// ── 도면: 행 A~O, 열 1~59, 1~6절 ──
+const ROWS = 'ABCDEFGHIJKLMNO', COLS = 59, TIERS = 6;
+const COLOR = {지연:'#ff5a4f', 확인:'#b69cff', 주의:'#ffb020', 정상:'#3ddc97'};
+const ZONES = [{name:'계획', from:43, to:52, color:'#fff'}, {name:'설치', from:46, to:50, color:'#4da3ff'}]; // 도면에 구간 경계선을 그린다
+const colorOf = i => installed(i) ? '#4da3ff' : COLOR[i.state];
+
+function place(i){
+  const point = s => {
+    const g = String(s).trim().toUpperCase().match(/^([A-O])\s*-?\s*(\d{1,2})$/);
+    return g && +g[2] >= 1 && +g[2] <= COLS ? {r:ROWS.indexOf(g[1]), c:+g[2]-1} : null;
+  };
+  const ends = String(i.grid || '').split('~').map(point);
+  const t = String(i.loc).match(/^\s*([1-6])절/);
+  if(!t || ends.length > 2 || ends.includes(null)) return null;
+  return {...ends[0], end:ends[1], t:+t[1]};
+}
+const tip = i => `<title>${esc(i.no)} ${esc(i.type)} · ${esc(i.loc)} ${esc(i.grid)} · ${esc(i.vendor)}\n${label(i.state)}: ${esc(i.note)}</title>`;
+const ln = (a, b, color, w, extra='') => `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${color}" stroke-width="${w}" ${extra}/>`;
+const txt = (p, s, size=11, color='#c9d4e3') => `<text x="${p[0].toFixed(1)}" y="${(p[1]+size*.36).toFixed(1)}" font-size="${size}" fill="${color}" text-anchor="middle">${s}</text>`;
+
+// 건물 구역: 행·열은 그리드 선이라 E행·H행·K행·29열이 경계가 된다
+const AREAS = [
+  {bldg:'SUP', vendor:'씨제이드', rows:'AE', cols:[1,29],  color:'#e0a84e'},
+  {bldg:'SUP', vendor:'가야',     rows:'AE', cols:[29,59], color:'#d9628f'},
+  {bldg:'FAB', vendor:'대주',     rows:'EH', cols:[1,59],  color:'#3fb8c9'},
+  {bldg:'FAB', vendor:'신한',     rows:'HK', cols:[1,59],  color:'#6fbf5a'},
+  {bldg:'SUP', vendor:'약동',     rows:'KO', cols:[1,29],  color:'#9a7ee6'},
+  {bldg:'SUP', vendor:'유진',     rows:'KO', cols:[29,59], color:'#8c9bb0'}
+];
+
+function draw2d(placed, tier){
+  const W = 18, H = 26, X = c => 50 + c*W, Y = r => 50 + (ROWS.length-1-r)*H;   // O행이 위, A행이 아래
+  const bottom = Y(0);
+  // 보이는 열 범위: 부재 주변과 29열 경계를 함께 담는다
+  const cs = placed.flatMap(([,p]) => p.end ? [p.c, p.end.c] : [p.c]);
+  const full = $('allCols').checked || !cs.length;
+  const first = full ? 0 : Math.max(0, Math.min(23, ...cs) - 1), stop = full ? COLS-1 : Math.min(COLS-1, Math.max(...cs) + 4);
+  const left = X(first) - 50;   // 행 이름이 놓이는 왼쪽 끝
+  const right = X(stop);
+  let s = '', names = '';
+  for(const a of AREAS){
+    const x1 = Math.max(X(a.cols[0]-1), X(first)), x2 = Math.max(x1, Math.min(X(a.cols[1]-1), right)), y1 = Y(ROWS.indexOf(a.rows[1])), y2 = Y(ROWS.indexOf(a.rows[0]));
+    s += `<rect x="${x1}" y="${y1}" width="${x2-x1}" height="${y2-y1}" fill="${a.color}" fill-opacity=".13" stroke="${a.color}" stroke-width="2"/>`;
+    // 이름표는 부재가 있는 오른쪽 열을 피해 각 구역 왼쪽에 둔다
+    if(x2 > X(first) && x1 < X(stop)) names += `<text x="${Math.max(x1, X(first))+8}" y="${(y1+y2)/2+5}" font-size="15" font-weight="bold" fill="${a.color}">${x2-x1 < 200 ? a.vendor : a.bldg + ' · ' + a.vendor + ' (' + a.cols[0] + '~' + a.cols[1] + '열)'}</text>`;
+  }
+  for(let c = first; c <= stop; c++)
+    s += ln([X(c),28], [X(c),bottom+10], '#33465e', 1) + `<circle cx="${X(c)}" cy="18" r="8.5" fill="none" stroke="#6b82a0"/>` + txt([X(c),18], c+1, 9);
+  for(let r = 0; r < ROWS.length; r++)
+    s += ln([left+28,Y(r)], [right+10,Y(r)], '#33465e', 1) + `<circle cx="${left+18}" cy="${Y(r)}" r="10" fill="none" stroke="#6b82a0"/>` + txt([left+18,Y(r)], ROWS[r]);
+  ZONES.forEach((z,n) => {
+    [z.from - 1.5, z.to - .5].forEach(c => { s += ln([X(c),6], [X(c),bottom+14+n*14], z.color, 2, 'stroke-dasharray="7 5"'); });
+    s += txt([X((z.from + z.to) / 2 - 1), bottom+18+n*14], z.name + ' ' + z.from + '~' + z.to + '열', 11, z.color);
+  });
+  
+  const rank = i => installed(i) ? 0 : {정상:1, 주의:2, 확인:3, 지연:4}[i.state];
+  // 선(거더·빔)을 먼저, 기둥을 나중에 그려 접합부에 기둥이 보이게 한다
+  const order = ([i,p]) => (p.end ? 0 : 10) + rank(i);
+  placed.filter(([,p]) => !tier || p.t === tier).sort((a,b) => order(a)-order(b)).forEach(([i,p]) => {
+    const x = X(p.c), y = Y(p.r), k = i.type.toUpperCase(), col = colorOf(i);
+    if(p.end){
+      s += `<g>${tip(i)}${ln([x,y], [X(p.end.c),Y(p.end.r)], col, 5, 'stroke-linecap="round"')}</g>`;
+      return;
+    }
+    const shape = k === 'COLUMN' ? `<rect x="${x-6}" y="${y-6}" width="12" height="12" fill="${col}"/>`
+      : k === 'GIRDER' ? ln([x-8,y], [x+8,y], col, 5) : ln([x,y-11], [x,y+11], col, 4);
+    s += `<g>${tip(i)}<rect x="${x-9}" y="${y-12}" width="18" height="24" fill="transparent"/>${shape}</g>`;
+  });
+  s += names;
+  $('plan2d').setAttribute('viewBox', `${left} 0 ${right+24-left} ${bottom+46}`);
+  $('plan2d').innerHTML = s;
+}
+
+function draw3d(placed, tier){
+  const a = Number($('yaw').value) * Math.PI/180, HT = 4, DY = 1, U = 60;
+  const cs = placed.flatMap(([,p]) => p.end ? [p.c, p.end.c] : [p.c]), rs = placed.flatMap(([,p]) => p.end ? [p.r, p.end.r] : [p.r]);
+  const c0 = cs.length ? Math.max(0, Math.min(...cs)-1) : 0, end = cs.length ? Math.min(COLS-1, Math.max(...cs)+1) : COLS-1;
+  const r0 = rs.length ? Math.max(0, Math.min(...rs)-1) : 0, last = rs.length ? Math.min(ROWS.length-1, Math.max(...rs)+1) : ROWS.length-1;
+  // 화면 좌표: 평면을 회전한 뒤 눕히고, 높이만큼 위로 올린다
+  const P = (c, r, z) => {
+    const x = c - (c0+end)/2, y = ((r0+last)/2 - r) * DY;
+    return [(x*Math.cos(a) - y*Math.sin(a)) * U, ((x*Math.sin(a) + y*Math.cos(a)) * .5 - z*HT*.87) * U];
+  };
+  const pts = [];
+  [c0,end].forEach(c => [r0,last].forEach(r => [0,TIERS].forEach(z => pts.push(P(c,r,z)))));
+  let s = '';
+  for(const [c,r] of [[c0,r0],[end,r0],[c0,last],[end,last]]) s += ln(P(c,r,0), P(c,r,TIERS), '#4b607d', 1.5, 'stroke-dasharray="6 6"');
+  for(let t = 0; t <= TIERS; t++){
+    const on = !tier || t === tier;
+    const color = t && on ? '#4d6789' : '#26374d';
+    for(let r = r0; r <= last; r++) s += ln(P(c0,r,t), P(end,r,t), color, 2);
+    for(let c = c0; c <= end; c++) s += ln(P(c,r0,t), P(c,last,t), color, 2);
+    placed.filter(([,p]) => p.t === t).forEach(([i,p]) => {
+      const k = i.type.toUpperCase(), col = colorOf(i);
+      const [from, to] = p.end ? [P(p.c,p.r,t), P(p.end.c,p.end.r,t)] : k === 'COLUMN' ? [P(p.c,p.r,t-1), P(p.c,p.r,t)]
+        : k === 'GIRDER' ? [P(p.c-.7,p.r,t), P(p.c+.7,p.r,t)] : [P(p.c,p.r-.5,t), P(p.c,p.r+.5,t)];
+      s += `<g opacity="${on ? 1 : .15}">${tip(i)}${ln(from, to, col, 11, 'stroke-linecap="round"')}</g>`;
+    });
+    // 절 이름은 회전 각도와 상관없이 가장 왼쪽 모서리 바깥에 둔다
+    if(t) ZONES.forEach(z => [z.from - 1.5, z.to - .5].filter(c => c >= c0 && c <= end).forEach(c => { s += ln(P(c,r0,t), P(c,last,t), z.color, 2, 'stroke-dasharray="7 5" opacity=".6"'); }));
+    if(t){ const p = [P(c0,r0,t), P(c0,last,t), P(end,r0,t), P(end,last,t)].sort((u,v) => u[0]-v[0])[0];
+      s += txt([p[0]-55, p[1]], t + '절', 34, on ? '#fff' : '#6b82a0'); pts.push([p[0]-100, p[1]]); }
+  }
+  // 1절 바닥에 행·열 이름
+  for(let c = c0; c <= end; c++){ const p = P(c, r0-.8, 0); s += txt(p, c+1, 24); pts.push(p); }
+  for(let r = r0; r <= last; r++){ const p = P(end+.8, r, 0); s += txt(p, ROWS[r], 24); pts.push(p); }
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const x0 = Math.min(...xs)-25, y0 = Math.min(...ys)-25;
+  $('view3d').setAttribute('viewBox', `${x0} ${y0} ${Math.max(...xs)-x0+25} ${Math.max(...ys)-y0+25}`);
+  $('view3d').innerHTML = s;
+}
+
+function draw(){
+  const placed = result.map(i => [i, place(i)]).filter(([,p]) => p);
+  const tier = Number($('tier').value);
+  draw2d(placed, tier);
+  draw3d(placed, tier);
+  const n = result.length - placed.length;
+  $('unplaced').textContent = n ? `절 또는 그리드를 읽을 수 없어 도면에 표시하지 못한 부재 ${n}건` : '';
+}
+
+// ── 협력사별 자원 점검 ──
+let vendor = '';   // '' 는 전체
+function vendorPanel(items, today){
+  const names = [...new Set(items.map(i => i.vendor).filter(v => v && v !== '-'))];
+  if(vendor && !names.includes(vendor)) vendor = '';
+  $('vendorTabs').innerHTML = ['', ...names].map(v =>
+    `<button type="button" data-vendor="${esc(v)}" aria-pressed="${v === vendor}">${esc(v || '전체')}</button>`).join('');
+  const summary = (name, mine, picked) => {
+    const count = s => mine.filter(i => i.state === s).length;
+    const ins = installStat(mine, today);
+    return `<tr class="${picked ? 'picked' : ''}">` + [name, mine.length, count('지연'), count('확인'), count('주의'), count('정상'),
+      pct(ins.done, ins.total), pct(mine.reduce((s,i) => s + reached(i), 0), mine.length*STAGES.length), fabStat(mine, today, 1).rate, fabStat(mine, today, 2).rate]
+      .map(x => '<td>' + esc(x) + '</td>').join('') + '</tr>';
+  };
+  $('vendorRows').innerHTML = items.length ? [...names, ''].map(v =>
+    summary(v || '합계', v ? items.filter(i => i.vendor === v) : items, v === vendor)).join('') : '';
+  const listed = items.filter(i => i.loc !== '-');
+  $('dongRows').innerHTML = items.length ? ['FAB','SUP','미확인'].map(d => [d, listed.filter(i => dongOf(i) === d)])
+    .filter(([,m]) => m.length).map(([d,m]) => summary(d, m, false)).join('') + summary('합계', listed, false) : '';
+  vendorChart(items, names, today);
+  contactPanel(items, names, today);
+  $('scopeTitle').textContent = '상세 내역: ' + (vendor || '전체 협력사');
+}
+
+// ── 협력사 담당자 · 지연 우려 알림 ──
+const OWNER = '삼성물산';   // 협력사 전체를 요약해서 받는 담당 (2명)
+const OWNER_KEYS = [OWNER + '1', OWNER + '2'];
+let partnerNames = [];
+const contacts = {};   // 협력사 → {name, mail}. 화면에만 있고 저장하지 않는다
+let alertData = {};    // 협력사 → 1·2·3주 대상 부재
+const riskOf = list => ({late:list.filter(i => i.state === '지연').length, warn:list.filter(i => i.state === '주의').length,
+  check:list.filter(i => i.state === '확인').length});
+const riskText = r => `지연 ${r.late} · 주의 ${r.warn} · 확인 ${r.check}`;
+const levelOf = r => r.late + r.warn ? 'risk' : r.check ? 'check' : 'ok';
+
+function contactPanel(items, names, today){
+  alertData = Object.fromEntries(names.map(v => [v, WEEKS.map(w => items.filter(i =>
+    i.vendor === v && !installed(i) && (i.date === null || i.date <= today + w*7)))]));
+  partnerNames = names;
+  if(names.length) alertData[OWNER] = WEEKS.map((w,n) => names.flatMap(v => alertData[v][n]));
+  $('contacts').innerHTML = (names.length ? [...OWNER_KEYS, ...names] : []).map(key => {
+    const slot = OWNER_KEYS.indexOf(key), v = slot < 0 ? key : OWNER, label2 = slot < 0 ? v : OWNER + ' 담당 ' + (slot+1);
+    const risks = alertData[v].map(riskOf), level = levelOf(risks[2]);
+    const firstWeek = risks.findIndex(r => levelOf(r) === level) + 1;
+    const c = contacts[key] || {};
+    const badge = level === 'risk' ? `${firstWeek}주 지연 우려` : level === 'check' ? `${firstWeek}주 현황 확인` : '이상 없음';
+    const span = slot === 0 ? ' rowspan="2"' : '';
+    const company = slot === 1 ? '' : `<td${span}><b>${esc(v)}</b></td>`;
+    const summary = slot === 1 ? '' : `${risks.map(r => `<td${span}>${riskText(r)}</td>`).join('')}
+      <td${span}><span class="badge ${level}">${badge}</span></td>`;
+    return `<tr data-v="${esc(key)}">${company}
+      <td><input data-f="name" value="${esc(c.name || '')}" placeholder="성명" aria-label="${esc(label2)} 성명"></td>
+      <td><input data-f="mail" type="email" value="${esc(c.mail || '')}" placeholder="name@example.com" aria-label="${esc(label2)} 메일"></td>
+      ${summary}
+      <td><button type="button"${level === 'ok' ? ' disabled' : ''}>메일 작성</button></td></tr>`;
+  }).join('');
+  const risky = names.filter(v => levelOf(riskOf(alertData[v][2])) === 'risk');
+  $('alarm').hidden = !risky.length;
+  $('alarm').textContent = risky.length ? '⚠ 3주 이내 제작 지연 우려: ' +
+    risky.map(v => { const r = riskOf(alertData[v][2]); return `${v} (지연 ${r.late}, 주의 ${r.warn})`; }).join(', ') : '';
+}
+
+// 메일 초안. 주소 길이 제한 때문에 본문에는 급한 순서로 일부만 싣는다
+function mailDraft(v){
+  const c = contacts[v] || {}, list = alertData[OWNER_KEYS.includes(v) ? OWNER : v][2].filter(i => i.state !== '정상')
+    .sort((a,b) => ORDER[a.state]-ORDER[b.state] || (a.date ?? 1e9)-(b.date ?? 1e9));
+  if(OWNER_KEYS.includes(v)) return {to:(c.mail || '').trim(),
+    subject:`[Work front] 협력사 철골 제작 지연 우려 요약 (기준일 ${$('today').value})`,
+    body:[`${c.name ? c.name + ' 담당자님' : OWNER + ' 담당자님'},`, '', '3주 이내 협력사별 현황입니다.',
+      ...partnerNames.filter(n => levelOf(riskOf(alertData[n][2])) !== 'ok').map(n => `- ${n}: ${riskText(riskOf(alertData[n][2]))}`),
+      '', `전체: ${riskText(riskOf(list))}`].join('\r\n')};
+  const MAX = 4;
+  const risk = levelOf(riskOf(alertData[v][2])) === 'risk';
+  const subject = `[Work front] ${v} ${risk ? '철골 제작 지연 우려 알림' : '철골 제작 현황 확인 요청'} (기준일 ${$('today').value})`;
+  const body = [`${c.name ? c.name + ' 담당자님' : v + ' 담당자님'},`, '',
+    risk ? '아래 철골 부재의 제작 일정 지연이 우려됩니다.' : '아래 철골 부재의 제작 현황 확인이 필요합니다.',
+    ...alertData[v].map((l,n) => `- ${n+1}주 이내: ${riskText(riskOf(l))}`), '',
+    ...list.slice(0, MAX).map(i => `- [${label(i.state)}] ${i.no} (${i.type}, 설치 ${i.date === null ? '미정' : md(i.date)}, 현재 ${i.done || '자료 없음'})`),
+    ...(list.length > MAX ? [`- 외 ${list.length - MAX}건`] : []), '',
+    '현재 제작 상태와 반입 가능일을 회신해 주시기 바랍니다.'].join('\r\n');
+  return {to:(c.mail || '').trim(), subject, body};
+}
+const mailHref = d => `mailto:${encodeURIComponent(d.to).replace(/%40/g,'@')}?subject=${encodeURIComponent(d.subject)}&body=${encodeURIComponent(d.body)}`;
+
+// ── 손판정 채점: 처음 70건 ──
+const HAND_N = 70, HAND_PASS = 52, CHOICES = ['지연','주의','확인 필요','정상'];
+const hand = {};   // 부재번호 → 손판정. 화면에만 있다
+let handItems = [];
+
+function handPanel(items){
+  handItems = items.slice(0, HAND_N);
+  $('handRows').innerHTML = handItems.map((i,n) => `<tr data-no="${esc(i.no)}"><td>${n+1}</td><td>${esc(i.no)}</td><td>${esc(i.vendor)}</td>
+    <td>${i.date === null ? '-' : md(i.date)}</td><td>${esc(i.done || '-')}</td>
+    <td><select aria-label="${esc(i.no)} 손판정"><option value="">선택</option>${CHOICES.map(c =>
+      `<option${hand[i.no] === c ? ' selected' : ''}>${c}</option>`).join('')}</select></td><td></td><td></td></tr>`).join('');
+  handScore();
+}
+function handScore(){
+  const filled = handItems.filter(i => hand[i.no]);
+  const complete = handItems.length === HAND_N && filled.length === HAND_N;
+  const show = complete || $('handPeek').checked;
+  [...$('handRows').rows].forEach((row,n) => {
+    const i = handItems[n], same = hand[i.no] === label(i.state);
+    row.cells[6].textContent = show ? label(i.state) : '-';
+    row.cells[7].textContent = show && hand[i.no] ? (same ? '○' : '✕') : '';
+  });
+  const match = list => list.filter(i => hand[i.no] === label(i.state)).length;
+  const open = handItems.filter(i => !installed(i));
+  $('handScore').textContent = `입력 ${filled.length} / ${handItems.length}건` +
+    (show ? ` · 일치 ${match(handItems)}건 · 설치 전 ${match(open)} / ${open.length}건` : '') +
+    (complete ? ` · ${match(handItems) >= HAND_PASS ? '합격' : '불합격'}` : ' · 채점 전');
+}
+
+function render(){
+  $('error').textContent = '';
+  $('output').hidden = true;
+  $('copied').textContent = '';
+  try{
+    const today = toDay($('today').value, null);
+    if(today === null) throw new Error('기준일을 선택하세요.');
+    const range = Number($('range').value);
+    // 날짜를 모르는 부재는 범위와 상관없이 항상 표시
+    const all = judge(today);
+    vendorPanel(all, today);
+    handPanel(all);
+    const mine = vendor ? all.filter(i => i.vendor === vendor) : all;
+    progress(mine, today, all);
+    overall = all.filter(i => i.date === null || i.date <= today + range);
+    result = mine
+      .filter(i => i.date === null || i.date <= today + range)
+      .sort((a,b) => ORDER[a.state]-ORDER[b.state] || (a.date ?? 1e9)-(b.date ?? 1e9) || a.no.localeCompare(b.no));
+  }catch(e){
+    result = [];
+    overall = [];
+    $('error').textContent = e.message;
+    $('cards').innerHTML = $('rows').innerHTML = '';
+    vendorPanel([], 0);
+    handPanel([]);
+    progress([], 0);
+    draw();
+    return;
+  }
+  $('cards').innerHTML = Object.keys(ORDER).map(s =>
+    `<div class="card s-${s}">${label(s)}<b>${overall.filter(i => i.state === s).length}</b></div>`).join('');
+  const shown = result.filter(i => $('showOk').checked || i.state !== '정상');
+  $('rows').innerHTML = shown.map(i => '<tr><td><span class="tag s-' + i.state + '">' + label(i.state) + '</span></td>' +
+    [i.no, i.loc, i.type, i.vendor, i.date === null ? '-' : md(i.date), i.done || '-', i.note]
+      .map(v => '<td>' + esc(v) + '</td>').join('') + '</tr>').join('')
+    || '<tr><td colspan="8">표시할 부재가 없습니다.</td></tr>';
+  draw();
+}
+
+const line = i => `- [${label(i.state)}] ${i.no} (${i.loc} ${i.type}, ${i.vendor}, 설치 ${i.date === null ? '미정' : md(i.date)}): ${i.note}`;
+
+function report(){
+  const count = s => result.filter(i => i.state === s).length;
+  const range = $('range').selectedOptions[0].text;
+  return [`철골 Work front 점검 (협력사 ${vendor || '전체'}, 기준일 ${$('today').value}, 범위 ${range})`,
+    `지연 ${count('지연')} / 확인 필요 ${count('확인')} / 주의 ${count('주의')} / 정상 ${count('정상')}`, ...progressText, '',
+    ...result.filter(i => i.state !== '정상').map(line), '',
+    '확정 승인: ' + (approved(APPROVERS.length-1) ? '완료' : '미완료'), ...approvalLines()].join('\n');
+}
+
+function requests(){
+  const by = index(result.filter(i => i.state !== '정상'), i => i.vendor === '-' ? '협력사 미확인' : i.vendor);
+  return [...by].map(([vendor, items]) =>
+    `[${vendor}] 아래 부재의 현재 제작 상태와 반입 가능일을 회신해 주시기 바랍니다.\n` + items.map(line).join('\n')).join('\n\n')
+    || '확인 요청할 부재가 없습니다.';
+}
+
+async function copy(text){
+  if($('error').textContent) return;
+  const box = $('output');
+  box.value = text; box.hidden = false;
+  try{ await navigator.clipboard.writeText(text); $('copied').textContent = '복사했습니다.'; }
+  catch{ box.select(); $('copied').textContent = '아래 내용을 Ctrl+C로 복사하세요.'; }
+}
+
+$('inputs').innerHTML = Object.entries(SOURCES).map(([key, s]) =>
+  `<div><label for="${key}"><b>${s.title}</b></label><textarea id="${key}" spellcheck="false"></textarea>
+   <input type="file" accept=".csv,.txt,.tsv" data-for="${key}" aria-label="${s.title} CSV 파일"></div>`).join('');
+
+document.querySelectorAll('input[type=file]').forEach(input => input.addEventListener('change', async () => {
+  const file = input.files[0];
+  if(!file) return;
+  const buf = await file.arrayBuffer();
+  let text;
+  try{ text = new TextDecoder('utf-8', {fatal:true}).decode(buf); }
+  catch{ text = new TextDecoder('euc-kr').decode(buf); }  // 한글 엑셀에서 저장한 CSV
+  $(input.dataset.for).value = text;
+  input.value = '';
+  render();
+}));
+Object.keys(SOURCES).forEach(k => { $(k).value = toText(k); $(k).addEventListener('input', render); });
+['today','range','showOk'].forEach(id => $(id).addEventListener('change', render));
+// ── 확정 승인: 앞 순서가 승인해야 다음 칸이 열린다 ──
+const APPROVERS = ['자원점검담당','자원담당팀장','공사팀장','SM'];
+const approved = n => $('apOk'+n).checked;
+$('apHead').innerHTML = APPROVERS.map(r => `<th>${r}</th>`).join('');
+$('apBody').innerHTML = APPROVERS.map((r,n) =>
+  `<td><input id="apName${n}" placeholder="성명" aria-label="${r} 성명" size="12"><br><input type="date" id="apDate${n}" aria-label="${r} 승인일"><br>
+   <label><input type="checkbox" id="apOk${n}"> 승인</label></td>`).join('');
+
+function syncApproval(){
+  APPROVERS.forEach((_,n) => {
+    const open = n === 0 || approved(n-1);
+    if(!open) $('apOk'+n).checked = false;
+    // 성명과 승인일이 있어야 승인할 수 있고, 승인한 뒤에는 고칠 수 없다
+    const filled = $('apName'+n).value.trim() && $('apDate'+n).value;
+    if(!filled) $('apOk'+n).checked = false;
+    $('apOk'+n).disabled = !open || !filled;
+    $('apName'+n).disabled = $('apDate'+n).disabled = approved(n);
+  });
+  $('output').hidden = true;
+  $('copied').textContent = '';
+}
+function clearApproval(){
+  APPROVERS.forEach((_,n) => { $('apOk'+n).checked = false; });
+  syncApproval();
+}
+const approvalLines = () => APPROVERS.map((r,n) => approved(n)
+  ? `- ${r}: ${$('apName'+n).value.trim()} (${$('apDate'+n).value}) 승인` : `- ${r}: 미승인`);
+$('apBody').addEventListener('input', syncApproval);
+$('apBody').addEventListener('change', syncApproval);
+$('inputs').addEventListener('input', clearApproval);
+['today','range','inputs'].forEach(id => $(id).addEventListener('change', clearApproval));
+$('reset').addEventListener('click', clearApproval);
+syncApproval();
+
+$('vendorTabs').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if(!b) return;
+  vendor = b.dataset.vendor;
+  clearApproval();   // 보고 대상이 바뀌면 승인을 다시 받는다
+  render();
+});
+$('contacts').addEventListener('input', e => {
+  const v = e.target.closest('tr').dataset.v;
+  (contacts[v] = contacts[v] || {})[e.target.dataset.f] = e.target.value;
+});
+$('contacts').addEventListener('click', e => {
+  if(!e.target.closest('button')) return;
+  const v = e.target.closest('tr').dataset.v, d = mailDraft(v);
+  if(!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(d.to)){ $('mailStatus').textContent = v + ': 메일 주소를 확인해 주세요.'; return; }
+  $('mailStatus').textContent = v + ': 메일 초안을 열었습니다. 내용을 확인하고 직접 보내세요. 창이 안 뜨면 이 PC의 기본 메일 프로그램 설정을 확인하세요.';
+  location.href = mailHref(d);
+});
+$('handRows').addEventListener('change', e => {
+  const no = e.target.closest('tr').dataset.no;
+  hand[no] = e.target.value;
+  $('handOut').hidden = true;
+  handScore();
+});
+$('handPeek').addEventListener('change', handScore);
+$('handCopy').addEventListener('click', async () => {
+  const box = $('handOut');
+  box.value = handItems.map(i => hand[i.no] || '').join('\n'); box.hidden = false;
+  try{ await navigator.clipboard.writeText(box.value); }
+  catch{ box.select(); }
+});
+$('tier').addEventListener('change', draw);
+$('allCols').addEventListener('change', draw);
+$('yaw').addEventListener('input', draw);
+$('reset').addEventListener('click', () => {
+  Object.keys(SOURCES).forEach(k => $(k).value = toText(k));
+  $('today').value = '2026-12-16';
+  render();
+});
+$('copyReport').addEventListener('click', () => copy(report()));
+$('copyRequest').addEventListener('click', () => copy(requests()));
+$('today').value = '2026-12-16';
+render();
+</script>
+</body>
+</html>
