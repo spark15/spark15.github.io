@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>발주서 정리 자동화 프로젝트 현황</title>
+<style>
+  :root{--bg:#f5f6f8;--card:#fff;--line:#e2e5ea;--text:#1f2430;--sub:#667085;--ok:#1a7f4b;--okbg:#e6f5ec;--warn:#a15c00;--warnbg:#fff3d6;--bad:#b42318;--badbg:#fde8e6;--info:#175cd3;--infobg:#e5eefc}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.65 "Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+  .wrap{max-width:960px;margin:0 auto;padding:28px 20px 60px}
+  h1{font-size:26px;margin:0 0 4px}
+  .lead{color:var(--sub);margin:0 0 22px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin-bottom:16px}
+  h2{font-size:17px;margin:0 0 10px}
+  ul{margin:6px 0 0;padding-left:20px} li{margin:4px 0}
+  code{background:#eef0f4;border-radius:4px;padding:1px 6px;font:13px Consolas,monospace}
+  pre{background:#1f2430;color:#e8eaf0;border-radius:8px;padding:12px 14px;overflow-x:auto;font:13px/1.55 Consolas,monospace;margin:8px 0}
+  table{width:100%;border-collapse:collapse;margin-top:8px}
+  th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{font-size:13px;color:var(--sub);background:#fafbfc}
+  .tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+  .tag.ok{background:var(--okbg);color:var(--ok)} .tag.warn{background:var(--warnbg);color:var(--warn)}
+  .tag.bad{background:var(--badbg);color:var(--bad)} .tag.info{background:var(--infobg);color:var(--info)}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+  .flow span.step{background:var(--infobg);color:#10408f;border-radius:8px;padding:6px 12px;font-size:14px}
+  .flow span.arrow{color:var(--sub)}
+  .callout{border-left:4px solid var(--warn);background:var(--warnbg);border-radius:6px;padding:10px 14px;margin-top:10px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+  .box{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .box b{display:block;margin-bottom:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>발주서 정리 자동화 프로젝트 현황</h1>
+  <p class="lead">소방자재 담당자의 업무 자동화: 발주서 PDF를 읽어 정리표를 만들고 입금 내역과 대조합니다. 빌드·린트·테스트 체계가 없는 기획·시험용 폴더이며, git 저장소가 아닙니다.</p>
+
+  <section>
+    <h2>읽는 순서</h2>
+    <table>
+      <tr><th>파일</th><th>용도</th></tr>
+      <tr><td><code>내_SOP_PI진단.md</code></td><td>업무 진단과 진행 현황 (읽기 시작점)</td></tr>
+      <tr><td><code>에이전트_기획서.md</code></td><td>에이전트 설계와 합격선. 합격선은 확정이라 바꾸기 전에 사용자에게 확인</td></tr>
+      <tr><td><code>발주서_정리.html</code></td><td>화면 도구. 파일 하나, 빌드 없음, 브라우저에서 열어 사용</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>데이터 규칙 <span class="tag bad">중요</span></h2>
+    <ul>
+      <li>모든 발주서·업체·현장·담당자는 <b>가상 데이터</b>입니다. 업체명 뒤에 "(가상)", 연락처는 <code>010-0000-xxxx</code>, 주소는 "가상시 ...".</li>
+      <li>실제 현장명·협력사명·대외비 자료는 파일, 예시, 문서에 넣지 않습니다. 실제 이름을 받으면 가짜 이름으로 바꾸자고 제안합니다.</li>
+      <li><code>샘플_입력.xlsx</code>와 정답표에는 업체명·단가 열을 만들지 않습니다. (사용자 지시)</li>
+      <li>발주서 숫자는 적힌 그대로 옮깁니다. 틀려 보여도 고치거나 계산해서 채우지 않고 표시만 합니다. 출처 없는 숫자는 "미확인".</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>구조</h2>
+    <p style="margin:0 0 4px"><code>발주서_정리.html</code>의 처리 흐름</p>
+    <div class="flow">
+      <span class="step">PDF 업로드</span><span class="arrow">→</span>
+      <span class="step">Claude API로 줄 단위 추출<br><small>claude-opus-5-5, JSON 스키마</small></span><span class="arrow">→</span>
+      <span class="step">정리 표</span><span class="arrow">→</span>
+      <span class="step">입금 대조</span><span class="arrow">→</span>
+      <span class="step">CSV / 품의용 텍스트</span>
+    </div>
+    <ul>
+      <li>API 키는 화면 입력 칸에만 두고 저장하지 않습니다. 파일에 쓰거나 채팅으로 받지 않습니다.</li>
+      <li>입금 대조 판정(<code>analyze</code>, <code>findDeposit</code>)과 요약 숫자 정의는 <code>order-sheet-organizer</code> 스킬 규칙과 같아야 합니다. 한쪽을 바꾸면 다른 쪽도 맞춥니다.</li>
+      <li>같은 업체의 발주서가 여러 건이면 금액이 같은 입금을 먼저 고르고, 쓴 입금은 다시 쓰지 않습니다. <span class="tag warn">SKILL.md에는 아직 없음 (사용자가 보류)</span></li>
+    </ul>
+    <div class="grid" style="margin-top:12px">
+      <div class="box"><b>order-sheet-organizer</b>발주서를 읽어 정리표·입금 대조·품의용 텍스트를 만드는 스킬. 기대 결과 기준표는 <code>references/test-data.md</code>.</div>
+      <div class="box"><b>fake-order-pdf</b>가짜 스캔 발주서 PDF 생성 스킬. 생성은 <code>scripts/make_fake_orders.py</code>.</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>시험 데이터 폴더</h2>
+    <table>
+      <tr><th>폴더</th><th>내용</th><th>용도</th></tr>
+      <tr><td><code>가짜발주서/</code></td><td>PDF 5장</td><td><span class="tag warn">함정 건</span> 계산 불일치·약칭 입금·부족 입금·미확인이 섞인 세트. 오류를 잡는지 확인</td></tr>
+      <tr><td><code>가짜발주서_3장/</code></td><td>PDF 3장 + 입금내역</td><td><span class="tag warn">함정 건</span> 위와 같은 목적</td></tr>
+      <tr><td><code>정상발주서_10건/</code></td><td>PDF 10장 + 입금내역 + 정답표</td><td><span class="tag ok">합격 시험용</span> 업체 5곳 × 2건. <code>정답_정리표.xlsx</code>와 칸 단위로 비교</td></tr>
+      <tr><td><code>가짜발주서_호출시험/</code></td><td>PDF 2장</td><td>스킬 호출 시험 때 만든 부산물</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>자주 쓰는 명령</h2>
+    <p style="margin:0">가짜 발주서 PDF 생성 (Python 3 + Pillow + 한글 글꼴 필요, 기존 폴더 이름과 겹치지 않게 새 폴더 사용)</p>
+<pre>python .claude/skills/fake-order-pdf/scripts/make_fake_orders.py --out &lt;새폴더&gt; [--data &lt;orders.json&gt;] [--noise 0~1]</pre>
+    <ul>
+      <li><code>--data</code> JSON은 <code>date, site, vendor, item, qty, unit, amount, person, phone, addr</code> 10개 키가 모두 필요합니다.</li>
+      <li><code>amount</code>를 <code>qty*unit</code>과 다르게 쓰면 계산 불일치 시험 건이 됩니다.</li>
+      <li>양식 5가지를 순서대로 돌려 쓰므로, 한 업체가 항상 같은 양식을 쓰게 하려면 업체를 5곳 순서로 반복해 배치합니다.</li>
+      <li><code>발주서_정리.html</code>은 파일을 브라우저로 열면 됩니다. PDF 읽기 시험에는 콘솔에서 만든 API 키가 필요하고, 화면 입력 칸에만 넣습니다.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>시험 기준</h2>
+    <ul>
+      <li><b>합격선:</b> 정상 10건에서 정리표의 모든 칸이 정답표와 같아야 합니다. 연락처 하이픈과 글자 칸 띄어쓰기 차이는 같은 값. 수량·금액은 쉼표 차이만 허용 <span class="tag info">제안, 미확인</span></li>
+      <li><b>요약 숫자:</b> 접수 = 확인 필요 + 입금 일치 + 입금 미확인. 입금 미확인은 확인 필요에 넣지 않습니다.</li>
+    </ul>
+    <div class="callout"><b>아직 안 한 것:</b> 실제 AI로 PDF를 읽는 시험은 하지 않았습니다. 가짜 응답을 끼워 넣은 흐름 시험만 했으므로, 결과를 보고할 때 이 구분을 지킵니다.</div>
+    <div class="callout" style="border-color:var(--info);background:var(--infobg)"><b>확인할 점:</b> <code>order-sheet-organizer/SKILL.md</code> 맨 위 설명의 "읽어 오늘 발주서 정리표로"가 "읽어 오는 발주서 정리표로"로 한 글자 달라져 있습니다. 의도한 수정인지 확인이 필요합니다.</div>
+  </section>
+</div>
+</body>
+</html>
