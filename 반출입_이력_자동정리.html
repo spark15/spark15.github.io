@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>반출입 이력 자동정리</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--line:#d9dde3;--text:#1d2530;--sub:#5b6676;--ok:#1a7f4b;--bad:#c62828;--warn:#b26a00;--accent:#1f4f8f;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+  header{background:var(--accent);color:#fff;padding:14px 24px}
+  header h1{margin:0;font-size:18px}
+  header p{margin:2px 0 0;font-size:12px;opacity:.9}
+  .banner{background:#fff4e5;border-bottom:1px solid #f0c27a;color:#7a4a00;padding:8px 24px;font-size:13px}
+  main{max-width:1100px;margin:0 auto;padding:16px 24px 48px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-top:16px}
+  h2{margin:0 0 10px;font-size:15px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  label.t{display:block;font-weight:600;margin-bottom:4px}
+  textarea{width:100%;height:170px;font:13px/1.5 Consolas,"Malgun Gothic",monospace;border:1px solid var(--line);border-radius:6px;padding:8px;resize:vertical}
+  button{font:inherit;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;padding:6px 12px;cursor:pointer}
+  button.sec{background:#fff;color:var(--accent)}
+  button.mini{padding:1px 6px;font-size:12px}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+  table{border-collapse:collapse;width:100%}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
+  th{background:#eef1f5;font-weight:600;white-space:nowrap}
+  tr.bad td{background:#fdecec}
+  tr.warn td{background:#fff7e6}
+  .tag{display:inline-block;font-size:12px;border-radius:10px;padding:0 8px;color:#fff}
+  .tag.ok{background:var(--ok)}.tag.bad{background:var(--bad)}.tag.warn{background:var(--warn)}
+  td input[type=text]{width:100%;min-width:120px;border:1px solid var(--line);border-radius:4px;padding:3px 6px;font:inherit}
+  .note{color:var(--sub);font-size:12px;margin:6px 0 0}
+  .chk{margin-top:8px;padding:8px;border-radius:6px;border:1px solid var(--line)}
+  .chk.bad{border-color:var(--bad);background:#fdecec}.chk.ok{border-color:var(--ok);background:#eaf6ef}
+  .chk.warn{border-color:var(--warn);background:#fff7e6}
+  .scroll{overflow-x:auto}
+  .hide{display:none}
+  .kpi{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0}
+  .kpi div{border:1px solid var(--line);border-radius:6px;padding:8px 14px;min-width:150px}
+  .kpi b{display:block;font-size:20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>반출입 이력 자동정리</h1>
+  <p>신청서와 계약서에서 항목을 뽑아 대조하고, 승인한 건만 이력에 추가합니다.</p>
+</header>
+<div class="banner"><b>초안, 사람 승인 전.</b> 실제 현장명, 협력사명, 실명, 단가 등 대외비 자료는 붙여넣지 마세요. 가짜 데이터로만 테스트합니다. 이 페이지는 입력 내용을 서버로 보내지 않으며, 새로고침하면 이력이 사라집니다.</div>
+
+<main>
+<section>
+  <h2>1. 입력 (신청서와 계약서 텍스트를 붙여넣기)</h2>
+  <div class="grid2">
+    <div><label class="t" for="reqText">신청서(메모결재)</label><textarea id="reqText" placeholder="장비: 전동견인장비 (관리번호 EQ-T-001)&#10;반출 예정일: 2026-12-21&#10;임대 기간: 30일&#10;..."></textarea></div>
+    <div><label class="t" for="conText">임대계약서</label><textarea id="conText" placeholder="장비명: 전동견인장비 (EQ-T-001)&#10;임대 기간: 2026-12-21 ~ 2027-01-19 (30일)&#10;..."></textarea></div>
+  </div>
+  <div class="row">
+    <button id="btnRun">정리하기</button>
+    <button class="sec" data-sample="ok">가짜 샘플: 정상 건</button>
+    <button class="sec" data-sample="a">가짜 샘플: 오류 A (단가 불일치)</button>
+    <button class="sec" data-sample="b">가짜 샘플: 오류 B (기간 불일치)</button>
+    <button class="sec" id="btnClear">지우기</button>
+  </div>
+  <p class="note">읽는 방식: "항목명: 값" 형태의 줄을 규칙으로 찾습니다. 찾지 못한 항목은 추측하지 않고 "미확인"으로 표시합니다.</p>
+</section>
+
+<section id="secCheck" class="hide">
+  <h2>2. 확인 화면 (신청서 값, 계약서 값, 최종값)</h2>
+  <div class="scroll"><table id="cmpTable"><thead><tr><th>항목</th><th>신청서 값</th><th>계약서 값</th><th>판정</th><th>최종값 (사람이 확정)</th></tr></thead><tbody></tbody></table></div>
+  <div id="checks"></div>
+  <div class="row">
+    <label><input type="checkbox" id="approve"> 신청서, 계약서 원본과 맞춰 보았고 이 내용을 승인합니다.</label>
+    <select id="statusSel"><option>반출중</option><option>반납예정</option><option>반납완료</option></select>
+    <button id="btnAdd" disabled>이력에 추가</button>
+  </div>
+  <p class="note" id="addMsg"></p>
+</section>
+
+<section>
+  <h2>3. 반출입 이력</h2>
+  <div class="row" style="margin-top:0">
+    <button class="sec" id="btnLoadSample">가짜 샘플 이력 7건 불러오기</button>
+    <button class="sec" id="btnCsv">CSV로 내려받기 (엑셀에서 열림)</button>
+  </div>
+  <div class="scroll" style="margin-top:8px"><table id="histTable"><thead><tr><th>장비명</th><th>관리번호</th><th>반출일</th><th>반납예정일</th><th>기간</th><th>상태</th><th>업체명</th><th>담당자명</th><th>단가(일)</th></tr></thead><tbody></tbody></table></div>
+  <p class="note" id="histEmpty">아직 이력이 없습니다.</p>
+</section>
+
+<section>
+  <h2>4. 주간 현황 (초안)</h2>
+  <div class="row" style="margin-top:0"><label>기준일 <input type="date" id="weekDate"></label><span class="note" id="weekRange" style="margin:0"></span></div>
+  <div class="kpi"><div>이번 주 반출 건수<b id="kOut">0</b></div><div>이번 주 반납예정 건수<b id="kRet">0</b></div></div>
+  <div class="scroll"><table id="vendTable"><thead><tr><th>업체명</th><th>반출 건수</th></tr></thead><tbody></tbody></table></div>
+  <div class="row"><button class="sec" id="btnCopy">주간 보고용으로 복사</button><span class="note" id="copyMsg" style="margin:0"></span></div>
+  <p class="note">건수는 이력 표를 규칙으로 센 값입니다. 보고 코멘트와 특이사항은 직접 작성하세요.</p>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var ISO=/^\d{4}-\d{2}-\d{2}$/;
+var history=[];
+var current=null;
+
+var SAMPLES={
+  ok:{req:"제목: 자동화 장비 반출 요청\n장비: 전동견인장비 (관리번호 EQ-T-001)\n반출 예정일: 2026-12-21\n임대 기간: 30일\n요청 업체: 가나다협력사\n담당자: 김테스트\n임대 단가: 대당 일 80,000원",
+      con:"장비명: 전동견인장비 (EQ-T-001)\n임대인 / 임차인: 본사 장비관리팀 / 가나다협력사\n담당자: 김테스트\n임대 기간: 2026-12-21 ~ 2027-01-19 (30일)\n임대 단가: 대당 일 80,000원"},
+  a:{req:"제목: 자동화 장비 반출 요청\n장비: 전동견인장비 (관리번호 EQ-T-001)\n반출 예정일: 2026-12-21\n임대 기간: 30일\n요청 업체: 가나다협력사\n담당자: 김테스트\n임대 단가: 대당 일 80,000원",
+     con:"장비명: 전동견인장비 (EQ-T-001)\n임대인 / 임차인: 본사 장비관리팀 / 가나다협력사\n담당자: 김테스트\n임대 기간: 2026-12-21 ~ 2027-01-19 (30일)\n임대 단가: 대당 일 85,000원"},
+  b:{req:"제목: 자동화 장비 반출 요청\n장비: 전동견인장비 (관리번호 EQ-T-001)\n반출 예정일: 2026-12-21\n임대 기간: 30일\n요청 업체: 가나다협력사\n담당자: 김테스트\n임대 단가: 대당 일 80,000원",
+     con:"장비명: 전동견인장비 (EQ-T-001)\n임대인 / 임차인: 본사 장비관리팀 / 가나다협력사\n담당자: 김테스트\n임대 기간: 2026-12-21 ~ 2027-01-10 (30일)\n임대 단가: 대당 일 80,000원"}
+};
+var SAMPLE_HIST=[
+  ["전동견인장비","EQ-T-001","2026-12-07","2027-01-05","30일","반출중"],
+  ["전동견인장비","EQ-T-002","2026-12-08","2026-12-21","14일","반출중"],
+  ["자동운반장비","EQ-A-003","2026-12-09","2026-12-15","7일","반납예정"],
+  ["전동견인장비","EQ-T-001","2026-11-10","2026-11-23","14일","반납완료"],
+  ["자동운반장비","EQ-A-004","2026-12-14","2027-01-12","30일","반출중"],
+  ["전동견인장비","EQ-T-005","2026-12-01","2026-12-21","21일","반출중"],
+  ["자동운반장비","EQ-A-006","2026-11-16","2026-11-25","10일","반납완료"]
+];
+
+/* ---------- 날짜 계산 (규칙) ---------- */
+function toUTC(s){var p=s.split('-');return Date.UTC(+p[0],+p[1]-1,+p[2]);}
+function fmt(t){var d=new Date(t);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');}
+function addDays(s,n){return fmt(toUTC(s)+n*86400000);}
+function diffDays(a,b){return Math.round((toUTC(b)-toUTC(a))/86400000);}
+function validDate(s){return ISO.test(s)&&fmt(toUTC(s))===s;}
+
+/* ---------- 읽기 (규칙: 항목명 뒤의 값을 정규식으로 찾음) ---------- */
+function m1(text,re){var m=text.match(re);return m?m[1].trim():'';}
+function parseDoc(text,kind){
+  var r={};
+  var rawName=m1(text,/^[ \t]*장비(?:명)?[ \t]*[:：][ \t]*(.+)$/m);
+  r['장비명']=rawName.replace(/\(.*?\)/g,'').trim();
+  r['관리번호']=m1(rawName+'\n'+text,/\b([A-Z]{2}-[A-Z]-\d{3})\b/);
+  var range=text.match(/(\d{4}-\d{2}-\d{2})\s*[~～]\s*(\d{4}-\d{2}-\d{2})/);
+  var start=m1(text,/반출\s*(?:예정)?일\s*[:：]\s*(\d{4}-\d{2}-\d{2})/);
+  if(!start&&range)start=range[1];
+  r['반출일']=start;
+  r['반납예정일']=range?range[2]:m1(text,/반납\s*(?:예정)?일\s*[:：]\s*(\d{4}-\d{2}-\d{2})/);
+  var vendor=m1(text,/임대인\s*\/\s*임차인\s*[:：]\s*[^\/\n]+\/\s*(.+)/);
+  if(!vendor)vendor=m1(text,/(?:요청\s*)?업체(?:명)?\s*[:：]\s*(.+)/);
+  r['업체명']=vendor;
+  r['담당자명']=m1(text,/담당자(?:명)?\s*[:：]\s*(.+)/);
+  r['임대단가']=m1(text,/단가\s*[:：][^\d\n]*([\d,]+)/).replace(/,/g,'');
+  var days=m1(text,/임대\s*기간\s*[:：]\s*(\d+)\s*일/)||m1(text,/임대\s*기간[^\n]*?\((\d+)\s*일\)/);
+  r['임대기간']=days?days+'일':'';
+  r._range=range?{s:range[1],e:range[2]}:null;
+  return r;
+}
+
+var FIELDS=['장비명','관리번호','반출일','반납예정일','업체명','담당자명','임대단가','임대기간'];
+
+/* ---------- 대조 (규칙) ---------- */
+function compare(req,con){
+  return FIELDS.map(function(f){
+    var a=req[f],b=con[f],st,fin='';
+    if(a&&b){ if(a===b){st='ok';fin=a;} else st='bad'; }
+    else if(a||b){ st='warn'; fin=a||b; }
+    else st='none';
+    return {f:f,a:a,b:b,st:st,fin:fin};
+  });
+}
+function dateChecks(req,con){
+  var out=[];
+  var start=req['반출일']||con['반출일'];
+  var daysTxt=req['임대기간']||con['임대기간'];
+  var days=daysTxt?parseInt(daysTxt,10):0;
+  var end=con['반납예정일'];
+  if(start&&days&&end&&validDate(start)&&validDate(end)){
+    var inc=addDays(start,days-1),exc=addDays(start,days);
+    var msg='반납예정일 '+end+' / 계산값: 당일 포함 '+inc+', 당일 미포함 '+exc;
+    if(end===inc)out.push({st:'ok',t:msg+' → 당일 포함 방식과 일치'});
+    else if(end===exc)out.push({st:'ok',t:msg+' → 당일 미포함 방식과 일치'});
+    else out.push({st:'bad',t:msg+' → 두 방식 모두와 불일치'});
+    out.push({st:'warn',t:'반출일 당일을 1일로 세는지는 아직 확인되지 않았습니다. 기준이 정해지면 판정이 확정됩니다.'});
+  } else {
+    out.push({st:'warn',t:'반납예정일 검산에 필요한 값(반출일, 기간, 반납예정일)이 부족해 계산하지 못했습니다. 미확인.'});
+  }
+  var rg=con._range, stated=con['임대기간']?parseInt(con['임대기간'],10):0;
+  if(rg&&stated&&validDate(rg.s)&&validDate(rg.e)){
+    var span=diffDays(rg.s,rg.e)+1;
+    if(stated===span||stated===span-1)out.push({st:'ok',t:'계약서 기간 표기 '+stated+'일 / 날짜 범위 '+rg.s+' ~ '+rg.e+' ('+span+'일) → 일치'});
+    else out.push({st:'bad',t:'계약서 기간 표기 '+stated+'일 / 날짜 범위 '+rg.s+' ~ '+rg.e+' ('+span+'일) → 불일치'});
+  }
+  return out;
+}
+
+/* ---------- 화면 ---------- */
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]});}
+var TAG={ok:'<span class="tag ok">일치</span>',bad:'<span class="tag bad">불일치</span>',warn:'<span class="tag warn">한쪽에만 있음</span>',none:'<span class="tag warn">미확인</span>'};
+
+function render(){
+  var req=parseDoc($('reqText').value,'req'),con=parseDoc($('conText').value,'con');
+  if(!$('reqText').value.trim()&&!$('conText').value.trim()){alert('신청서와 계약서 텍스트를 붙여넣어 주세요.');return;}
+  var rows=compare(req,con), checks=dateChecks(req,con);
+  current={rows:rows,checks:checks};
+  var tb=$('cmpTable').tBodies[0];tb.innerHTML='';
+  rows.forEach(function(r,i){
+    var tr=document.createElement('tr');
+    if(r.st==='bad')tr.className='bad';else if(r.st==='warn'||r.st==='none')tr.className='warn';
+    var money=function(v){return r.f==='임대단가'&&v?v.replace(/\B(?=(\d{3})+(?!\d))/g,',')+'원/일':v;};
+    tr.innerHTML='<td>'+esc(r.f)+'</td><td>'+(r.a?esc(money(r.a)):'<span class="note">없음</span>')+'</td><td>'+(r.b?esc(money(r.b)):'<span class="note">없음</span>')+'</td><td>'+TAG[r.st]+'</td><td></td>';
+    var td=tr.cells[4];
+    var inp=document.createElement('input');inp.type='text';inp.value=r.fin;inp.dataset.i=i;
+    inp.placeholder=r.st==='bad'?'아래 버튼으로 고르거나 직접 입력':(r.st==='none'?'미확인: 직접 입력':'');
+    inp.addEventListener('input',gate);td.appendChild(inp);
+    if(r.st==='bad'){
+      [['신청서 값',r.a],['계약서 값',r.b]].forEach(function(p){
+        var b=document.createElement('button');b.className='sec mini';b.textContent=p[0];b.style.marginLeft='4px';
+        b.addEventListener('click',function(){inp.value=p[1];gate();});td.appendChild(b);
+      });
+    }
+    tb.appendChild(tr);
+  });
+  $('checks').innerHTML=checks.map(function(c){return '<div class="chk '+c.st+'">'+(c.st==='ok'?'확인: ':c.st==='bad'?'불일치: ':'참고: ')+esc(c.t)+'</div>';}).join('');
+  $('approve').checked=false;$('addMsg').textContent='';
+  $('secCheck').classList.remove('hide');
+  gate();
+}
+function finals(){
+  var o={};
+  Array.prototype.forEach.call($('cmpTable').querySelectorAll('input[type=text]'),function(inp){o[FIELDS[+inp.dataset.i]]=inp.value.trim();});
+  return o;
+}
+function gate(){
+  if(!current){return;}
+  var f=finals(),why=[];
+  current.rows.forEach(function(r){if(r.st==='bad'&&!f[r.f])why.push(r.f+' 값을 선택하세요');});
+  if(!validDate(f['반출일']||''))why.push('반출일은 YYYY-MM-DD 형식이어야 합니다');
+  if(!validDate(f['반납예정일']||''))why.push('반납예정일은 YYYY-MM-DD 형식이어야 합니다');
+  if(!f['장비명'])why.push('장비명이 비어 있습니다');
+  if(!$('approve').checked)why.push('승인 체크가 필요합니다');
+  $('btnAdd').disabled=why.length>0;
+  $('addMsg').textContent=why.length?'추가하려면: '+why.join(' / '):'';
+}
+function addHist(){
+  var f=finals();
+  history.push([f['장비명'],f['관리번호'],f['반출일'],f['반납예정일'],f['임대기간'],$('statusSel').value,f['업체명'],f['담당자명'],f['임대단가']]);
+  $('addMsg').textContent='이력에 추가했습니다. (원본 이력 엑셀에는 CSV를 내려받아 직접 반영하세요.)';
+  $('approve').checked=false;$('btnAdd').disabled=true;
+  renderHist();renderWeek();
+}
+function renderHist(){
+  var tb=$('histTable').tBodies[0];tb.innerHTML='';
+  history.forEach(function(r){
+    var tr=document.createElement('tr');
+    tr.innerHTML=[0,1,2,3,4,5,6,7,8].map(function(i){
+      var v=r[i];if(i===8&&v)v=v.replace(/\B(?=(\d{3})+(?!\d))/g,',');
+      return '<td>'+(v?esc(v):'-')+'</td>';}).join('');
+    tb.appendChild(tr);
+  });
+  $('histEmpty').classList.toggle('hide',history.length>0);
+}
+function monday(s){var t=toUTC(s),d=new Date(t).getUTCDay();return fmt(t-((d+6)%7)*86400000);}
+function renderWeek(){
+  var s=$('weekDate').value;if(!validDate(s))return;
+  var a=monday(s),b=addDays(a,6);
+  $('weekRange').textContent='집계 기간: '+a+' ~ '+b+' (월~일)';
+  var out=0,ret=0,v={};
+  history.forEach(function(r){
+    if(r[2]>=a&&r[2]<=b){out++;var k=r[6]||'미기재';v[k]=(v[k]||0)+1;}
+    if(r[3]>=a&&r[3]<=b)ret++;
+  });
+  $('kOut').textContent=out;$('kRet').textContent=ret;
+  var tb=$('vendTable').tBodies[0];tb.innerHTML='';
+  Object.keys(v).forEach(function(k){var tr=document.createElement('tr');tr.innerHTML='<td>'+esc(k)+'</td><td>'+v[k]+'</td>';tb.appendChild(tr);});
+  if(!Object.keys(v).length)tb.innerHTML='<tr><td colspan="2" class="note">해당 주 반출 건이 없습니다.</td></tr>';
+  window._week={a:a,b:b,out:out,ret:ret,v:v};
+}
+function copyWeek(){
+  var w=window._week;if(!w)return;
+  var t='[초안, 사람 승인 전] 주간 반출입 현황 ('+w.a+' ~ '+w.b+')\n반출 건수\t'+w.out+'\n반납예정 건수\t'+w.ret+'\n업체명\t반출 건수\n'+Object.keys(w.v).map(function(k){return k+'\t'+w.v[k];}).join('\n');
+  var done=function(){$('copyMsg').textContent='복사했습니다.';};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,function(){prompt('복사하세요',t);});
+  else prompt('복사하세요',t);
+}
+function csv(){
+  if(!history.length){alert('내려받을 이력이 없습니다.');return;}
+  var head=['장비명','관리번호','반출일','반납예정일','기간','상태','업체명','담당자명','단가(일)'];
+  var q=function(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+  var txt='﻿'+[head].concat(history).map(function(r){return r.map(q).join(',');}).join('\r\n');
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));
+  a.download='이력_초안.csv';document.body.appendChild(a);a.click();a.remove();
+}
+
+/* ---------- 연결 ---------- */
+$('btnRun').addEventListener('click',render);
+$('approve').addEventListener('change',gate);
+$('btnAdd').addEventListener('click',addHist);
+$('btnClear').addEventListener('click',function(){$('reqText').value='';$('conText').value='';$('secCheck').classList.add('hide');current=null;});
+Array.prototype.forEach.call(document.querySelectorAll('[data-sample]'),function(b){
+  b.addEventListener('click',function(){var s=SAMPLES[b.dataset.sample];$('reqText').value=s.req;$('conText').value=s.con;render();});
+});
+$('btnLoadSample').addEventListener('click',function(){
+  SAMPLE_HIST.forEach(function(r){history.push(r.concat(['','','']));});renderHist();renderWeek();
+});
+$('btnCsv').addEventListener('click',csv);
+$('btnCopy').addEventListener('click',copyWeek);
+$('weekDate').addEventListener('change',renderWeek);
+$('weekDate').value=fmt(Date.now());
+renderHist();renderWeek();
+})();
+</script>
+</body>
+</html>
