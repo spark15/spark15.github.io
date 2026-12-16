@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>설계질의서 접수 점검 에이전트</title>
+<style>
+  :root{
+    --bg:#f4f5f7; --card:#fff; --ink:#1c2230; --muted:#667085; --line:#e2e5eb;
+    --ok:#1a7f4b; --okbg:#e5f4ec; --warn:#a85a00; --warnbg:#fff0dc; --bad:#b42318; --badbg:#fde8e6;
+    --accent:#2457c5; --accentbg:#e8eefb;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+  header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 24px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  header h1{margin:0;font-size:19px;flex:1 1 320px}
+  header h1 small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:2px}
+  .badge{font-size:12.5px;background:var(--accentbg);color:var(--accent);padding:4px 10px;border-radius:99px;font-weight:700}
+  main{max-width:1200px;margin:0 auto;padding:18px 20px 40px;display:grid;gap:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .card h2{margin:0 0 10px;font-size:15.5px}
+  .sub{color:var(--muted);font-size:13px;margin:-4px 0 10px}
+
+  /* process */
+  .flow{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+  @media(max-width:980px){.flow{grid-template-columns:repeat(2,1fr)}}
+  .step{border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12.5px;background:#fafbfc;position:relative}
+  .step b{display:block;font-size:13px;margin-bottom:4px}
+  .step.mine{background:var(--accentbg);border-color:#b9ccf1}
+  .step.hot{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad) inset}
+  .step .mark{display:block;font-size:11.5px;font-weight:700;color:var(--bad);margin-top:4px}
+  .step .here{display:block;font-size:11.5px;font-weight:700;color:var(--accent);margin-top:4px}
+  .t{display:inline-block;font-size:11px;padding:0 6px;border-radius:4px;margin:1px 2px 1px 0;border:1px solid var(--line);background:#fff;color:var(--muted)}
+  .t.r{color:#175cd3;border-color:#b2ccff}
+  .t.a{color:#6941c6;border-color:#d9d6fe}
+  .t.h{color:#b54708;border-color:#fedf89}
+  .legend{font-size:12.5px;color:var(--muted);margin-top:8px}
+
+  /* input */
+  textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:13.5px/1.5 inherit;color:inherit;resize:vertical}
+  input[type=text]{border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;width:160px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  button,.filebtn{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);padding:7px 13px;border-radius:8px;cursor:pointer}
+  button:hover,.filebtn:hover{background:#f0f2f6}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:#1d46a3}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .filebtn input{display:none}
+  .hint{font-size:12.5px;color:var(--muted)}
+
+  /* summary */
+  .stats{display:flex;gap:10px;flex-wrap:wrap}
+  .stat{flex:1 1 130px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:#fafbfc}
+  .stat b{display:block;font-size:22px}
+  .gate{margin-top:10px;padding:10px 12px;border-radius:8px;font-weight:700}
+  .gate.pass{background:var(--okbg);color:var(--ok)}
+  .gate.fail{background:var(--badbg);color:var(--bad)}
+  .gate.none{background:#eef0f4;color:var(--muted);font-weight:400}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:top}
+  th{color:var(--muted);font-size:12.5px;font-weight:600;white-space:nowrap}
+  tr.pick{background:var(--accentbg)}
+  tbody tr.clickable{cursor:pointer}
+  tbody tr.clickable:hover{background:#f3f5f9}
+  .tablewrap{overflow-x:auto}
+  .chip{display:inline-block;min-width:44px;text-align:center;padding:1px 6px;border-radius:99px;font-size:12px;font-weight:700}
+  .chip.ok{background:var(--okbg);color:var(--ok)}
+  .chip.warn{background:var(--warnbg);color:var(--warn)}
+  .chip.bad{background:var(--badbg);color:var(--bad)}
+  .chip.na{background:#eef0f4;color:var(--muted)}
+  .star{color:var(--bad);font-size:11.5px;margin-left:4px}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:860px){.grid2{grid-template-columns:1fr}}
+  pre{white-space:pre-wrap;word-break:break-word;background:#f7f8fa;border:1px solid var(--line);border-radius:8px;padding:10px;margin:0 0 8px;font:13px/1.65 "Malgun Gothic",system-ui,sans-serif}
+  .note{color:var(--muted);font-size:12.5px;margin-top:6px}
+  .empty{color:var(--muted);padding:6px 0}
+  .confirm{display:flex;gap:8px;align-items:flex-start;background:var(--warnbg);border-radius:8px;padding:9px 12px;margin-top:12px;font-size:14px}
+  .confirm input{margin-top:4px}
+  details summary{cursor:pointer;font-weight:700;font-size:15.5px}
+  details table{margin-top:10px}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1c2230;color:#fff;padding:8px 16px;border-radius:8px;font-size:14px;z-index:9}
+</style>
+</head>
+<body>
+<header>
+  <h1>설계질의서 접수 점검 에이전트<small>들어온 질의서에서 빠진 정보를 먼저 찾아 줍니다. 설계 판단, 발송, 결재는 사람이 합니다.</small></h1>
+  <span class="badge">가짜 데이터만 사용</span>
+  <span class="badge">입력은 이 브라우저 안에서만 처리</span>
+</header>
+
+<main>
+  <!-- 처리 순서 -->
+  <section class="card">
+    <h2>처리 순서</h2>
+    <div class="sub">푸른 칸이 이 화면이 하는 일입니다. 나머지는 사람이 합니다.</div>
+    <div class="flow" id="flow"></div>
+    <div class="legend"><span class="t r">(규칙)</span> 형식과 라벨로 확정 &nbsp; <span class="t a">(AI 판단)</span> 표현이 달라 규칙으로 못 잡는 것 &nbsp; <span class="t h">(사람)</span> 확인과 결정</div>
+  </section>
+
+  <!-- 입력 -->
+  <section class="card">
+    <h2>1. 질의서 넣기</h2>
+    <div class="sub">샘플 불러오기, 엑셀에서 복사해 붙여넣기, CSV 파일 열기 중 하나를 고르세요. 엑셀은 열 이름이 <b>번호 / 질의서 본문(요약) / 의도한 누락</b>이면 그대로 붙여넣을 수 있습니다. 질의서 한 건만 넣어도 됩니다.</div>
+    <textarea id="input" placeholder="여기에 붙여넣으세요.&#10;(표 형식이면 여러 건, 문장만 있으면 한 건으로 처리합니다)"></textarea>
+    <div class="row">
+      <label class="hint" for="oneId">한 건일 때 번호</label>
+      <input type="text" id="oneId" placeholder="예: Q-009">
+      <button class="primary" id="btnRun">점검하기</button>
+      <button id="btnSample">샘플 8건 불러오기</button>
+      <label class="filebtn">CSV 파일 열기<input type="file" id="file" accept=".csv,.tsv,.txt"></label>
+      <button id="btnClear">비우기</button>
+    </div>
+    <div class="hint" style="margin-top:6px">'의도한 누락' 열은 점검에 쓰지 않고, 결과를 사람 판정과 맞춰 볼 때만 씁니다.</div>
+  </section>
+
+  <!-- 결과 요약 -->
+  <section class="card">
+    <h2>2. 점검 결과</h2>
+    <div class="stats">
+      <div class="stat"><b id="sAll">0</b>점검</div>
+      <div class="stat"><b id="sOk">0</b>접수 가능</div>
+      <div class="stat"><b id="sBad">0</b>보완 필요</div>
+      <div class="stat"><b id="sMatch">-</b>사람 판정과 일치</div>
+    </div>
+    <div id="gate" class="gate none">'의도한 누락' 열이 있는 표를 넣으면 합격선(8건 중 8건, 판정만 같으면 합격)과 비교합니다.</div>
+    <div class="tablewrap" style="margin-top:12px">
+      <table>
+        <thead><tr id="thead"></tr></thead>
+        <tbody id="tbody"><tr><td class="empty">아직 점검한 질의서가 없습니다.</td></tr></tbody>
+      </table>
+    </div>
+    <div class="note">행을 누르면 아래에 그 건의 상세가 열립니다.</div>
+  </section>
+
+  <!-- 상세 -->
+  <section class="card" id="detail" hidden>
+    <h2 id="dTitle"></h2>
+    <div class="grid2">
+      <div>
+        <div class="hint" style="font-weight:700;margin-bottom:4px">질의서 원문</div>
+        <pre id="dText"></pre>
+        <div class="hint" style="font-weight:700;margin:10px 0 4px">항목별 점검 <span class="t r">(규칙)</span><span class="t a">(AI 판단)</span></div>
+        <table><thead><tr><th>항목</th><th>상태</th><th>원문에서 찾은 내용</th></tr></thead><tbody id="dChecks"></tbody></table>
+      </div>
+      <div>
+        <div class="hint" style="font-weight:700;margin-bottom:4px">되묻기 문구 초안 <span class="t a">(AI 판단)</span><span class="t h">발송은 사람</span></div>
+        <div id="dAsk"></div>
+        <div class="hint" style="font-weight:700;margin:12px 0 4px">변경점 LIST 행 초안 <span class="t r">(규칙)</span> — 원문 그대로, 요약·추측 없음</div>
+        <div id="dList"></div>
+      </div>
+    </div>
+    <label class="confirm"><input type="checkbox" id="chk"><span><b>원본 질의서와 맞춰 보았습니다.</b> 확인한 건만 LIST 복사 대상이 됩니다. 되묻기 발송과 LIST 등록은 직접 해 주세요.</span></label>
+  </section>
+
+  <!-- LIST 복사 -->
+  <section class="card">
+    <h2>3. 변경점 LIST에 옮기기</h2>
+    <div class="row" style="margin-top:0">
+      <button id="btnCopyList">확인한 접수 가능 건 LIST 복사 (엑셀 붙여넣기용)</button>
+      <span class="hint" id="copyInfo">확인 표시를 한 접수 가능 건: 0건</span>
+    </div>
+    <div class="note">열 구성은 임시입니다 (질의번호, 공종, 변경 내용, 사유, 도면번호, 상태). 실제 엑셀 LIST 열이 정해지면 맞춥니다.</div>
+  </section>
+
+  <!-- 추후 확인 -->
+  <section class="card">
+    <details>
+      <summary>추후 확인 사항 (아직 정해지지 않았거나 부정확한 것)</summary>
+      <table>
+        <thead><tr><th>항목</th><th>상태</th></tr></thead>
+        <tbody>
+          <tr><td>엑셀 변경점 LIST의 열 구성, 공종별 시트</td><td>미확인. 위 LIST 열은 임시</td></tr>
+          <tr><td>"불명확"과 "없음"의 세부 기준</td><td>미확인. 이 화면은 기본 기준을 씀</td></tr>
+          <tr><td>도면 번호에 리비전까지 있어야 "있음"인지</td><td>미확인. 지금은 번호만 있으면 "있음"</td></tr>
+          <tr><td>회신 결재선, 공종 분류표, 정산 단계 유무</td><td>미확인</td></tr>
+          <tr><td>접수 점검이 진짜 병목인지</td><td>가설. 3일, 10건 중 5건, 반나절은 사용자 진술이며 실측 아님</td></tr>
+          <tr><td>(AI 판단) 단계</td><td>이 화면은 AI를 호출하지 않고 규칙으로 근사함. 라벨 없는 문장은 "불명확"으로 표시해 사람에게 넘김</td></tr>
+          <tr><td>샘플 8건의 정상/보완 필요 비율</td><td>우리가 만든 값이며 현장 비율이 아님</td></tr>
+          <tr><td>실제 질의서 문체</td><td>가짜 데이터로만 시험함</td></tr>
+        </tbody>
+      </table>
+    </details>
+  </section>
+</main>
+
+<script>
+/* ---------- 데이터 ---------- */
+const SAMPLE = [
+ ["Q-001","3층 계단실 벽체 두께를 200mm에서 250mm로 변경 요청. 사유: 구조검토 결과 반영. 도면 S-301 Rev.B → Rev.C. 공종: 철근콘크리트. 첨부: 구조검토서.","없음 (정상)"],
+ ["Q-002","지하 1층 배관 경로 변경 필요. 도면 M-102 참조.","변경 사유 없음, 변경 전후 비교 없음, 공종 불명확, 첨부 없음"],
+ ["Q-003","외벽 마감재를 석재에서 금속패널로 변경하고 싶음. 공종: 외장.","변경 사유 없음, 도면 번호 없음, 첨부 없음"],
+ ["Q-004","옥상 방수층 사양 변경. 도면 A-501 Rev.A → Rev.B. 변경 전 우레탄 2mm, 변경 후 시트방수 1.5mm. 공종: 방수. 첨부: 방수 상세도.","변경 사유 없음"],
+ ["Q-005","5층 복도 천장 높이를 2.7m에서 2.6m로 조정. 사유: 설비 덕트 간섭.","도면 번호 없음, 공종 불명확, 첨부 없음"],
+ ["Q-006","2층 사무실 출입문을 여닫이에서 미서기로 변경. 사유: 복도 폭 확보. 도면 A-210 Rev.A → Rev.B. 공종: 창호. 첨부: 평면 비교도.","없음 (정상)"],
+ ["Q-007","지하 주차장 바닥 마감을 에폭시에서 우레탄으로 변경 검토 요청.","변경 사유 없음, 도면 번호 없음, 공종 없음, 첨부 없음"],
+ ["Q-008","3층 전기실 분전반 위치 이동. 사유: 유지보수 동선 확보. 도면 E-305 Rev.A 참조. 공종: 전기.","변경 전후 비교 없음, 첨부 없음"]
+];
+const PASS_LINE = 8;   // 합격선: 샘플 8건 중 8건, 판정만 같으면 합격
+
+const STEPS = [
+ {n:"1. 질의서 접수", tags:["r","h"], mine:true},
+ {n:"2. 접수 점검", tags:["r","a","h"], mine:true, hot:"인터뷰로 본 병목 (실측 전 가설)"},
+ {n:"3. 되묻기", tags:["a","h"], mine:true},
+ {n:"4. 설계질의서 검토", tags:["a","h"], hot:"사용자가 표시한 병목"},
+ {n:"5. 시방서내용검토", tags:["a","h"]},
+ {n:"6. 공종별시방서내용검토", tags:["a","h"]},
+ {n:"7. 변경점 LIST 기록", tags:["r","h"], mine:true},
+ {n:"8. 회신 (Output)", tags:["r","h"]}
+];
+const TAGNAME = {r:"(규칙)", a:"(AI 판단)", h:"(사람)"};
+
+const ITEMS = [
+ ["reason","변경 사유와 배경",true,"변경 사유"],
+ ["ba","변경 전후 비교",false,"변경 전후"],
+ ["drawing","도면 번호·리비전",false,"도면"],
+ ["trade","공종",false,"공종"],
+ ["place","위치",false,"위치"],
+ ["attach","첨부 자료",false,"첨부"]
+];
+const LABEL = {ok:"있음",warn:"불명확",bad:"없음"};
+const TRADES = ["철근콘크리트","콘크리트","철골","방수","외장","내장","마감","도장","미장","조적","창호","금속","석공","설비","배관","기계","전기","소방","토목","조경","가설","단열"];
+
+/* ---------- 점검 로직 ---------- */
+function splitSentences(t){ return t.split(/(?<=[.。])\s+|\n+/).map(s=>s.trim()).filter(Boolean); }
+function labelVal(text,label){
+  const m = text.match(new RegExp(label+"\\s*[:：]\\s*([^.\\n。]+)"));
+  return m ? m[1].trim() : null;
+}
+
+function analyze(id,text){
+  const c = {};
+  const sents = splitSentences(text);
+
+  // 변경 사유 — 라벨은 (규칙), 라벨 없는 암시는 불명확
+  let v = labelVal(text,"사유");
+  if(v) c.reason = {st:"ok", val:v};
+  else {
+    const s = sents.find(x=>/(이유|원인|때문|간섭|결과\s*반영|협의|민원|현장\s*여건|요청에\s*따라)/.test(x));
+    c.reason = s ? {st:"warn", val:s} : {st:"bad", val:""};
+  }
+
+  // 변경 전후
+  const ba = text.match(/변경\s*전\s*[:：]?\s*([^,.\n]+?)\s*[,，]?\s*변경\s*후\s*[:：]?\s*([^.\n。]+(?:\.\d+[^.\n。]*)?)/);
+  const f = text.match(/(\d+(?:\.\d+)?\s*[a-zA-Z㎜㎝㎡]*)\s*에서\s*(\d+(?:\.\d+)?\s*[a-zA-Z㎜㎝㎡]*)\s*(?:으)?로/)
+         || text.match(/([가-힣A-Za-z0-9]+)\s*에서\s*([가-힣A-Za-z0-9]+?)\s*(?:으)?로\s/);
+  if(ba) c.ba = {st:"ok", val:ba[1].trim()+" → "+ba[2].trim()};
+  else if(f) c.ba = {st:"ok", val:f[1].trim()+" → "+f[2].trim()};
+  else if(/변경\s*(전|후)/.test(text)) c.ba = {st:"warn", val:"변경 전 또는 변경 후 한쪽만 있음"};
+  else c.ba = {st:"bad", val:""};
+
+  // 도면 번호
+  const dr = text.match(/\b[A-Z]{1,3}-\d{2,4}(?:\s*Rev\.?\s*[A-Z0-9]+(?:\s*(?:→|->)\s*(?:Rev\.?\s*)?[A-Z0-9]+)?)?/);
+  if(dr) c.drawing = {st:"ok", val:dr[0].replace(/\s+/g," ").trim()};
+  else if(/도면/.test(text)) c.drawing = {st:"warn", val:"'도면'이라는 말은 있으나 번호가 없음"};
+  else c.drawing = {st:"bad", val:""};
+
+  // 공종
+  v = labelVal(text,"공종");
+  if(v) c.trade = {st:"ok", val:v};
+  else {
+    const k = TRADES.find(t=>text.includes(t));
+    c.trade = k ? {st:"warn", val:"'"+k+"'만 언급됨 (공종으로 적혀 있지 않음)"} : {st:"bad", val:""};
+  }
+
+  // 위치
+  const loc = text.match(/(지하\s*\d*\s*층|\d+\s*층|옥상|외벽|지붕|[가-힣A-Z0-9]+동|복도|계단실|로비|주차장|기계실|전기실|사무실)/g);
+  c.place = loc ? {st:"ok", val:[...new Set(loc)].join(", ")} : {st:"bad", val:""};
+
+  // 첨부
+  v = labelVal(text,"첨부");
+  if(v) c.attach = {st:"ok", val:v};
+  else if(/첨부/.test(text)) c.attach = {st:"warn", val:"'첨부'라는 말은 있으나 자료명이 없음"};
+  else c.attach = {st:"bad", val:""};
+
+  // 변경 내용: 라벨 문장을 뺀 첫 문장, 원문 그대로
+  const content = sents.find(s=>!/^(사유|공종|첨부|도면|변경\s*전)/.test(s) && /(변경|조정|교체|추가|삭제|수정|이동)/.test(s)) || sents[0] || "";
+  return {id, text, content: content.replace(/[.。]$/,""), c};
+}
+const missing = r => ITEMS.filter(([k])=>r.c[k].st!=="ok");
+const verdict = r => missing(r).length ? "보완 필요" : "접수 가능";
+
+function humanVerdict(note){
+  if(note==null || note==="") return null;
+  return /^없음/.test(note.trim()) ? "접수 가능" : "보완 필요";
+}
+
+function askText(r){
+  const m = missing(r);
+  if(!m.length) return "";
+  const what = {
+    reason:"변경 사유와 배경 (왜 바꿔야 하는지, 어떤 검토나 협의 결과인지)",
+    ba:"변경 전과 변경 후 내용 비교",
+    drawing:"관련 도면 번호와 리비전",
+    trade:"해당 공종",
+    place:"변경 위치 (동, 층, 구역)",
+    attach:"관련 첨부 자료"
+  };
+  return "안녕하세요. 설계질의서 "+r.id+" 접수 확인 중입니다.\n검토를 위해 아래 내용을 보완해 주시면 감사하겠습니다.\n\n"
+    + m.map(([k],i)=>(i+1)+". "+what[k]+(r.c[k].st==="warn"?" (현재 내용만으로는 분명하지 않습니다)":"")).join("\n")
+    + "\n\n보완 자료를 받는 대로 검토를 이어가겠습니다. 감사합니다.";
+}
+
+const HEAD = ["질의번호","공종","변경 내용","사유","도면번호","상태"];
+function listRow(r){
+  const ok = k => r.c[k].st==="ok" ? r.c[k].val : "(확인 필요)";
+  return [r.id, ok("trade"), r.content||"(확인 필요)", ok("reason"), ok("drawing"), missing(r).length?"보완 요청":"검토 중"];
+}
+
+/* ---------- 표 파싱 ---------- */
+function parseTable(text){
+  const first = text.split(/\r?\n/)[0] || "";
+  const d = first.includes("\t") ? "\t" : (first.includes(",") ? "," : null);
+  if(!d) return null;
+  const rows=[]; let row=[], cur="", q=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(q){
+      if(ch==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=ch;
+    } else if(ch==='"'){ q=true; }
+    else if(ch===d){ row.push(cur); cur=""; }
+    else if(ch==="\n"||ch==="\r"){
+      if(ch==="\r"&&text[i+1]==="\n") i++;
+      row.push(cur); cur=""; if(row.some(x=>x.trim()!=="")) rows.push(row); row=[];
+    } else cur+=ch;
+  }
+  row.push(cur); if(row.some(x=>x.trim()!=="")) rows.push(row);
+  if(rows.length<2) return null;
+  const h = rows[0].map(x=>x.trim());
+  const ci = h.findIndex(x=>x.includes("번호")), ct = h.findIndex(x=>x.includes("본문")), cn = h.findIndex(x=>x.includes("누락"));
+  if(ci<0||ct<0) return null;
+  return rows.slice(1).map(r=>({id:(r[ci]||"").trim(), text:(r[ct]||"").trim(), note: cn>=0 ? (r[cn]||"").trim() : null}))
+             .filter(x=>x.id||x.text);
+}
+
+/* ---------- 상태 ---------- */
+let results = [];       // {r, human}
+let picked = -1;
+const confirmed = new Set();
+
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function toast(m){ const d=document.createElement("div"); d.className="toast"; d.textContent=m; document.body.appendChild(d); setTimeout(()=>d.remove(),1500); }
+function copy(t){
+  const ok=()=>toast("복사했습니다");
+  const fb=()=>{ const a=document.createElement("textarea"); a.value=t; document.body.appendChild(a); a.select(); try{document.execCommand("copy");ok();}catch(e){toast("복사에 실패했습니다");} a.remove(); };
+  if(navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok,fb); else fb();
+}
+
+/* ---------- 화면 ---------- */
+function renderFlow(){
+  document.getElementById("flow").innerHTML = STEPS.map(s=>
+    "<div class='step"+(s.mine?" mine":"")+(s.hot?" hot":"")+"'><b>"+esc(s.n)+"</b>"
+    + s.tags.map(t=>"<span class='t "+t+"'>"+TAGNAME[t]+"</span>").join("")
+    + (s.hot?"<span class='mark'>"+esc(s.hot)+"</span>":"")
+    + (s.mine?"<span class='here'>이 화면이 도움</span>":"")
+    + "</div>").join("");
+}
+
+function render(){
+  const hasHuman = results.some(x=>x.human);
+  const bad = results.filter(x=>verdict(x.r)==="보완 필요").length;
+  document.getElementById("sAll").textContent = results.length;
+  document.getElementById("sBad").textContent = bad;
+  document.getElementById("sOk").textContent = results.length-bad;
+
+  const thead = document.getElementById("thead");
+  thead.innerHTML = "<th>번호</th>"+ITEMS.map(i=>"<th>"+i[3]+"</th>").join("")+"<th>판정</th>"+(hasHuman?"<th>사람 판정</th><th>일치</th>":"")+"<th>원본 확인</th>";
+
+  const gate = document.getElementById("gate");
+  const sMatch = document.getElementById("sMatch");
+  if(hasHuman){
+    const cmp = results.filter(x=>x.human);
+    const same = cmp.filter(x=>verdict(x.r)===x.human).length;
+    sMatch.textContent = same+" / "+cmp.length;
+    const pass = cmp.length>=PASS_LINE && same>=PASS_LINE && same===cmp.length;
+    if(cmp.length<PASS_LINE){
+      gate.className="gate none";
+      gate.textContent="사람 판정이 있는 건이 "+cmp.length+"건입니다. 합격선은 "+PASS_LINE+"건 중 "+PASS_LINE+"건이라 판단할 수 없습니다.";
+    } else {
+      gate.className="gate "+(pass?"pass":"fail");
+      gate.textContent = (pass?"합격: ":"불합격: ")+cmp.length+"건 중 "+same+"건이 사람 판정과 같습니다 (합격선 "+PASS_LINE+"건 중 "+PASS_LINE+"건, 판정만 비교).";
+    }
+  } else {
+    sMatch.textContent="-";
+    gate.className="gate none";
+    gate.textContent="'의도한 누락' 열이 있는 표를 넣으면 합격선(8건 중 8건, 판정만 같으면 합격)과 비교합니다.";
+  }
+
+  document.getElementById("tbody").innerHTML = results.length ? results.map((x,i)=>{
+    const r=x.r, v=verdict(r), hv=x.human;
+    return "<tr class='clickable"+(i===picked?" pick":"")+"' data-i='"+i+"'><td><b>"+esc(r.id)+"</b></td>"
+      + ITEMS.map(([k])=>"<td><span class='chip "+r.c[k].st+"'>"+LABEL[r.c[k].st]+"</span></td>").join("")
+      + "<td><span class='chip "+(v==="접수 가능"?"ok":"bad")+"'>"+v+"</span></td>"
+      + (hasHuman ? "<td>"+(hv?"<span class='chip "+(hv==="접수 가능"?"ok":"bad")+"'>"+hv+"</span>":"<span class='chip na'>—</span>")+"</td><td>"+(hv?(hv===v?"<span class='chip ok'>일치</span>":"<span class='chip bad'>다름</span>"):"")+"</td>" : "")
+      + "<td>"+(confirmed.has(r.id)?"<span class='chip ok'>확인함</span>":"<span class='chip na'>전</span>")+"</td></tr>";
+  }).join("") : "<tr><td class='empty'>아직 점검한 질의서가 없습니다.</td></tr>";
+
+  renderDetail();
+  renderCopyInfo();
+}
+
+function renderDetail(){
+  const sec = document.getElementById("detail");
+  if(picked<0 || !results[picked]){ sec.hidden=true; return; }
+  sec.hidden=false;
+  const r = results[picked].r, v = verdict(r);
+  document.getElementById("dTitle").textContent = r.id+" · "+v+(missing(r).length?" ("+missing(r).length+"개 항목)":"");
+  document.getElementById("dText").textContent = r.text;
+  document.getElementById("dChecks").innerHTML = ITEMS.map(([k,name,star])=>
+    "<tr><td>"+name+(star?"<span class='star'>★ 가장 자주 빠짐</span>":"")+"</td><td><span class='chip "+r.c[k].st+"'>"+LABEL[r.c[k].st]+"</span></td><td>"+esc(r.c[k].val||"—")+"</td></tr>").join("");
+  const ask = askText(r);
+  document.getElementById("dAsk").innerHTML = ask
+    ? "<pre>"+esc(ask)+"</pre><button id='cpAsk'>문구 복사</button><div class='note'>초안입니다. 읽고 수정한 뒤 직접 보내 주세요. 이 화면은 보내지 않습니다.</div>"
+    : "<div class='empty'>보완할 항목이 없습니다.</div>";
+  const row = listRow(r);
+  document.getElementById("dList").innerHTML =
+    "<div class='tablewrap'><table><thead><tr>"+HEAD.map(h=>"<th>"+h+"</th>").join("")+"</tr></thead><tbody><tr>"+row.map(x=>"<td>"+esc(x)+"</td>").join("")+"</tr></tbody></table></div><div class='row'><button id='cpRow'>이 행만 복사</button></div><div class='note'>\"(확인 필요)\"는 원문에서 확인하지 못한 칸입니다.</div>";
+  document.getElementById("chk").checked = confirmed.has(r.id);
+  const a=document.getElementById("cpAsk"); if(a) a.onclick=()=>copy(ask);
+  document.getElementById("cpRow").onclick=()=>copy(row.join("\t"));
+}
+
+function renderCopyInfo(){
+  const n = results.filter(x=>verdict(x.r)==="접수 가능" && confirmed.has(x.r.id)).length;
+  document.getElementById("copyInfo").textContent = "확인 표시를 한 접수 가능 건: "+n+"건";
+}
+
+/* ---------- 이벤트 ---------- */
+function run(){
+  const text = document.getElementById("input").value.trim();
+  if(!text){ toast("질의서를 넣어 주세요"); return; }
+  const table = parseTable(text);
+  let list;
+  if(table && table.length){
+    list = table.map(t=>({r:analyze(t.id||"(번호 없음)", t.text), human:humanVerdict(t.note)}));
+  } else {
+    const id = document.getElementById("oneId").value.trim() || "Q-001";
+    list = [{r:analyze(id,text), human:null}];
+  }
+  results = list; picked = 0; confirmed.clear();
+  render();
+}
+document.getElementById("btnRun").onclick = run;
+document.getElementById("btnSample").onclick = ()=>{
+  document.getElementById("input").value = "번호\t질의서 본문(요약)\t의도한 누락\n" + SAMPLE.map(s=>s.join("\t")).join("\n");
+  run();
+};
+document.getElementById("btnClear").onclick = ()=>{
+  document.getElementById("input").value=""; document.getElementById("oneId").value="";
+  results=[]; picked=-1; confirmed.clear(); render();
+};
+document.getElementById("file").onchange = e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{
+    let t;
+    try{ t = new TextDecoder("utf-8",{fatal:true}).decode(rd.result); }
+    catch(_){ t = new TextDecoder("euc-kr").decode(rd.result); }
+    document.getElementById("input").value = t.replace(/^﻿/,"");
+    run();
+  };
+  rd.readAsArrayBuffer(f);
+  e.target.value="";
+};
+document.getElementById("tbody").onclick = e=>{
+  const tr = e.target.closest("tr[data-i]"); if(!tr) return;
+  picked = +tr.dataset.i; render();
+  document.getElementById("detail").scrollIntoView({behavior:"smooth",block:"nearest"});
+};
+document.getElementById("chk").onchange = e=>{
+  if(picked<0) return;
+  const id = results[picked].r.id;
+  if(e.target.checked) confirmed.add(id); else confirmed.delete(id);
+  render();
+};
+document.getElementById("btnCopyList").onclick = ()=>{
+  const rows = results.filter(x=>verdict(x.r)==="접수 가능" && confirmed.has(x.r.id)).map(x=>listRow(x.r).join("\t"));
+  if(!rows.length){ toast("원본과 맞춰 보고 확인 표시를 한 접수 가능 건이 없습니다"); return; }
+  copy(rows.join("\n"));
+};
+
+renderFlow(); render();
+</script>
+</body>
+</html>
