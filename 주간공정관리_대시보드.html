@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주간 공정관리 대시보드</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"맑은 고딕","Malgun Gothic",sans-serif; background:#eef1f5; color:#1f2a37; }
+  header { background:#1f3a5f; color:#fff; padding:14px 24px; display:flex; align-items:center; gap:24px; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; }
+  .tab { background:transparent; color:#c9d6e8; border:1px solid #4a6489; border-radius:6px; padding:8px 18px; cursor:pointer; font-size:14px; }
+  .tab.on { background:#fff; color:#1f3a5f; font-weight:bold; }
+  main { max-width:1200px; margin:20px auto; padding:0 16px; }
+  .card { background:#fff; border:1px solid #dde3ec; border-radius:10px; padding:18px; margin-bottom:14px; }
+  label { display:block; font-size:13px; font-weight:bold; margin:12px 0 5px; }
+  input, textarea { width:100%; padding:9px; border:1px solid #c5cedc; border-radius:6px; font:inherit; font-size:14px; }
+  textarea { resize:vertical; }
+  .row { display:flex; gap:10px; } .row > * { flex:1; }
+  button.btn { background:#1f3a5f; color:#fff; border:0; border-radius:6px; padding:10px 16px; font:inherit; font-size:14px; cursor:pointer; }
+  button.sub { background:#fff; color:#1f3a5f; border:1px solid #1f3a5f; }
+  button:disabled { opacity:.4; cursor:default; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .warn { color:#b45309; font-size:12.5px; margin-top:4px; min-height:0; }
+  .bad { border-color:#e0a030; background:#fffaf0; }
+  .itemhead { display:flex; justify-content:space-between; align-items:center; }
+  .del { background:none; border:0; color:#9aa5b5; cursor:pointer; font-size:13px; }
+  .grid { display:grid; grid-template-columns:1fr 1.25fr; gap:14px; }
+  @media (max-width:860px){ .grid { grid-template-columns:1fr; } }
+  .status { list-style:none; margin:12px 0 0; padding:0; font-size:13.5px; }
+  .status li { padding:7px 0; border-top:1px solid #edf0f5; }
+  .status small { display:block; color:#b45309; margin-top:2px; }
+  .slide { border:1px solid #c5cedc; border-radius:6px; padding:12px 14px; margin-bottom:10px; font-size:13px; background:#fff; }
+  .slide h3 { margin:0 0 8px; font-size:14px; color:#1f3a5f; display:flex; justify-content:space-between; }
+  .slide table { width:100%; border-collapse:collapse; }
+  .slide th, .slide td { border:1px solid #dde3ec; padding:5px; text-align:left; }
+  .slide th { background:#1f3a5f; color:#fff; font-weight:normal; }
+  .slide p { margin:5px 0; white-space:pre-wrap; }
+  .need { color:#d32f2f; font-weight:bold; }
+  .hint { font-size:12.5px; color:#687489; margin:6px 0 0; }
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#1f2a37; color:#fff; padding:10px 18px; border-radius:8px; font-size:14px; opacity:0; pointer-events:none; transition:opacity .2s; }
+  #toast.on { opacity:1; }
+  [hidden] { display:none !important; }
+  main:has(#dash:not([hidden])) { max-width:1440px; }
+  .dtop { display:flex; gap:14px; align-items:stretch; flex-wrap:wrap; }
+  .drop { flex:1; min-width:260px; border:2px dashed #8fa3c0; border-radius:8px; padding:14px; text-align:center; font-size:13px; color:#4a6489; cursor:pointer; background:#f7f9fc; }
+  .drop.over { background:#e3ecf9; border-color:#1f3a5f; }
+  .dbtns { display:flex; flex-direction:column; gap:6px; }
+  .dbtns .btn { padding:7px 12px; font-size:13px; }
+  .kpis { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-bottom:14px; }
+  .kpi { background:#fff; border:1px solid #dde3ec; border-top:4px solid #8fa3c0; border-radius:10px; padding:12px; }
+  .kpi.late { border-top-color:#d32f2f; } .kpi.warn { border-top-color:#e0a030; } .kpi.ok { border-top-color:#2e8b57; }
+  .kpi span { font-size:12.5px; color:#687489; display:block; } .kpi b { font-size:28px; }
+  .scroll { overflow-x:auto; margin-top:8px; }
+  .dt { width:100%; border-collapse:collapse; font-size:12.5px; }
+  .dt th, .dt td { border-bottom:1px solid #edf0f5; padding:6px 4px; text-align:center; }
+  .dt th { background:#f4f6f9; color:#4a5568; white-space:nowrap; }
+  .dt td[data-o] { white-space:nowrap; }
+  .dt td small { display:block; font-size:11px; color:#687489; } .dt td small.need { color:#d32f2f; }
+  .dt input { padding:6px 5px; font-size:12.5px; }
+  .dt .w-s { width:68px; } .dt .w-l { width:142px; } .dt .w-d { width:128px; } .dt .w-u { width:42px; } .dt .w-n { width:66px; text-align:right; }
+  .barcell { min-width:110px; }
+  .bar { height:7px; background:#edf0f5; border-radius:4px; overflow:hidden; margin:2px 0; }
+  .bar i { display:block; height:100%; }
+  .bar .p { background:#8fa3c0; } .bar .a.ok { background:#2e8b57; } .bar .a.warn { background:#e0a030; } .bar .a.late { background:#d32f2f; }
+  select { padding:9px; border:1px solid #c5cedc; border-radius:6px; font:inherit; font-size:14px; min-width:220px; background:#fff; }
+  .dt.cmp td { white-space:normal; }
+  .dt.cmp td:nth-child(-n+6) { white-space:nowrap; } .dt.cmp td:last-child { min-width:260px; }
+  .dt.cmp tr.k-worse td:first-child, .dt.cmp tr.k-new td:first-child { color:#d32f2f; font-weight:bold; }
+  .dt.cmp tr.k-better td:first-child, .dt.cmp tr.k-solved td:first-child, .dt.cmp tr.k-gone td:first-child { color:#2e8b57; font-weight:bold; }
+  .curve { position:relative; } .curve svg { width:100%; height:auto; display:block; }
+  .curve .ax { font-size:12px; fill:#687489; } .curve .lb { font-size:12.5px; fill:#1f2a37; font-weight:bold; }
+  .ctip { position:absolute; display:none; pointer-events:none; background:#1f2a37; color:#fff; font-size:12.5px; line-height:1.6; padding:7px 10px; border-radius:6px; white-space:nowrap; }
+  .ctip i { display:inline-block; width:10px; height:3px; margin-right:6px; vertical-align:middle; }
+  .kpi small { display:block; font-size:12px; font-weight:normal; color:#687489; }
+  details summary { cursor:pointer; font-size:13px; color:#4a6489; margin-top:10px; }
+  .daily td:first-child { text-align:left; white-space:nowrap; }
+  .daily .today { background:#e3ecf9; font-weight:bold; }
+  .p6wrap { overflow:auto; max-height:760px; margin-top:10px; border:1px solid #c9d1dd; }
+  .p6 { border-collapse:collapse; font-size:12px; width:100%; }
+  .p6 th { position:sticky; top:0; z-index:2; background:#dfe5ee; color:#1f2a37; font-weight:bold; border:1px solid #c9d1dd; padding:4px 5px; white-space:nowrap; }
+  .p6 td { border-bottom:1px solid #e6eaf0; border-right:1px solid #eef1f5; padding:2px 5px; white-space:nowrap; height:24px; }
+  .p6 td.n { text-align:right; } .p6 td.c { text-align:center; } .p6 td.rel { font-size:11px; color:#4a5568; max-width:230px; overflow:hidden; text-overflow:ellipsis; }
+  .p6 tr.wbs td { background:#fff6d5; font-weight:bold; } .p6 tr.wbs.top td { background:#ffeaa6; }
+  .p6 tr.crit td.nm { color:#c62828; font-weight:bold; } .p6 td.tfneg { color:#c62828; font-weight:bold; }
+  .p6 td.g { padding:0; min-width:560px; position:relative; }
+  .p6 .gb { position:absolute; height:8px; top:4px; border-radius:1px; } .p6 .gbl { position:absolute; height:4px; top:15px; background:#e5b800; }
+  .p6 .ga { background:#1f4e9c; } .p6 .gr { background:#2e9e4f; } .p6 .gc { background:#d32f2f; } .p6 .gs { background:#2b2b2b; height:5px; top:6px; }
+  .p6 .gdd { position:absolute; top:0; bottom:0; border-left:1.5px dashed #1f3a5f; } .p6 .gmo { position:absolute; top:0; bottom:0; border-left:1px solid #edf0f5; }
+  .p6 .gm { position:absolute; top:3px; width:10px; height:10px; transform:translateX(-5px) rotate(45deg); background:#2b2b2b; }
+  .p6 .glb { position:absolute; top:3px; font-size:11px; color:#1f2a37; white-space:nowrap; }
+  .p6 th.g { padding:0; position:sticky; } .p6 th.g div { position:relative; height:20px; } .p6 th.g span { position:absolute; font-weight:normal; font-size:11px; transform:translateX(3px); top:3px; }
+  .lg { display:inline-block; width:18px; height:8px; margin:0 4px 0 10px; vertical-align:middle; } .lg-a { background:#1f4e9c; } .lg-r { background:#2e9e4f; } .lg-c { background:#d32f2f; } .lg-b { background:#e5b800; height:4px; }
+  @media (max-width:700px){ .kpis { grid-template-columns:repeat(2,1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>주간 공정관리 대시보드 <span style="font-size:13px;font-weight:400;opacity:.75;margin-left:8px">공정률 · CP · 지연 공종 · 공정회의 PPT</span></h1>
+  <div>
+    <button class="tab on" data-tab="dash">① 공정 대시보드</button>
+    <button class="tab" data-tab="team">② 팀: 지연 공종 보고</button>
+    <button class="tab" data-tab="boss">③ 소장: 취합 · PPT</button>
+  </div>
+</header>
+
+<main>
+  <section id="team" hidden>
+    <div class="card">
+      <label style="margin-top:0">팀 이름</label>
+      <input id="teamName" placeholder="예: 골조팀">
+      <p class="hint">밀린 공종만 적어 주세요. 5개 항목을 채우면 소장님이 되묻지 않아도 됩니다.</p>
+    </div>
+    <div id="items"></div>
+    <div class="actions">
+      <button class="btn sub" id="addItem">+ 공종 추가</button>
+      <button class="btn" id="copySubmit">제출 문구 복사</button>
+    </div>
+    <div class="card" id="submitBox" hidden style="margin-top:14px">
+      <label style="margin-top:0">아래 문구를 메신저로 소장님께 보내세요</label>
+      <textarea id="submitText" rows="12" readonly></textarea>
+    </div>
+  </section>
+
+  <section id="boss" hidden>
+    <div class="grid">
+      <div class="card">
+        <label style="margin-top:0">회의 주차</label>
+        <input id="week" placeholder="예: 12월 3주차">
+        <label>팀 제출 문구 붙여넣기 (여러 팀을 이어서 붙여도 됩니다)</label>
+        <textarea id="paste" rows="16" placeholder="[지연보고] 골조팀&#10;■ 공종: 철근콘크리트&#10;..."></textarea>
+        <div class="actions">
+          <button class="btn sub" id="sample">가짜 데이터로 해보기</button>
+          <button class="btn sub" id="clear">비우기</button>
+          <button class="btn sub" id="copyAsk" disabled>되물을 문자 복사</button>
+        </div>
+        <ul class="status" id="status"></ul>
+      </div>
+      <div class="card">
+        <label style="margin-top:0">슬라이드 미리보기</label>
+        <div id="preview"></div>
+        <div class="actions"><button class="btn" id="makePpt" disabled>PPT 만들기</button></div>
+      </div>
+    </div>
+  </section>
+  <section id="dash">
+    <div class="card">
+      <div class="dtop">
+        <div><label style="margin-top:0">기준일</label><input type="date" id="baseDate">
+          <label>베이스라인 곡선</label><select id="shapeSel" style="min-width:0;width:100%"><option value="s">S커브</option><option value="linear">직선</option></select></div>
+        <div class="drop" id="drop">
+          <b>각 팀 자료 업로드</b><br>엑셀(.xlsx) · CSV · 제출 문구(.txt)를 끌어 놓거나 눌러서 선택 (여러 개 가능)
+          <input type="file" id="fileIn" multiple accept=".xlsx,.csv,.txt" hidden>
+        </div>
+        <div class="dbtns">
+          <button class="btn sub" id="dSample">가상 자료 불러오기</button>
+          <button class="btn sub" id="dAdd">+ 공종 직접 추가</button>
+          <button class="btn sub" id="dClear">대시보드 비우기</button>
+        </div>
+      </div>
+      <ul class="status" id="upLog"></ul>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="card">
+      <label style="margin-top:0">공종별 진행 현황 <span class="hint">· 흰 칸은 직접 고칠 수 있습니다. 실적 물량을 입력하면 바로 다시 계산됩니다.</span></label>
+      <div class="scroll"><table class="dt">
+        <thead><tr><th>상태</th><th>팀</th><th>공종</th><th>착수일</th><th>완료일</th><th>일일 계획<br>(기준일)</th><th>단위</th><th>전체 물량</th><th>실적 물량</th><th>가중치</th><th>선행 공종</th><th>계획 / 실적</th><th>차이</th><th>계산<br>지연</th><th>팀 보고<br>지연</th><th></th></tr></thead>
+        <tbody id="dRows"></tbody>
+      </table></div>
+      <p class="hint">계산식: 계획 = 베이스라인 곡선(S커브는 시작·끝이 완만하고 중간이 빠름)에서 기준일의 누적 진행률 · 실적 = 실적 물량 ÷ 전체 물량 · 계산 지연 = 기준일 − 베이스라인이 현재 실적에 도달했던 날 · 일일 계획 = 기준일 하루의 계획 증가분<br>판정: 🟢 정상 = 계획 이상 · 🟡 주의 = 지연 3일 미만 · 🔴 지연 = 3일 이상</p>
+    </div>
+    <div class="card" id="curveCard">
+      <div class="itemhead">
+        <label style="margin:0">S커브: 베이스라인 대비 현재 공정</label>
+        <select id="curveSel" aria-label="S커브 대상 공종"></select>
+      </div>
+      <div class="kpis" id="curveSum" style="margin:12px 0 4px"></div>
+      <div class="curve" id="curveBox"></div>
+      <details><summary>표로 보기</summary><div class="scroll"><table class="dt" id="curveTbl"></table></div></details>
+      <p class="hint">파란 선은 베이스라인 공정표, 주황 실선은 저장된 주간 기록(점)과 이번 주 실적을 이은 현재 공정(기록이 쌓일수록 길어짐), 주황 점선은 현재 실적의 잔여 기간과 선행 관계(FS·SS·FF)로 다시 계산한 예상입니다(아래 P6 공정표와 같은 계산).<br>전체는 가중치(없으면 균등)로 합친 값이며, 대시보드에 올라온 공종만 포함합니다. 어떤 주에 보고가 없던 공종은 그 주에 계획대로 진행된 것으로 봅니다.</p>
+    </div>
+    <div class="card" id="p6Card">
+      <div class="itemhead">
+        <label style="margin:0">공정표 (P6 형식) · 주공정선(CP)</label>
+        <div class="actions" style="margin:0;align-items:center">
+          <select id="p6Mode" aria-label="일정 기준" style="min-width:0"><option value="cur">현재 일정 (기준일 실적 반영)</option><option value="base">베이스라인 일정</option></select>
+          <label style="margin:0;font-weight:normal"><input type="checkbox" id="p6Crit" style="width:auto"> CP만 보기</label>
+        </div>
+      </div>
+      <div class="kpis" id="p6Sum" style="margin:12px 0 4px"></div>
+      <div class="hint" id="p6Path"></div>
+      <div class="p6wrap"><table class="p6" id="p6Tbl"></table></div>
+      <p class="hint"><i class="lg lg-a"></i>실적(완료분) <i class="lg lg-r"></i>잔여 <i class="lg lg-c"></i>잔여 · 주공정선(CP) <i class="lg lg-b"></i>베이스라인 &nbsp;│ 세로 점선 = 데이터 날짜(기준일), ◆ = 착공·준공<br>
+        총여유(TF) = 늦은 완료 − 빠른 완료. 늦은 완료는 계약 준공(베이스라인 마지막 완료일)에서 거꾸로 계산하므로, 준공이 밀리면 CP의 총여유가 음수가 됩니다. 총여유가 가장 작은 공종들이 CP입니다.<br>
+        관계: FS 끝-시작 · SS 시작-시작 · FF 끝-끝, +N은 지연일(lag). 이미 시작한 공종은 SS·FS가 아니라 FF와 잔여 기간으로 완료일이 정해집니다. 달력일 기준(휴무일 미반영).</p>
+    </div>
+    <div class="card" id="cmpCard">
+      <div class="itemhead">
+        <label style="margin:0">지난주 대비 변화</label>
+        <div class="actions" style="margin:0">
+          <button class="btn sub" id="snapSave">이번 주 기록 저장</button>
+          <button class="btn sub" id="snapExport">기록 파일로 받기</button>
+        </div>
+      </div>
+      <div class="dtop" style="margin-top:12px">
+        <div><label style="margin-top:0">비교할 주</label><select id="cmpSel"></select></div>
+        <div class="drop" id="drop2">
+          <b>지난주 자료 올리기</b><br>지난주 팀 엑셀 · CSV · txt, 또는 저장해 둔 기록 파일(.json)
+          <input type="file" id="fileIn2" multiple accept=".xlsx,.csv,.txt,.json" hidden>
+        </div>
+        <div><label style="margin-top:0">올릴 자료의 기준일</label><input type="date" id="prevDate"></div>
+      </div>
+      <ul class="status" id="upLog2"></ul>
+      <div class="kpis" id="cmpKpis" style="margin-top:12px"></div>
+      <div class="scroll"><table class="dt cmp">
+        <thead><tr><th>변화</th><th>팀</th><th>공종</th><th>지난주<br>지연</th><th>이번 주<br>지연</th><th>이번 주 진척<br>(실적 / 계획)</th><th>확인할 점</th></tr></thead>
+        <tbody id="cmpRows"></tbody>
+      </table></div>
+      <p class="hint">매주 목요일 PPT를 만든 뒤 <b>이번 주 기록 저장</b>을 누르면, 다음 주에 자동으로 비교됩니다. 처음 쓰거나 다른 PC라면 지난주 팀 자료나 기록 파일을 올리세요.<br>지연일은 대시보드 계산값을 쓰고, 물량이 없으면 팀이 보고한 지연 폭을 씁니다. 비교가 있으면 PPT에 「지난주 대비 변화」 슬라이드가 추가됩니다.</p>
+    </div>
+    <div class="card">
+      <label style="margin-top:0">베이스라인 일일 공정표 <span class="hint">· 날짜별 누적 계획 진행률(%), 기준일 전후 7일</span></label>
+      <div class="scroll"><table class="dt daily" id="daily"></table></div>
+    </div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script id="core">
+/* ---------- 점검 규칙 · 문구 해석 (화면과 무관한 부분) ---------- */
+const FIELDS = [
+  { key:'target',   label:'대상',      ph:'예: B동 5층 철근',        ask:'어느 동·층·구간, 무슨 자재인가요?' },
+  { key:'days',     label:'지연 폭',   ph:'예: 6일',                 ask:'며칠 밀렸나요?' },
+  { key:'recover',  label:'회복 시점', ph:'예: 12/22 재개',          ask:'언제 재개 또는 완료되나요?' },
+  { key:'plan2',    label:'만회 대책', ph:'예: 12/18부터 철근공 4명 증원',     ask:'인원·시간·작업순서 중 무엇을 어떻게 바꾸나요?' },
+  { key:'impact',   label:'후속 영향', ph:'예: B동 설비 배관 4일 순연 (없으면 "없음")', ask:'다음 공종이나 마일스톤에 걸리는 게 있나요?' },
+];
+const VAGUE = /최대한|노력|추후|조속|협의\s*(중|예정)|검토\s*(중|예정)|미정|파악\s*중|확인\s*중/;
+const EMPTYISH = /^[-–—.?\s]*$/;
+
+function problemOf(f, value) {
+  const v = (value || '').trim();
+  if (EMPTYISH.test(v)) return f.ask;
+  if (f.key === 'days' && !/\d/.test(v)) return '일수를 숫자로 적어 주세요.';
+  if ((f.key === 'recover' || f.key === 'plan2') && VAGUE.test(v)) return '"' + v + '" → ' + f.ask;
+  return '';
+}
+const RATES = [{ key:'planned', label:'계획' }, { key:'actual', label:'실적' }];
+const DATE = /(\d{1,2})\s*월\s*(\d{1,2})\s*일|(?<![\d.])(\d{1,2})\s*[\/.]\s*(\d{1,2})(?!\d)/g;
+function datesIn(v) {
+  return [...String(v || '').matchAll(DATE)].map(m => ({ m:+(m[1] || m[3]), d:+(m[2] || m[4]) }))
+    .filter(x => x.m >= 1 && x.m <= 12 && x.d >= 1 && x.d <= 31);
+}
+function dateGap(a, b) {
+  const y = new Date().getFullYear();
+  let n = Math.round((Date.UTC(y, b.m - 1, b.d) - Date.UTC(y, a.m - 1, a.d)) / 864e5);
+  if (n < -180) n += 365;
+  return n;
+}
+/* 적혀 있지만 한 번 더 물어볼 것: 값은 살리고 경고만 붙인다 */
+function reviewOf(item, key) {
+  const v = String(item[key] || '');
+  if (key === 'days') {
+    const ds = datesIn(item.recover), d = daysOf(item);
+    if (ds.length >= 2 && d !== null) {
+      const gap = dateGap(ds[0], ds[1]);
+      if (gap > 0 && gap !== d) return ds[0].m + '/' + ds[0].d + ' → ' + ds[1].m + '/' + ds[1].d + '은 ' + gap + '일인데 ' + d + '일로 적혀 있습니다. 맞나요? (근무일 기준인지 확인)';
+    }
+  }
+  if (key === 'plan2' && !datesIn(v).length && !/[월화수목금토일]요일|오늘|내일|모레|즉시|금주|차주|이번\s*주|다음\s*주/.test(v)) return '언제부터 투입·시행하나요?';
+  if (key === 'impact' && !/^\s*(후속\s*)?(영향\s*)?없음/.test(v) && !/\d+\s*(일|주|개월)/.test(v.replace(DATE, ''))) return '며칠 밀리나요?';
+  return '';
+}
+function issueOf(item, key) {
+  if (key === 'work') return (item.work || '').trim() ? '' : '어떤 공종인가요?';
+  const r = RATES.find(r => r.key === key);
+  if (r) return /\d/.test(item[key] || '') ? '' : r.label + ' 공정률(%)을 적어 주세요.';
+  const f = FIELDS.find(f => f.key === key);
+  return problemOf(f, item[key]) || reviewOf(item, key);
+}
+function problemsOf(item) {
+  const out = [];
+  for (const f of [{ key:'work', label:'공종' }].concat(RATES, FIELDS)) {
+    const m = issueOf(item, f.key); if (m) out.push({ key:f.key, label:f.label, msg:m });
+  }
+  return out;
+}
+function daysOf(item) { const m = String(item.days || '').match(/\d+/); return m ? +m[0] : null; }
+function pct(v) { v = String(v || '').replace(/%/g, '').trim(); return v ? v + '%' : '-'; }
+
+function toText(team, items) {
+  return items.map(it => ['[지연보고] ' + team, '■ 공종: ' + one(it.work),
+    '계획: ' + one(it.planned), '실적: ' + one(it.actual)]
+    .concat(FIELDS.map(f => f.label + ': ' + one(it[f.key]))).join('\n')).join('\n\n');
+}
+function one(v) { return String(v || '').replace(/\s*\n\s*/g, ' / ').trim(); }
+
+function parse(text) {
+  const keys = { '공종':'work', '계획':'planned', '실적':'actual' };
+  FIELDS.forEach(f => keys[f.label.replace(/\s/g, '')] = f.key);
+  const items = []; let team = '팀 미기재', cur = null, last = null;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    const t = line.match(/\[지연보고\]\s*(.*)$/);
+    if (t) { team = t[1].trim() || '팀 미기재'; cur = null; last = null; continue; }
+    const kv = line.match(/^[■\-•*\s]*([가-힣 ]+?)\s*[:：]\s*(.*)$/);
+    const k = kv && keys[kv[1].replace(/\s/g, '')];
+    if (k) {
+      if (k === 'work' || !cur) { cur = { team }; items.push(cur); }
+      cur[k] = kv[2].trim(); last = k;
+    } else if (!line || kv) { last = null; }
+    else if (cur && last && !/^\[.*\]/.test(line)) { cur[last] = (cur[last] ? cur[last] + ' / ' : '') + line; }
+  }
+  return items;
+}
+function delayed(items) {
+  return items.filter(it => daysOf(it) !== 0)
+    .sort((a, b) => (daysOf(b) ?? -1) - (daysOf(a) ?? -1));
+}
+
+/* ---------- PPTX 만들기 (외부 라이브러리 없이) ---------- */
+const EMU = 914400, E = n => Math.round(n * EMU);
+const esc = s => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
+const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+const NAVY = '1F3A5F', RED = 'D32F2F', INK = '1F2A37';
+
+function run(text, o) {
+  o = o || {};
+  return '<a:r><a:rPr lang="ko-KR" sz="' + (o.size || 18) * 100 + '"' + (o.bold ? ' b="1"' : '') +
+    '><a:solidFill><a:srgbClr val="' + (o.color || INK) + '"/></a:solidFill></a:rPr><a:t>' + esc(text) + '</a:t></a:r>';
+}
+function para(text, o) {
+  o = o || {};
+  return '<a:p><a:pPr algn="' + (o.align || 'l') + '"/>' + run(text, o) + '</a:p>';
+}
+function box(id, x, y, w, h, paras, o) {
+  o = o || {};
+  return '<p:sp><p:nvSpPr><p:cNvPr id="' + id + '" name="Box ' + id + '"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="' + E(x) + '" y="' + E(y) +
+    '"/><a:ext cx="' + E(w) + '" cy="' + E(h) + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>' +
+    (o.fill ? '<a:solidFill><a:srgbClr val="' + o.fill + '"/></a:solidFill>' : '<a:noFill/>') +
+    (o.line ? '<a:ln w="12700"><a:solidFill><a:srgbClr val="' + o.line + '"/></a:solidFill><a:prstDash val="dash"/></a:ln>' : '') +
+    '</p:spPr><p:txBody><a:bodyPr wrap="square" anchor="' + (o.anchor || 't') + '"><a:normAutofit/></a:bodyPr><a:lstStyle/>' + paras + '</p:txBody></p:sp>';
+}
+function table(id, x, y, widths, rows, rowH) {
+  const cell = (c, head) => '<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>' +
+    para(c.text, { size:c.size || 14, bold:head || c.red || c.bold, color:head ? 'FFFFFF' : (c.red ? RED : c.color || INK), align:c.align }) +
+    '</a:txBody><a:tcPr anchor="ctr">' +
+    ['L','R','T','B'].map(s => '<a:ln' + s + ' w="6350"><a:solidFill><a:srgbClr val="C5CEDC"/></a:solidFill></a:ln' + s + '>').join('') +
+    '<a:solidFill><a:srgbClr val="' + (head ? NAVY : 'FFFFFF') + '"/></a:solidFill></a:tcPr></a:tc>';
+  return '<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="' + id + '" name="Table ' + id + '"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="' + E(x) + '" y="' + E(y) +
+    '"/><a:ext cx="' + E(widths.reduce((a, b) => a + b)) + '" cy="' + E(rowH * rows.length) + '"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>' +
+    widths.map(w => '<a:gridCol w="' + E(w) + '"/>').join('') + '</a:tblGrid>' +
+    rows.map((r, i) => '<a:tr h="' + E(rowH) + '">' + r.map(c => cell(c, i === 0)).join('') + '</a:tr>').join('') +
+    '</a:tbl></a:graphicData></a:graphic></p:graphicFrame>';
+}
+const TREE = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>';
+function slideXml(shapes) {
+  return HEAD + '<p:sld ' + NS + '><p:cSld><p:spTree>' + TREE + shapes + '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>';
+}
+function cellFor(item, key, shown) {
+  const f = FIELDS.find(f => f.key === key);
+  if (problemOf(f, item[key])) return { text:'확인 필요', red:true };
+  return { text:shown || item[key].trim() };
+}
+function rateCell(it, key) {
+  return issueOf(it, key) ? { text:'확인 필요', red:true, align:'ctr' } : { text:pct(it[key]), align:'ctr' };
+}
+function dayText(it) { const d = daysOf(it); return d === null ? null : d + '일'; }
+
+function changeSlides(week, changes) {
+  const out = [], per = 8, pages = Math.ceil(changes.length / per);
+  for (let p = 0; p < pages; p++) {
+    const rows = [['변화','공종','팀','지난주','이번 주','확인할 점'].map(t => ({ text:t, align:'ctr' }))];
+    for (const it of changes.slice(p * per, p * per + per)) {
+      const bad = it.kind === 'worse' || it.kind === 'new', good = ['better','solved','gone'].includes(it.kind);
+      rows.push([{ text:kindText(it), bold:true, color:bad ? RED : good ? '2E8B57' : INK, size:13 }, { text:it.work, size:13 }, { text:it.team, size:13 },
+        { text:it.prev == null ? '-' : it.prev + '일', align:'ctr', size:13 }, { text:it.cur == null ? '-' : it.cur + '일', align:'ctr', size:13 },
+        { text:it.notes.join(' / ') || '-', color:it.notes.length ? RED : INK, size:11 }]);
+    }
+    out.push(slideXml(
+      box(2, .6, .4, 12.1, .8, para((week ? week + ' ' : '') + '지난주 대비 변화' + (pages > 1 ? ' (' + (p + 1) + '/' + pages + ')' : ''), { size:28, bold:true, color:NAVY })) +
+      table(3, .6, 1.4, [1.9, 2.6, 1.0, 0.9, 0.9, 4.8], rows, .58)));
+  }
+  return out;
+}
+/* ---------- 대시보드 슬라이드 (공정 현황 요약 · S커브 · CP) ---------- */
+let SID = 100; const nid = () => ++SID;
+const C_BL = '257DE0', C_CU = 'F47230', GRN = '2E8B57', GRAY = '687489';
+function txt(x, y, w, h, text, o) { o = o || {}; return box(nid(), x, y, w, h, para(text, o), { anchor:o.anchor || 'ctr', fill:o.fill }); }
+function poly(pts, o) {
+  o = o || {};
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys);
+  const w = Math.max(.001, Math.max(...xs) - x0), hh = Math.max(.001, Math.max(...ys) - y0), P = p => '<a:pt x="' + E(p[0] - x0) + '" y="' + E(p[1] - y0) + '"/>';
+  return '<p:sp><p:nvSpPr><p:cNvPr id="' + nid() + '" name="Line"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="' + E(x0) + '" y="' + E(y0) + '"/><a:ext cx="' + E(w) + '" cy="' + E(hh) + '"/></a:xfrm>' +
+    '<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="r" b="b"/><a:pathLst><a:path w="' + E(w) + '" h="' + E(hh) + '" fill="none"><a:moveTo>' + P(pts[0]) + '</a:moveTo>' +
+    pts.slice(1).map(p => '<a:lnTo>' + P(p) + '</a:lnTo>').join('') + '</a:path></a:pathLst></a:custGeom><a:noFill/><a:ln w="' + Math.round((o.w || 2.25) * 12700) + '" cap="rnd"><a:solidFill><a:srgbClr val="' + (o.color || INK) + '"/></a:solidFill>' +
+    (o.dash ? '<a:prstDash val="' + o.dash + '"/>' : '') + '<a:round/></a:ln></p:spPr></p:sp>';
+}
+function dot(x, y, r, color) {
+  return '<p:sp><p:nvSpPr><p:cNvPr id="' + nid() + '" name="Dot"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="' + E(x - r) + '" y="' + E(y - r) + '"/><a:ext cx="' + E(2 * r) + '" cy="' + E(2 * r) + '"/></a:xfrm><a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>' +
+    '<a:solidFill><a:srgbClr val="' + color + '"/></a:solidFill><a:ln w="19050"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln></p:spPr></p:sp>';
+}
+function kpi(x, y, w, label, value, sub, color) {
+  return box(nid(), x, y, w, 1.05, para(label, { size:12, color:GRAY }) + para(value, { size:26, bold:true, color:color || INK }) + (sub ? para(sub, { size:11, color:color || GRAY }) : ''), { fill:'F4F6F9' }) +
+    box(nid(), x, y, w, .06, '<a:p><a:endParaRPr lang="ko-KR" sz="100"/></a:p>', { fill:color || '8FA3C0' });
+}
+const pctT = v => v == null ? '-' : v.toFixed(1) + '%';
+const sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1);
+const head = (week, t, sub) => txt(.6, .35, 12.1, .7, (week ? week + ' ' : '') + t, { size:28, bold:true, color:NAVY, anchor:'t' }) + (sub ? txt(.6, 1.0, 12.1, .35, sub, { size:13, color:GRAY, anchor:'t' }) : '');
+function dashSlides(week, d) {
+  const out = [], sub = '기준일 ' + d.base + ' · 대시보드 ' + d.total + '개 공종 기준 · 준공 예상·CP는 P6 방식(CPM) 계산';
+  const gap = d.cur == null ? null : d.cur - d.plan, cp = d.cp;
+  const k2 = (x, y, w, label, value, subt, color) =>
+    box(nid(), x, y, w, .95, para(label, { size:11, color:GRAY }) + para(value, { size:20, bold:true, color:color || INK }) + (subt ? para(subt, { size:10, color:color || GRAY }) : ''), { fill:'F4F6F9' }) +
+    box(nid(), x, y, w, .05, '<a:p><a:endParaRPr lang="ko-KR" sz="100"/></a:p>', { fill:color || '8FA3C0' });
+  const KW = 2.34, KX = i => .6 + i * (KW + .1);
+  // ① 공정 현황 · 지연 공종 · CP 경로
+  let s = head(week, '공정 현황 요약 · 지연 공종', sub) +
+    k2(KX(0), 1.45, KW, '전체 공종', d.total + '개', '', NAVY) +
+    k2(KX(1), 1.45, KW, '지연 공종', d.n.late + '개', '지연 3일 이상', RED) +
+    k2(KX(2), 1.45, KW, '주의 공종', d.n.warn + '개', '지연 3일 미만', 'C98A1A') +
+    k2(KX(3), 1.45, KW, '정상 공종', d.n.ok + '개', d.n.none ? '입력 필요 ' + d.n.none + '개' : '계획 이상', GRN) +
+    k2(KX(4), 1.45, KW, '전체 공정률 (계획 / 실적)', pctT(d.plan) + ' / ' + pctT(d.cur), gap == null ? '' : '계획 대비 ' + sgn(gap) + '%p', gap != null && gap < -0.05 ? RED : GRN) +
+    k2(KX(0), 2.5, KW, '베이스라인 대비', d.delay ? d.delay + '일 지연' : '정상', '전체 공정률 기준', d.delay ? RED : GRN) +
+    k2(KX(1), 2.5, KW, '계약 준공 (베이스라인)', cp ? cp.T : '-', '', NAVY) +
+    k2(KX(2), 2.5, KW, '예상 준공', cp ? cp.finishT : '-', !cp ? '' : cp.slip > 0 ? '+' + cp.slip + '일 지연' : cp.slip < 0 ? -cp.slip + '일 단축' : '계약 준공과 같음', cp && cp.slip > 0 ? RED : GRN) +
+    k2(KX(3), 2.5, KW, 'CP 총여유', cp ? cp.minTF + '일' : '-', cp && cp.minTF < 0 ? -cp.minTF + '일 만회 필요' : '', cp && cp.minTF < 0 ? RED : GRN) +
+    k2(KX(4), 2.5, KW, 'CP 공종 수', cp ? cp.path.length + ' / ' + d.total : '-', cp ? '관계 ' + cp.rels + '개' : '', NAVY);
+  const L = d.late, per = 6, pages = Math.max(1, Math.ceil(L.length / per));
+  const tblRows = (list, sz) => [['상태','공종','팀','계획','실적','지연 (계산)','팀 보고','총여유'].map(t => ({ text:t, align:'ctr', size:sz }))].concat(list.map(x => [
+    { text:x.state === 'late' ? '지연' : '주의', bold:true, color:x.state === 'late' ? RED : 'C98A1A', align:'ctr', size:sz }, { text:x.work, size:sz, bold:x.crit }, { text:x.team, size:sz },
+    { text:pctT(x.plan), align:'ctr', size:sz }, { text:pctT(x.act), align:'ctr', size:sz }, { text:x.delay + '일', align:'ctr', size:sz, bold:true, color:RED },
+    { text:x.rep == null ? '-' : x.rep + '일', align:'ctr', size:sz, color:x.rep != null && Math.abs(x.rep - x.delay) >= 2 ? RED : INK },
+    { text:x.tf == null ? '-' : x.tf + '일' + (x.crit ? ' (CP)' : ''), align:'ctr', size:sz, bold:x.crit, color:x.tf != null && x.tf < 0 ? RED : INK }]));
+  const W8 = [.9, 3.2, 1.2, 1.1, 1.1, 1.5, 1.3, 1.8];
+  s += txt(.6, 3.53, 12.1, .3, '지연 공종 ' + L.length + '개' + (L.length ? ' (계산 지연 큰 순)' : ' - 없음') + (pages > 1 ? ' · 나머지는 다음 장' : ''), { size:13, bold:true, color:NAVY, anchor:'t' });
+  if (L.length) s += table(nid(), .6, 3.85, W8, tblRows(L.slice(0, per), 11), .33);
+  if (cp && cp.path.length) {
+    const P = cp.path.slice(-5), n = P.length, x0 = 2.75, bw = Math.min(2.6, (12.7 - x0 - (n - 1) * .3) / n), y = 6.27;
+    s += txt(.6, y, 2.1, .55, '준공을 미는 경로 (CP)' + (cp.path.length > n ? '\n마지막 ' + n + '개' : ''), { size:12, bold:true, color:NAVY });
+    P.forEach((a, i) => { const x = x0 + i * (bw + .3);
+      s += box(nid(), x, y, bw, .55, para(a.work, { size:12, bold:true, color:'FFFFFF', align:'ctr' }) + para(a.id + ' · 예상 완료 ' + a.EF + ' · 총여유 ' + a.TF + '일', { size:9, color:'FFFFFF', align:'ctr' }), { fill:RED, anchor:'ctr' });
+      if (i < n - 1) s += txt(x + bw, y + .08, .3, .4, '→', { size:16, bold:true, color:RED, align:'ctr' }); });
+    s += txt(.6, 6.9, 12.1, .3, cp.basePath ? '베이스라인 CP: ' + cp.basePath + (cp.changed ? '  → CP가 바뀌었습니다' : '  (변동 없음)') : '', { size:11, color:cp.changed ? RED : GRAY, bold:cp.changed, anchor:'t' });
+  }
+  out.push(slideXml(s));
+  for (let p = 1; p < pages; p++)
+    out.push(slideXml(head(week, '지연 공종 목록 (' + (p + 1) + '/' + pages + ')', sub) + table(nid(), .6, 1.5, W8, tblRows(L.slice(p * per, p * per + per), 12), .42)));
+  // ② 공정률 S커브 · CP/준CP
+  if (d.curve || (cp && cp.path.length)) {
+    let g = head(week, '공정률 S커브 · 주공정선(CP)', sub);
+    if (d.curve) {
+      const c = d.curve, x0 = 1.0, x1 = 7.9, y0 = 1.8, y1 = 4.0;
+      const X = t => x0 + (t - c.d0) / Math.max(1, c.d1 - c.d0) * (x1 - x0), Y = v => y1 - v / 100 * (y1 - y0);
+      for (const v of [0, 25, 50, 75, 100]) g += poly([[x0, Y(v)], [x1, Y(v)]], { color:v ? 'E5E9F0' : '9AA5B5', w:v ? .75 : 1 }) + txt(.3, Y(v) - .13, .65, .26, v + '%', { size:9, color:GRAY, align:'r' });
+      for (let t = Math.ceil(c.d0); t <= c.d1; t++) { const x = new Date(t * 864e5); if (x.getUTCDate() !== 1) continue;
+        g += poly([[X(t), y1], [X(t), y1 + .05]], { color:'9AA5B5', w:.75 }) + txt(X(t) - .4, y1 + .03, .8, .25, String(x.getUTCFullYear()).slice(2) + '.' + (x.getUTCMonth() + 1), { size:9, color:GRAY, align:'ctr' }); }
+      g += poly([[X(c.bd), y0], [X(c.bd), y1]], { color:GRAY, w:1, dash:'dash' }) + txt(X(c.bd) - 1.65, y0 - .02, 1.6, .25, '기준일 ' + c.bdT, { size:9, color:GRAY, align:'r' });
+      g += poly(c.base.map(p => [X(p.t), Y(p.v)]), { color:C_BL, w:2 });
+      if (c.actual.length > 1) g += poly(c.actual.map(p => [X(p.t), Y(p.v)]), { color:C_CU, w:2 });
+      if (c.fc.length > 1) g += poly(c.fc.map(p => [X(p.t), Y(p.v)]), { color:C_CU, w:2, dash:'dash' });
+      for (const p of c.actual) g += dot(X(p.t), Y(p.v), .045, C_CU);
+      g += dot(X(c.bEnd), Y(100), .06, C_BL) + txt(X(c.bEnd) - 2.2, Y(100) - .32, 2.15, .26, '베이스라인 준공 ' + c.bEndT, { size:10, bold:true, align:'r' });
+      if (c.cur != null) g += dot(X(c.fEnd), Y(100), .06, C_CU) + txt(X(c.fEnd) - 2.2, Y(100) + .04, 2.15, .26, '예상 준공 ' + c.fEndT, { size:10, bold:true, color:'C2531A', align:'r' });
+      if (c.cur != null) g += txt(X(c.bd) + .06, Y(c.plan) - .3, 1.7, .25, '계획 ' + pctT(c.plan), { size:10, bold:true, color:C_BL }) + txt(X(c.bd) + .06, Y(c.cur) + .01, 1.7, .25, '실적 ' + pctT(c.cur), { size:10, bold:true, color:'C2531A' });
+      const lg = (x, color, dash, label) => poly([[x, 1.52], [x + .32, 1.52]], { color, dash, w:2 }) + txt(x + .35, 1.39, 1.5, .26, label, { size:10 });
+      g += lg(1.0, C_BL, null, '베이스라인') + lg(2.4, C_CU, null, '현재 공정(실적)') + lg(4.1, C_CU, 'dash', '예상');
+      const rowsW = [['날짜','계획','실적','차이'].map(t => ({ text:t, align:'ctr', size:9 }))].concat(c.table.slice(-9).map(r => [
+        { text:r.d, align:'ctr', size:9, bold:r.base }, { text:pctT(r.b), align:'ctr', size:9 }, { text:pctT(r.a), align:'ctr', size:9 }, { text:sgn(r.a - r.b) + '%p', align:'ctr', size:9, color:r.a - r.b < -0.05 ? RED : INK }]));
+      g += txt(8.35, 1.35, 4.35, .28, '주간 공정률 (전체, 가중 합계)', { size:11, bold:true, color:NAVY, anchor:'t' }) + table(nid(), 8.35, 1.62, [1.25, 1.0, 1.0, 1.1], rowsW, .238);
+      g += txt(8.35, 4.16, 4.35, .28, '베이스라인 대비 ' + (d.delay ? d.delay + '일 지연' : '정상') + (c.cur != null ? ' · 계획 대비 ' + sgn(c.cur - c.plan) + '%p' : ''), { size:11, bold:true, color:d.delay ? RED : GRN, anchor:'t' });
+    }
+    if (cp && cp.path.length) {
+      const near = cp.watch.slice(0, 7);
+      const rowsT = [['구분','ID','공종','팀','베이스라인 완료','예상 완료','총여유','선행 (관계)'].map(t => ({ text:t, align:'ctr', size:10 }))].concat(near.map(a => [
+        { text:a.crit ? 'CP' : '준CP', bold:true, color:a.crit ? RED : 'C98A1A', align:'ctr', size:10 }, { text:a.id, align:'ctr', size:10 }, { text:a.work, size:10, bold:a.crit }, { text:a.team, size:10 },
+        { text:a.BE, align:'ctr', size:10 }, { text:a.EF, align:'ctr', size:10, color:a.EF !== a.BE ? RED : INK }, { text:a.TF + '일', align:'ctr', size:10, bold:true, color:a.TF < 0 ? RED : INK }, { text:a.rel, size:9 }]));
+      g += txt(.6, 4.45, 12.1, .28, 'CP와 준CP(총여유 ' + cp.nearTF + '일 이하) 공종', { size:12, bold:true, color:NAVY, anchor:'t' }) +
+        table(nid(), .6, 4.75, [.7, .75, 2.1, .85, 1.25, 1.0, .8, 4.65], rowsT, .265);
+    }
+    g += txt(.6, 7.05, 12.1, .3, '전체는 공종별 가중치로 합친 값입니다. 예상(점선)은 P6 방식 일정 계산(잔여 기간 + 선행 관계) 결과입니다.', { size:9, color:GRAY, anchor:'t' });
+    out.push(slideXml(g));
+  }
+  return out;
+}
+function buildSlides(week, items, changes, dash) {
+  const slides = dash ? dashSlides(week, dash) : [], per = 9, title = (week ? week + ' ' : '') + '주요 지연 공종 (팀 보고)';
+  const pages = dash && !items.length ? 0 : Math.max(1, Math.ceil(items.length / per));
+  for (let p = 0; p < pages; p++) {
+    const rows = [['공종','팀','계획','실적','지연','회복 시점'].map(t => ({ text:t, align:'ctr' }))];
+    for (const it of items.slice(p * per, p * per + per)) {
+      rows.push([ it.work ? { text:it.work } : { text:'확인 필요', red:true }, { text:it.team },
+        rateCell(it, 'planned'), rateCell(it, 'actual'),
+        Object.assign(cellFor(it, 'days', dayText(it)), { align:'ctr' }, reviewOf(it, 'days') ? { red:true } : {}), cellFor(it, 'recover') ]);
+    }
+    slides.push(slideXml(
+      box(2, .6, .4, 12.1, .8, para(title + (pages > 1 ? ' (' + (p + 1) + '/' + pages + ')' : ''), { size:28, bold:true, color:NAVY })) +
+      table(3, .6, 1.4, [3.0, 1.6, 1.1, 1.1, 1.2, 4.1], rows, .52)));
+  }
+  if (changes && changes.length) slides.push(...changeSlides(week, changes));
+  for (const it of items) {
+    let body = '';
+    const sec = (name, key) => {
+      body += para(name, { size:16, bold:true, color:NAVY });
+      const f = FIELDS.find(f => f.key === key), bad = problemOf(f, it[key]);
+      if (key === 'recover') return;
+      body += bad ? para('확인 필요 (' + f.label + ')', { size:18, bold:true, color:RED }) : para(it[key], { size:18 });
+      const note = bad ? '' : reviewOf(it, key);
+      if (note) body += para('확인 필요: ' + note, { size:14, color:RED });
+      body += para(' ', { size:10 });
+    };
+    sec('현황', 'recover');
+    for (const k of ['target', 'recover']) {
+      const f = FIELDS.find(f => f.key === k);
+      body += problemOf(f, it[k]) ? para('확인 필요 (' + f.label + ')', { size:18, bold:true, color:RED }) : para(it[k], { size:18 });
+    }
+    if (reviewOf(it, 'days')) body += para('확인 필요: ' + reviewOf(it, 'days'), { size:14, color:RED });
+    body += para(' ', { size:10 });
+    sec('만회 대책', 'plan2');
+    sec('후속 영향', 'impact');
+    const d = dayText(it);
+    slides.push(slideXml(
+      box(2, .6, .4, 9.2, .8, para(it.work || '공종 확인 필요', { size:28, bold:true, color:it.work ? NAVY : RED })) +
+      box(3, 9.9, .48, 2.8, .65, para(d ? d + ' 지연' : '지연일 확인 필요', { size:d ? 22 : 16, bold:true, color:'FFFFFF', align:'ctr' }), { fill:RED, anchor:'ctr' }) +
+      box(4, .6, 1.3, 12.1, .45, para(it.team + '   |   계획 ' + rateCell(it, 'planned').text + ' / 실적 ' + rateCell(it, 'actual').text, { size:15, color:issueOf(it, 'planned') || issueOf(it, 'actual') ? RED : '687489' })) +
+      box(5, .6, 1.9, 6.2, 5.2, body) +
+      box(6, 7.1, 1.9, 5.6, 5.1, para('현장 사진', { size:16, color:'9AA5B5', align:'ctr' }), { fill:'F4F6F9', line:'C5CEDC', anchor:'ctr' })));
+  }
+  return slides;
+}
+
+function pptxFiles(slides) {
+  const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const rels = list => HEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    list.map((x, i) => '<Relationship Id="rId' + (i + 1) + '" Type="' + R + '/' + x[0] + '" Target="' + x[1] + '"/>').join('') + '</Relationships>';
+  const CT = 'application/vnd.openxmlformats-officedocument.';
+  const ov = (p, t) => '<Override PartName="/ppt/' + p + '" ContentType="' + CT + t + '"/>';
+  const fill3 = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>'.repeat(3);
+  const font = '<a:latin typeface="맑은 고딕"/><a:ea typeface="맑은 고딕"/><a:cs typeface=""/>';
+  const clr = [['dk1','000000'],['lt1','FFFFFF'],['dk2',NAVY],['lt2','EEF1F5'],['accent1',NAVY],['accent2',RED],['accent3','E0A030'],['accent4','687489'],['accent5','4A6489'],['accent6','9AA5B5'],['hlink','0563C1'],['folHlink','954F72']];
+  const f = {
+    '[Content_Types].xml': HEAD + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+      ov('presentation.xml', 'presentationml.presentation.main+xml') + ov('slideMasters/slideMaster1.xml', 'presentationml.slideMaster+xml') +
+      ov('slideLayouts/slideLayout1.xml', 'presentationml.slideLayout+xml') + ov('theme/theme1.xml', 'theme+xml') +
+      slides.map((s, i) => ov('slides/slide' + (i + 1) + '.xml', 'presentationml.slide+xml')).join('') + '</Types>',
+    '_rels/.rels': rels([['officeDocument', 'ppt/presentation.xml']]),
+    'ppt/presentation.xml': HEAD + '<p:presentation ' + NS + '><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>' +
+      slides.map((s, i) => '<p:sldId id="' + (256 + i) + '" r:id="rId' + (i + 3) + '"/>').join('') +
+      '</p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>',
+    'ppt/_rels/presentation.xml.rels': rels([['slideMaster', 'slideMasters/slideMaster1.xml'], ['theme', 'theme/theme1.xml']]
+      .concat(slides.map((s, i) => ['slide', 'slides/slide' + (i + 1) + '.xml']))),
+    'ppt/slideMasters/slideMaster1.xml': HEAD + '<p:sldMaster ' + NS + '><p:cSld><p:spTree>' + TREE + '</p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst></p:sldMaster>',
+    'ppt/slideMasters/_rels/slideMaster1.xml.rels': rels([['slideLayout', '../slideLayouts/slideLayout1.xml'], ['theme', '../theme/theme1.xml']]),
+    'ppt/slideLayouts/slideLayout1.xml': HEAD + '<p:sldLayout ' + NS + ' type="blank"><p:cSld name="Blank"><p:spTree>' + TREE + '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>',
+    'ppt/slideLayouts/_rels/slideLayout1.xml.rels': rels([['slideMaster', '../slideMasters/slideMaster1.xml']]),
+    'ppt/theme/theme1.xml': HEAD + '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Weekly"><a:themeElements><a:clrScheme name="Weekly">' +
+      clr.map(c => '<a:' + c[0] + '><a:srgbClr val="' + c[1] + '"/></a:' + c[0] + '>').join('') +
+      '</a:clrScheme><a:fontScheme name="Weekly"><a:majorFont>' + font + '</a:majorFont><a:minorFont>' + font + '</a:minorFont></a:fontScheme><a:fmtScheme name="Weekly"><a:fillStyleLst>' + fill3 +
+      '</a:fillStyleLst><a:lnStyleLst>' + ('<a:ln>' + '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln>').repeat(3) +
+      '</a:lnStyleLst><a:effectStyleLst>' + '<a:effectStyle><a:effectLst/></a:effectStyle>'.repeat(3) +
+      '</a:effectStyleLst><a:bgFillStyleLst>' + fill3 + '</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>',
+  };
+  slides.forEach((s, i) => {
+    f['ppt/slides/slide' + (i + 1) + '.xml'] = s;
+    f['ppt/slides/_rels/slide' + (i + 1) + '.xml.rels'] = rels([['slideLayout', '../slideLayouts/slideLayout1.xml']]);
+  });
+  return f;
+}
+
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], dir = [];
+  const crc32 = b => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)); } return ~c >>> 0; };
+  let off = 0;
+  for (const [name, text] of Object.entries(files)) {
+    const n = enc.encode(name), d = enc.encode(text), crc = crc32(d);
+    const h = new DataView(new ArrayBuffer(30));
+    [[0,0x04034b50,4],[4,20,2],[12,0x21,2],[14,crc,4],[18,d.length,4],[22,d.length,4],[26,n.length,2]]
+      .forEach(([o, v, s]) => s === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true));
+    parts.push(new Uint8Array(h.buffer), n, d);
+    const c = new DataView(new ArrayBuffer(46));
+    [[0,0x02014b50,4],[4,20,2],[6,20,2],[14,0x21,2],[16,crc,4],[20,d.length,4],[24,d.length,4],[28,n.length,2],[42,off,4]]
+      .forEach(([o, v, s]) => s === 4 ? c.setUint32(o, v, true) : c.setUint16(o, v, true));
+    dir.push(new Uint8Array(c.buffer), n);
+    off += 30 + n.length + d.length;
+  }
+  const size = dir.reduce((a, b) => a + b.length, 0), count = dir.length / 2;
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, count, true); e.setUint16(10, count, true);
+  e.setUint32(12, size, true); e.setUint32(16, off, true);
+  const all = parts.concat(dir, [new Uint8Array(e.buffer)]);
+  const out = new Uint8Array(all.reduce((a, b) => a + b.length, 0));
+  let p = 0; for (const b of all) { out.set(b, p); p += b.length; }
+  return out;
+}
+
+const SAMPLE = `[지연보고] 골조팀
+■ 공종: 철근콘크리트공사
+계획: 65
+실적: 58
+대상: B동 5층 철근
+지연 폭: 6일
+회복 시점: 12/22 재개
+만회 대책: 12/18부터 철근공 4명 증원
+후속 영향: B동 설비 배관 4일 순연
+
+[지연보고] 설비팀
+■ 공종: 소방배관공사
+계획: 40
+실적: 33
+대상: 지하 2층
+지연 폭: 5일
+회복 시점:
+만회 대책: 토요일 작업 2회
+후속 영향: 천장 마감 착수 5일 지연
+
+[지연보고] 마감팀
+■ 공종: 외부 창호공사
+계획: 30
+실적: 19
+대상: A동 남측
+지연 폭: 9일
+회복 시점: 1/8 완료
+만회 대책: 최대한 노력
+후속 영향:
+
+[지연보고] 전기팀
+■ 공종: 케이블 트레이
+계획: 52
+실적: 53
+대상: -
+지연 폭: 0일
+회복 시점: -
+만회 대책: -
+후속 영향: -`;
+</script>
+
+<script>
+/* ---------- 화면 ---------- */
+const $ = id => document.getElementById(id);
+const h = s => esc(s);
+let toastTimer;
+function toast(msg) {
+  $('toast').textContent = msg; $('toast').classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 2500);
+}
+async function copy(text, done) {
+  try { await navigator.clipboard.writeText(text); toast(done); }
+  catch {
+    const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select();
+    const ok = document.execCommand('copy'); t.remove();
+    toast(ok ? done : '자동 복사가 안 됐어요. 문구를 직접 선택해 복사해 주세요.');
+  }
+}
+
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b));
+  for (const id of ['team', 'boss', 'dash']) $(id).hidden = b.dataset.tab !== id;
+});
+
+/* 팀 화면 */
+let items = [{}];
+function renderItems() {
+  $('items').innerHTML = items.map((it, i) => `<div class="card" data-i="${i}">
+    <div class="itemhead"><b>지연 공종 ${i + 1}</b>${items.length > 1 ? '<button class="del">삭제</button>' : ''}</div>
+    <label>공종</label><input data-k="work" placeholder="예: 철근콘크리트공사" value="${h(it.work || '')}"><div class="warn"></div>
+    <div class="row"><div><label>계획 (%)</label><input data-k="planned" placeholder="65" value="${h(it.planned || '')}"><div class="warn"></div></div>
+    <div><label>실적 (%)</label><input data-k="actual" placeholder="58" value="${h(it.actual || '')}"><div class="warn"></div></div></div>
+    ${FIELDS.map((f, n) => `<label>${n + 1}. ${f.label}</label><input data-k="${f.key}" placeholder="${h(f.ph)}" value="${h(it[f.key] || '')}"><div class="warn"></div>`).join('')}
+  </div>`).join('');
+  check();
+}
+function check() {
+  let n = 0;
+  document.querySelectorAll('#items .card').forEach(card => {
+    const it = items[+card.dataset.i];
+    card.querySelectorAll('input').forEach(inp => {
+      const m = issueOf(it, inp.dataset.k);
+      inp.classList.toggle('bad', !!m);
+      inp.nextElementSibling.textContent = m ? '⚠ ' + m : '';
+      if (m) n++;
+    });
+  });
+  $('copySubmit').textContent = n ? `제출 문구 복사 (${n}개 남음)` : '제출 문구 복사';
+  return n;
+}
+$('items').addEventListener('input', e => {
+  items[+e.target.closest('.card').dataset.i][e.target.dataset.k] = e.target.value;
+  $('submitBox').hidden = true; check();
+});
+$('items').addEventListener('click', e => {
+  if (!e.target.classList.contains('del') || !confirm('이 공종을 삭제할까요?')) return;
+  items.splice(+e.target.closest('.card').dataset.i, 1); $('submitBox').hidden = true; renderItems();
+});
+$('addItem').onclick = () => { items.push({}); $('submitBox').hidden = true; renderItems(); };
+$('copySubmit').onclick = () => {
+  const team = $('teamName').value.trim();
+  if (!team) { toast('팀 이름을 먼저 적어 주세요.'); $('teamName').focus(); return; }
+  const n = check();
+  if (n && !confirm(n + '개 항목이 비었거나 두루뭉술합니다.\n이대로 보내면 소장님이 다시 물어보게 됩니다. 그래도 복사할까요?')) return;
+  const text = toText(team, items);
+  $('submitText').value = text; $('submitBox').hidden = false;
+  copy(text, '복사했습니다. 메신저에 붙여넣어 보내세요.');
+};
+renderItems();
+
+/* 소장 화면 */
+let list = [], askText = '';
+function refresh() {
+  const all = parse($('paste').value);
+  list = delayed(all);
+  const asks = [];
+  $('status').innerHTML = all.map(it => {
+    const name = `<b>${h(it.team)}</b> · ${h(it.work || '공종 없음')}`;
+    if (daysOf(it) === 0) return `<li>➖ ${name} (지연 없음, PPT에서 제외)</li>`;
+    const p = problemsOf(it);
+    if (!p.length) return `<li>✅ ${name}</li>`;
+    asks.push(`[${it.team}] ${it.work || '공종 미기재'}\n` + p.map(x => '- ' + x.label + ': ' + x.msg).join('\n'));
+    return `<li>⚠️ ${name} (${p.length}개 확인)<small>${p.map(x => h(x.label + ': ' + x.msg)).join('<br>')}</small></li>`;
+  }).join('') || ($('paste').value.trim() ? '<li>읽을 수 있는 내용이 없습니다. 팀 화면에서 만든 제출 문구를 붙여 주세요.</li>' : '');
+  askText = asks.length ? '회의자료 작성 중입니다. 아래 내용만 보완 부탁드립니다.\n\n' + asks.join('\n\n') : '';
+  $('copyAsk').disabled = !askText;
+  const dp = typeof dashPreview === 'function' ? dashPreview() : '';
+  $('makePpt').disabled = !list.length && !dp;
+  const v = (it, key, shown) => {
+    const c = cellFor(it, key, shown); if (c.red) return '<span class="need">확인 필요</span>';
+    const note = reviewOf(it, key); return h(c.text) + (note ? ' <span class="need">(확인 필요: ' + h(note) + ')</span>' : '');
+  };
+  const rate = (it, key) => { const c = rateCell(it, key); return c.red ? '<span class="need">확인 필요</span>' : h(c.text); };
+  const week = $('week').value.trim();
+  $('preview').innerHTML = !list.length && !dp ? '<p class="hint">왼쪽에 제출 문구를 붙이거나 ① 대시보드에 자료를 올리면 여기에 슬라이드가 보입니다.</p>' :
+    dp + (!list.length ? '' : `<div class="slide"><h3>${h(week)} 주요 지연 공종 (팀 보고)</h3><table><tr><th>공종</th><th>계획</th><th>실적</th><th>지연</th><th>회복 시점</th></tr>${
+      list.map(it => `<tr><td>${h(it.work || '확인 필요')}</td><td>${rate(it, 'planned')}</td><td>${rate(it, 'actual')}</td><td>${v(it, 'days', dayText(it))}</td><td>${v(it, 'recover')}</td></tr>`).join('')
+    }</table></div>`) + changePreview() +
+    list.map(it => `<div class="slide"><h3><span>${h(it.work || '공종 확인 필요')}</span><span class="need">${h(dayText(it) ? dayText(it) + ' 지연' : '지연일 확인 필요')}</span></h3>
+      <p><b>현황</b>  ${v(it, 'target')} · ${v(it, 'recover')}</p><p><b>만회 대책</b>  ${v(it, 'plan2')}</p><p><b>후속 영향</b>  ${v(it, 'impact')}</p></div>`).join('');
+}
+function changePreview() {
+  const ch = typeof changeList === 'function' ? changeList() : null;
+  if (!ch || !ch.length) return '';
+  return `<div class="slide"><h3>${h($('week').value.trim())} 지난주 대비 변화</h3><table><tr><th>변화</th><th>공종</th><th>지난주</th><th>이번 주</th><th>확인할 점</th></tr>${
+    ch.map(it => `<tr><td>${h(kindText(it))}</td><td>${h(it.work)}</td><td>${it.prev == null ? '-' : it.prev + '일'}</td><td>${it.cur == null ? '-' : it.cur + '일'}</td><td>${it.notes.length ? '<span class="need">' + h(it.notes.join(' / ')) + '</span>' : '-'}</td></tr>`).join('')
+  }</table></div>`;
+}
+$('paste').oninput = refresh; $('week').oninput = refresh;
+$('sample').onclick = () => {
+  if ($('paste').value.trim() && !confirm('붙여넣은 내용을 지우고 가짜 데이터로 바꿀까요?')) return;
+  $('week').value = '12월 3주차'; $('paste').value = SAMPLE; refresh(); if (typeof save === 'function') save();
+};
+$('clear').onclick = () => {
+  if ($('paste').value.trim() && !confirm('붙여넣은 내용을 모두 지울까요?')) return;
+  $('paste').value = ''; refresh(); if (typeof save === 'function') save();
+};
+$('copyAsk').onclick = () => copy(askText, '되물을 문자를 복사했습니다.');
+$('makePpt').onclick = () => {
+  const week = $('week').value.trim();
+  const blob = new Blob([zip(pptxFiles(buildSlides(week, list, typeof changeList === 'function' ? changeList() : null, typeof dashPptData === 'function' ? dashPptData() : null)))], { type:'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = ('주간공정회의_' + (week || '초안')).replace(/[\\/:*?"<>|]/g, '-') + '.pptx';
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast('PPT를 만들었습니다. 다운로드 폴더를 확인하세요.');
+};
+refresh();
+</script>
+<script>
+/* ---------- ① 공정 대시보드 ---------- */
+const DAY = 864e5, STORE = 'weekly-dashboard-v1';
+const D_SAMPLE = [
+  ['전기팀','수변전설비 설치','2026-09-28','2027-01-16','면',100,69,10,20,'지하 1층 전기실 변압기 2대','당초 12/21에서 12/31 완료 예정','12/20 변압기 입고 즉시 2개 조 투입','수전 시험 및 승강기 시운전 순연','골조공사(지상층) SS+7'],
+  ['건축팀','외벽 석재 마감공사','2026-11-04','2027-01-31','㎡',4000,1369,8,25,'B동 동측 3~7층','당초 12/20에서 12/28 완료 예정','12/18부터 석공 6명 증원, 토요일 작업 병행','B동 외부 창호 코킹 착수 5일 순연','골조공사(지상층) SS+40'],
+  ['설비팀','소방배관공사','2026-11-04','2027-01-20','m',3000,1327,7,15,'지하 2층 주차장 스프링클러 배관','당초 12/16에서 12/23 완료 예정','12/17부터 배관공 5명 증원, 2개 조 동시 작업','지하 2층 천장 마감 착수 4일 순연','골조공사(지상층) SS+40'],
+  ['건축팀','기초 철거 작업','2026-11-05','2027-01-03','㎥',1200,778,6,10,'A동 6층','당초 12월 15일이었으나 12월 24일 예상되며 일정을 맞추는 것은 어려움','인원을 20명 충원','후속 설비 작업 착수가 지연','골조공사(지상층) SS+40'],
+  ['전기팀','케이블 트레이 설치','2026-10-18','2027-01-25','m',1800,1035,5,10,'C동 2~4층 복도','당초 12/17에서 12/22 완료 예정','전기공 3명 증원','C동 조명 배선 착수 3일 순연','골조공사(지상층) SS+21'],
+  ['설비팀','공조 덕트 설치','2026-11-14','2027-02-10','㎡',2500,481,4,20,'A동 3층 기계실','당초 12/18에서 12/26 완료 예정','12/19부터 야간작업 주 3회 실시','덕트 보온 작업 착수 6일 순연','골조공사(지상층) SS+50'],
+].map(a => ({ team:a[0], work:a[1], start:a[2], end:a[3], unit:a[4], total:String(a[5]), done:String(a[6]), days:String(a[7]), weight:String(a[8]),
+  target:a[9], recover:a[10], plan2:a[11], impact:a[12], pred:a[13] || '' }));
+
+let rows = [], baseDate = localToday(), curveShape = 's';
+const SHAPES = { s:{ f:x => x * x * (3 - 2 * x), inv:y => 0.5 - Math.sin(Math.asin(1 - 2 * y) / 3) }, linear:{ f:x => x, inv:y => y } };
+function localToday() { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
+function save() { try { localStorage.setItem(STORE, JSON.stringify({ rows, baseDate, paste:$('paste').value, week:$('week').value, weekLog:typeof weekLog === 'undefined' ? [] : weekLog, curveShape, cmpId:typeof cmpId === 'undefined' ? null : cmpId })); } catch {} }
+try {
+  const s = JSON.parse(localStorage.getItem(STORE));
+  if (s && Array.isArray(s.rows)) { rows = s.rows; baseDate = s.baseDate || baseDate; curveShape = SHAPES[s.curveShape] ? s.curveShape : 's'; }
+  if (s && s.paste && !$('paste').value) { $('paste').value = s.paste; $('week').value = s.week || ''; refresh(); }
+} catch {}
+$('paste').addEventListener('input', save); $('week').addEventListener('input', save);
+
+const toDay = s => { const t = Date.parse(s + 'T00:00:00Z'); return isNaN(t) ? null : t / DAY; };
+const num = s => { const t = String(s ?? '').replace(/[,\s]/g, ''); return /^\d+(\.\d+)?$/.test(t) ? +t : null; };
+function normDate(v) {
+  v = String(v ?? '').trim();
+  if (/^\d{5}(\.\d+)?$/.test(v)) return new Date((Math.floor(+v) - 25569) * DAY).toISOString().slice(0, 10); // 엑셀 날짜 일련번호
+  const m = v.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+  return m ? m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0') : '';
+}
+const clamp01 = x => Math.min(1, Math.max(0, x));
+function plannedAt(r, day) {
+  const s = toDay(r.start), e = toDay(r.end);
+  if (s === null || e === null || e < s || day === null) return null;
+  return SHAPES[curveShape].f(clamp01((day - s + 1) / (e - s + 1))) * 100;
+}
+/* 베이스라인이 pct(%)에 도달하는 날 */
+function planDay(r, pct) {
+  const s = toDay(r.start), e = toDay(r.end);
+  return s - 1 + SHAPES[curveShape].inv(clamp01(pct / 100)) * (e - s + 1);
+}
+function calc(r, base = baseDate) {
+  const s = toDay(r.start), e = toDay(r.end), t = num(r.total), d = num(r.done);
+  if (s === null || e === null || e < s) return { state:'none', why:'착수일·완료일 확인' };
+  const bd = toDay(base);
+  if (bd === null) return { state:'none', why:'기준일 확인' };
+  const plan = plannedAt(r, bd), rate = plan - plannedAt(r, bd - 1);
+  if (!t) return { state:'none', why:'전체 물량 입력', rate, plan };
+  if (d === null) return { state:'none', why:'실적 물량 입력', rate, plan };
+  const act = d / t * 100, gap = act - plan;
+  const delay = gap < 0 ? Math.max(0, Math.round(bd - planDay(r, act))) : 0;
+  const state = gap >= -0.05 ? 'ok' : delay < 3 ? 'warn' : 'late';
+  return { state, rate, plan, act, gap, delay, over: d > t };
+}
+
+/* 선행 공종 연결: 선행이 밀린 일수만큼 후행도 밀린다(자기 지연이 더 크면 그 값). 선행은 공종명, 여러 개는 쉼표로 */
+const normW = s => String(s ?? '').replace(/\s+/g, '');
+const predList = r => String(r.pred ?? '').split(/[,，;/\n]+/).map(x => x.trim()).filter(x => x && x !== '-');
+/* ----- P6 방식 일정 계산 (CPM) -----
+   선행 공종 칸: "공종명 관계±일" 을 쉼표로. 관계 FS(끝-시작)·SS(시작-시작)·FF(끝-끝).
+   관계·일수 없이 공종명만 적으면 FF(베이스라인 완료일 차이) = 앞 공종이 밀린 만큼 밀림. 공종명 대신 Activity ID도 됩니다. */
+const TEAM_ID = { '건축팀':'A', '설비팀':'M', '전기팀':'E' };
+function actIds(list) {
+  const ids = new Map(), seq = {};
+  const ord = t => { const i = Object.keys(TEAM_ID).indexOf(t); return i < 0 ? 9 : i; };
+  [...list].sort((a, b) => ord(a.team) - ord(b.team) || toDay(a.start) - toDay(b.start) || String(a.work).localeCompare(b.work))
+    .forEach(r => { const p = TEAM_ID[r.team] || 'X'; seq[p] = (seq[p] || 0) + 1; ids.set(r, r.id || p + ((({ A:1000, M:2000, E:3000 })[p] || 9000) + seq[p] * 10)); });
+  return ids;
+}
+function relsOf(r) {
+  return predList(r).map(txt => {
+    const m = txt.match(/^(.*?)(?:\s+(FS|SS|FF))?\s*(?:([+-])\s*(\d+))?\s*일?$/i);
+    return { name:m[1].trim(), type:(m[2] || '').toUpperCase(), lag:m[4] != null ? (m[3] === '-' ? -1 : 1) * +m[4] : null, txt };
+  });
+}
+function cpm(list = rows, mode = 'cur') {
+  const acts = list.filter(r => { const s = toDay(r.start), e = toDay(r.end); return s !== null && e !== null && e >= s; });
+  const ids = actIds(acts), by = new Map(), info = new Map(), DD = toDay(baseDate);
+  acts.forEach(r => { by.set(normW(r.work), r); by.set(normW(ids.get(r)), r); });
+  for (const r of acts) {
+    const bs = toDay(r.start), be = toDay(r.end), D = be - bs + 1, c = calc(r);
+    let started = false, own = null;
+    if (mode === 'cur' && c.act != null && c.act > 0) {
+      started = true;
+      own = c.act >= 100 ? Math.min(be, DD) : Math.max(DD, Math.round(be + DD - planDay(r, c.act)));   // 잔여 기간으로 본 자기 완료일
+    }
+    const rels = [], missing = [];
+    for (const x of relsOf(r)) {
+      const p = by.get(normW(x.name));
+      if (!p || p === r) { missing.push(x.txt); continue; }
+      const type = x.type || (x.lag == null ? 'FF' : 'FS');
+      const lag = x.lag != null ? x.lag : type === 'FF' ? be - toDay(p.end) : type === 'SS' ? bs - toDay(p.start) : bs - toDay(p.end) - 1;
+      rels.push({ p, type, lag });
+    }
+    info.set(r, { r, id:ids.get(r), bs, be, D, started, done:c.act >= 100, own, act:c.act, rels, missing, succ:[], loop:false });
+  }
+  for (const a of info.values()) for (const l of a.rels) info.get(l.p).succ.push({ s:a.r, type:l.type, lag:l.lag });
+  const order = [], st = new Map();
+  const visit = a => { const v = st.get(a); if (v === 2) return; if (v === 1) { a.loop = true; return; }
+    st.set(a, 1); for (const l of a.rels) visit(info.get(l.p)); st.set(a, 2); order.push(a); };
+  info.forEach(visit);
+  for (const a of order) {                       // 전진 계산 (Early)
+    let es, ef, drive = null;
+    if (a.started) {
+      es = a.bs; ef = a.own; a.ownEF = ef;
+      if (!a.done) for (const l of a.rels) { const p = info.get(l.p); if (p.EF == null || l.type !== 'FF') continue;
+        const v = p.EF + l.lag; if (v > ef || (v === ef && !drive)) { drive = l; ef = v; } }
+    } else {
+      es = mode === 'cur' ? Math.max(a.bs, DD) : a.bs;   // 착수일 이전 시작 불가(SNET)
+      for (const l of a.rels) { const p = info.get(l.p); if (p.EF == null) continue;
+        const v = l.type === 'SS' ? p.ES + l.lag : l.type === 'FS' ? p.EF + l.lag + 1 : p.EF + l.lag - a.D + 1;
+        if (v >= es) { es = v; drive = l; } }
+      ef = es + a.D - 1; a.ownEF = (mode === 'cur' ? Math.max(a.bs, DD) : a.bs) + a.D - 1;
+    }
+    a.ES = es; a.EF = ef; a.drive = drive;
+  }
+  const T = Math.max(...[...info.values()].map(a => a.be));   // 계약 준공 = 베이스라인 완료
+  for (const a of [...order].reverse()) {        // 후진 계산 (Late)
+    let lf = T;
+    for (const sl of a.succ) { const s = info.get(sl.s); if (s.LF == null) continue;
+      const sLS = s.LF - (s.EF - s.ES);
+      const v = sl.type === 'FF' ? s.LF - sl.lag : s.started ? Infinity : sl.type === 'FS' ? sLS - sl.lag - 1 : a.started ? Infinity : sLS - sl.lag + (a.EF - a.ES);
+      lf = Math.min(lf, v); }
+    a.LF = lf; a.TF = lf - a.EF; a.push = a.EF - a.ownEF;
+  }
+  const all = [...info.values()];
+  if (!all.length) return { acts:[], info, T:null, finish:null, minTF:0, path:[] };
+  const finish = Math.max(...all.map(a => a.EF)), minTF = Math.min(...all.map(a => a.TF));
+  all.forEach(a => a.crit = a.TF <= minTF);
+  const path = []; let x = all.filter(a => a.EF === finish).sort((a, b) => a.TF - b.TF)[0];
+  while (x && path.length < 60) { path.unshift(x); x = x.drive ? info.get(x.drive.p) : null; }
+  return { acts:all, info, T, finish, minTF, path, ids };
+}
+function shiftMap() { return cpm(rows, 'cur').info; }
+const BADGE = { ok:['🟢','정상'], warn:['🟡','주의'], late:['🔴','지연'], none:['⚪','입력 필요'] };
+function outputs(r, SM = shiftMap()) {
+  const c = calc(r), b = BADGE[c.state], f = n => n.toFixed(1), sm = SM.get(r);
+  const push = !sm ? '' : (sm.push > 0 && sm.drive ? `<small class="need">선행(${h(sm.drive.p.work)} ${sm.drive.type})으로 +${sm.push}일 밀림</small>` : '') +
+    (sm.missing.length ? `<small class="need">선행 공종을 찾을 수 없음: ${h(sm.missing.join(', '))}</small>` : '') +
+    (sm.loop ? '<small class="need">선행 관계가 서로 돌고 있음</small>' : '') +
+    (sm.TF != null && sm.crit ? `<small class="need">CP · 총여유 ${sm.TF}일</small>` : sm.TF != null ? `<small>총여유 ${sm.TF}일</small>` : '');
+  const bar = c.plan == null ? '-' :
+    `<div class="bar"><i class="p" style="width:${c.plan}%"></i></div><div class="bar"><i class="a ${c.state}" style="width:${c.act == null ? 0 : Math.min(100, c.act)}%"></i></div>
+     <small>${f(c.plan)}% / ${c.act == null ? '-' : f(c.act) + '%'}</small>`;
+  const rep = num(String(r.reported ?? '').replace(/일.*$/, ''));
+  const diff = c.delay != null && rep !== null && Math.abs(c.delay - rep) >= 2;
+  return {
+    state: `${b[0]} ${b[1]}` + (c.why ? `<small>${c.why}</small>` : '') + (c.over ? '<small class="need">실적이 전체 물량 초과</small>' : ''),
+    rate: c.rate != null ? c.rate.toFixed(2) + '%' : '-', bar,
+    gap: c.gap == null ? '-' : (c.gap > 0 ? '+' : '') + f(c.gap) + '%p',
+    delay: (c.delay == null ? '-' : c.delay + '일') + push,
+    rep: rep === null ? '-' : rep + '일' + (diff ? '<small class="need">계산과 다름</small>' : ''),
+  };
+}
+function drawSummary() {
+  const n = { late:0, warn:0, ok:0, none:0 };
+  rows.forEach(r => n[calc(r).state]++);
+  $('kpis').innerHTML = [['전체 공종', rows.length, ''], ['🔴 지연', n.late, 'late'], ['🟡 주의', n.warn, 'warn'], ['🟢 정상', n.ok, 'ok'], ['⚪ 입력 필요', n.none, '']]
+    .map(k => `<div class="kpi ${k[2]}"><span>${k[0]}</span><b>${k[1]}</b></div>`).join('');
+  const b = toDay(baseDate);
+  if (!rows.length || b === null) { $('daily').innerHTML = ''; return; }
+  const days = Array.from({ length:15 }, (_, i) => b - 7 + i);
+  const lab = d => { const x = new Date(d * DAY); return (x.getUTCMonth() + 1) + '/' + x.getUTCDate(); };
+  $('daily').innerHTML = '<thead><tr><th>공종</th>' + days.map(d => `<th class="${d === b ? 'today' : ''}">${lab(d)}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(r => `<tr><td>${h(r.work || '(공종명 없음)')}</td>` + days.map(d => { const p = plannedAt(r, d); return `<td class="${d === b ? 'today' : ''}">${p === null ? '-' : p.toFixed(1)}</td>`; }).join('') + '</tr>').join('') + '</tbody>';
+}
+function drawRows() {
+  const inp = (r, k, type, cls) => `<input data-k="${k}" type="${type}" class="${cls}" value="${h(r[k] ?? '')}">`;
+  const SM = shiftMap();
+  $('dRows').innerHTML = rows.map((r, i) => { const o = outputs(r, SM); return `<tr data-i="${i}">
+    <td data-o="state">${o.state}</td><td>${inp(r,'team','text','w-s')}</td><td>${inp(r,'work','text','w-l')}</td>
+    <td>${inp(r,'start','date','w-d')}</td><td>${inp(r,'end','date','w-d')}</td><td data-o="rate">${o.rate}</td>
+    <td>${inp(r,'unit','text','w-u')}</td><td>${inp(r,'total','text','w-n')}</td><td>${inp(r,'done','text','w-n')}</td><td>${inp(r,'weight','text','w-u')}</td><td>${inp(r,'pred','text','w-l')}</td>
+    <td data-o="bar" class="barcell">${o.bar}</td><td data-o="gap">${o.gap}</td><td data-o="delay">${o.delay}</td><td data-o="rep">${o.rep}</td>
+    <td><button class="del" title="삭제">✕</button></td></tr>`; }).join('') ||
+    '<tr><td colspan="16" class="hint" style="padding:18px;text-align:center">팀 자료를 업로드하거나 “가상 자료 불러오기”를 눌러 보세요.</td></tr>';
+  drawSummary();
+  if (typeof drawCompare === 'function') { drawCompare(); refresh(); }
+}
+$('dRows').addEventListener('input', e => {
+  const tr = e.target.closest('tr[data-i]'); if (!tr) return;
+  const r = rows[+tr.dataset.i]; r[e.target.dataset.k] = e.target.value;
+  const SM = shiftMap();   // 선행 관계로 다른 공종도 바뀔 수 있어 전체를 다시 계산
+  $('dRows').querySelectorAll('tr[data-i]').forEach(row => { const o = outputs(rows[+row.dataset.i], SM);
+    row.querySelectorAll('[data-o]').forEach(td => td.innerHTML = o[td.dataset.o]); });
+  drawSummary(); save(); syncRates(); drawCompare(); refresh();
+});
+$('dRows').addEventListener('click', e => {
+  if (!e.target.classList.contains('del') || !confirm('이 공종을 대시보드에서 삭제할까요?')) return;
+  rows.splice(+e.target.closest('tr').dataset.i, 1); save(); drawRows();
+});
+$('baseDate').value = baseDate;
+$('shapeSel').value = curveShape;
+$('shapeSel').onchange = () => { curveShape = $('shapeSel').value; save(); drawRows(); syncRates(); };
+$('baseDate').onchange = () => { baseDate = $('baseDate').value; cmpId = latestPrev(); $('prevDate').value = ''; save(); drawRows(); syncRates(); };
+$('dSample').onclick = () => {
+  if ((rows.length || weekLog.length) && !confirm('지금 대시보드 내용과 주간 기록을 지우고 가상 자료(이번 주 36건 + 착공~12/9 주간 기록)로 바꿀까요?')) return;
+  baseDate = '2026-12-16'; $('baseDate').value = baseDate; $('prevDate').value = '';
+  $('week').value = '12월 3주차'; $('paste').value = '';
+  rows = []; weekLog = sampleHistory(); cmpId = 'wk-2026-12-09';
+  mergeRecords(D_SAMPLE.map(r => ({ ...r })).concat(EXTRA_SPEC.map(x => ({ team:x[0], work:x[1], start:x[2], end:x[3], unit:x[4],
+    total:String(x[5]), done:String(extraDone(x, toDay(SAMPLE_BASE))), weight:String(x[6]), days:'0', target:x[8], pred:x[9] || '' }))));
+  toast('가상 자료 36건을 불러왔습니다. 9/30부터 매주 실적 기록이 들어 있습니다.');
+};
+$('dAdd').onclick = () => { rows.push({}); save(); drawRows(); };
+$('dClear').onclick = () => {
+  if (!rows.length || !confirm('대시보드의 공종, 베이스라인, 물량을 모두 지울까요?')) return;
+  rows = []; $('upLog').innerHTML = ''; save(); drawRows();
+};
+
+/* ----- 파일 읽기 ----- */
+const COLS = { '팀':'team', '팀명':'team', '공종':'work', '착수일':'start', '완료일':'end', '단위':'unit', '전체물량':'total', '실적물량':'done', '가중치':'weight', '선행공종':'pred', '선행':'pred',
+  '계획':'planned', '실적':'actual', '대상':'target', '지연폭':'days', '회복시점':'recover', '만회대책':'plan2', '후속영향':'impact' };
+const colKey = s => COLS[String(s || '').replace(/\(.*?\)|[\s%■]/g, '')];
+function decode(buf) {
+  try { return new TextDecoder('utf-8', { fatal:true }).decode(buf); }
+  catch { return new TextDecoder('euc-kr').decode(buf); }
+}
+function parseCsv(text) {
+  const out = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n') { row.push(cell); out.push(row); row = []; cell = ''; }
+    else if (c !== '\r') cell += c;
+  }
+  if (cell || row.length) { row.push(cell); out.push(row); }
+  return out;
+}
+async function unzip(buf) {
+  const v = new DataView(buf), u = new Uint8Array(buf), td = new TextDecoder();
+  let e = u.length - 22;
+  while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('엑셀 파일이 아니거나 암호(문서보안)가 걸려 있습니다');
+  let p = v.getUint32(e + 16, true); const files = {};
+  for (let n = v.getUint16(e + 10, true); n > 0; n--) {
+    const method = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), off = v.getUint32(p + 42, true);
+    const name = td.decode(u.subarray(p + 46, p + 46 + nl));
+    const at = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true), raw = u.subarray(at, at + size);
+    if (/\.(xml|rels)$/.test(name)) files[name] = method === 0 ? td.decode(raw)
+      : await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  return files;
+}
+async function parseXlsx(buf) {
+  const f = await unzip(buf), xml = s => new DOMParser().parseFromString(s, 'application/xml');
+  const all = (node, tag) => [...node.getElementsByTagNameNS('*', tag)];
+  const text = n => all(n, 't').filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join('');
+  const shared = f['xl/sharedStrings.xml'] ? all(xml(f['xl/sharedStrings.xml']), 'si').map(text) : [];
+  const first = all(xml(f['xl/workbook.xml']), 'sheet')[0];
+  const rid = first.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+  const rel = all(xml(f['xl/_rels/workbook.xml.rels']), 'Relationship').find(r => r.getAttribute('Id') === rid);
+  const path = ('xl/' + rel.getAttribute('Target')).replace(/^xl\/\/?xl\//, 'xl/');
+  return all(xml(f[path]), 'row').map(row => {
+    const out = [];
+    for (const c of all(row, 'c')) {
+      let col = 0; for (const ch of c.getAttribute('r').match(/^[A-Z]+/)[0]) col = col * 26 + ch.charCodeAt(0) - 64;
+      const t = c.getAttribute('t'), val = all(c, 'v')[0]?.textContent ?? '';
+      out[col - 1] = t === 's' ? shared[+val] : t === 'inlineStr' ? text(c) : val;
+    }
+    return Array.from(out, x => x ?? '');
+  });
+}
+function tableToRecords(grid) {
+  const hi = grid.findIndex(r => r.some(c => colKey(c) === 'work'));
+  if (hi < 0) throw new Error('“공종” 열을 찾지 못했습니다. 첫 줄의 열 이름을 확인해 주세요');
+  const keys = grid[hi].map(colKey);
+  return grid.slice(hi + 1).map(r => {
+    const o = {}; keys.forEach((k, i) => { if (k) o[k] = String(r[i] ?? '').trim(); }); return o;
+  }).filter(o => o.work);
+}
+function parseTextRecords(text) {
+  const extra = {}; let cur = null;
+  const recs = parse(text).map(o => ({ ...o }));
+  for (const line of text.split(/\r?\n/)) {
+    const m = line.match(/^[■\-•*\s]*([가-힣 ]+?)\s*[:：]\s*(.*)$/); const k = m && colKey(m[1]);
+    if (k === 'work') cur = extra[m[2].trim()] = {};
+    else if (cur && ['start','end','unit','total','done','weight','pred'].includes(k)) cur[k] = m[2].trim();
+  }
+  return recs.filter(o => o.work).map(o => ({ ...o, ...extra[o.work] }));
+}
+/* 대시보드에서 계산한 계획·실적(%)을 ③ 화면 보고에 채워 넣는다 */
+function syncRates() {
+  const id = (t, w) => (t || '').trim() + '|' + (w || '').trim();
+  const reps = parse($('paste').value); let changed = false;
+  for (const x of reps) {
+    const r = rows.find(r => id(r.team, r.work) === id(x.team, x.work)); if (!r) continue;
+    const c = calc(r); if (c.act == null) continue;
+    const p = c.plan.toFixed(1), a = c.act.toFixed(1);
+    if (x.planned !== p || x.actual !== a) { x.planned = p; x.actual = a; changed = true; }
+  }
+  if (changed) { $('paste').value = reps.map(x => toText(x.team, [x])).join('\n\n'); refresh(); }
+}
+function mergeRecords(recs) {
+  const reports = parse($('paste').value);
+  mergeInto(rows, reports, recs);
+  $('paste').value = reports.map(x => toText(x.team, [x])).join('\n\n');
+  refresh(); save(); drawRows(); syncRates();
+}
+async function handleFiles(files) {
+  const log = [];
+  for (const file of files) {
+    try {
+      const buf = await file.arrayBuffer(), ext = file.name.split('.').pop().toLowerCase();
+      let recs;
+      if (ext === 'xlsx') recs = tableToRecords(await parseXlsx(buf));
+      else if (ext === 'csv') recs = tableToRecords(parseCsv(decode(buf)));
+      else if (ext === 'txt') recs = parseTextRecords(decode(buf));
+      else throw new Error('xlsx, csv, txt만 읽을 수 있습니다');
+      if (!recs.length) throw new Error('읽을 수 있는 공종이 없습니다');
+      mergeRecords(recs);
+      log.push(`<li>✅ ${h(file.name)}: ${recs.length}건 반영 (③ 취합 · PPT 화면에도 들어갑니다)</li>`);
+    } catch (err) {
+      log.push(`<li>⚠️ ${h(file.name)}: ${h(err.message)}</li>`);
+    }
+  }
+  $('upLog').innerHTML = log.join('');
+}
+const drop = $('drop');
+drop.onclick = e => { if (e.target !== $('fileIn')) $('fileIn').click(); };
+$('fileIn').onchange = async e => { await handleFiles([...e.target.files]); e.target.value = ''; };
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); handleFiles([...e.dataTransfer.files]); };
+/* ----- 지난주 대비 변화 ----- */
+let weekLog = [], cmpId = null;
+try { const s = JSON.parse(localStorage.getItem(STORE)); if (s && Array.isArray(s.weekLog)) { weekLog = s.weekLog; cmpId = s.cmpId ?? null; } } catch {}
+const keyOf = (t, w) => (t || '').trim() + '|' + (w || '').trim();
+const mdOf = iso => { const m = String(iso || '').match(/^\d{4}-(\d{2})-(\d{2})$/); return m ? { m:+m[1], d:+m[2] } : null; };
+const md = x => x.m + '/' + x.d;
+function addDays(iso, n) { const t = toDay(iso); return t === null ? '' : new Date((t + n) * DAY).toISOString().slice(0, 10); }
+
+function delayOf(r, base) {
+  if (!r) return null;
+  const c = calc(r, base); if (c.delay != null) return c.delay;
+  return num(String(r.reported ?? '').replace(/일.*$/, ''));
+}
+function weekView(rowsArr, reports, base) {
+  const map = new Map();
+  for (const r of rowsArr) map.set(keyOf(r.team, r.work), { team:r.team, work:r.work, row:r });
+  for (const x of reports) {
+    const k = keyOf(x.team, x.work);
+    if (!map.has(k)) map.set(k, { team:x.team, work:x.work, row:{ team:x.team, work:x.work, reported:x.days } });
+    map.get(k).rep = x;
+  }
+  for (const v of map.values()) { v.delay = delayOf(v.row, base); v.calc = calc(v.row, base); }
+  return map;
+}
+function compareWeeks() {
+  const prev = weekLog.find(x => x.id === cmpId);
+  if (!prev) return null;
+  const cur = weekView(rows, parse($('paste').value), baseDate);
+  const old = weekView(prev.rows || [], prev.reports || [], prev.baseDate);
+  const today = mdOf(baseDate), out = [];
+  for (const k of new Set([...old.keys(), ...cur.keys()])) {
+    const P = old.get(k), C = cur.get(k), p = P ? P.delay : null, c = C ? C.delay : null;
+    const it = { team:(C || P).team, work:(C || P).work, prev:p, cur:c, notes:[] };
+    if (!C) { if (!(p > 0)) continue; it.kind = 'gone'; it.notes.push('이번 주 보고 없음, 실제 해소됐는지 확인'); }
+    else if (c === 0) { if (!(p > 0)) continue; it.kind = 'solved'; }
+    else if (c == null) it.kind = 'unknown';
+    else if (!P || !(p > 0)) it.kind = 'new';
+    else it.kind = c > p ? 'worse' : c < p ? 'better' : 'same';
+    if (C && P && C.rep && P.rep) {
+      const a = datesIn(P.rep.recover), b = datesIn(C.rep.recover);
+      if (a.length && b.length && dateGap(a[a.length - 1], b[b.length - 1]) > 0)
+        it.notes.push('회복 시점 연기 ' + md(a[a.length - 1]) + ' → ' + md(b[b.length - 1]));
+      const due = datesIn(P.rep.plan2)[0];
+      if (due && today && dateGap(due, today) >= 0 && p != null && c != null && c >= p)
+        it.notes.push('지난주 대책(' + md(due) + '~) 시행 후에도 지연이 줄지 않음, 이행 여부 확인');
+    }
+    if (C && P && C.calc.act != null && P.calc.act != null && C.calc.plan != null && P.calc.plan != null) {
+      it.actGain = C.calc.act - P.calc.act; it.planGain = C.calc.plan - P.calc.plan;
+      if (it.actGain < 0) it.notes.push('실적이 지난주보다 줄었음, 물량 입력 확인');
+    }
+    out.push(it);
+  }
+  const rank = { worse:0, new:1, unknown:2, same:3, better:4, solved:5, gone:6 };
+  return out.sort((a, b) => rank[a.kind] - rank[b.kind] || (b.cur ?? -1) - (a.cur ?? -1));
+}
+const KIND = { worse:['🔺','악화'], new:['🆕','신규 지연'], unknown:['❔','지연일 확인 필요'], same:['➖','변동 없음'],
+  better:['🔻','개선'], solved:['✅','해소'], gone:['✅','해소 추정'] };
+function kindText(it) {
+  const k = KIND[it.kind], d = it.cur != null && it.prev != null ? it.cur - it.prev : null;
+  return k[1] + (d && (it.kind === 'worse' || it.kind === 'better') ? ' (' + (d > 0 ? '+' : '−') + Math.abs(d) + '일)' : '');
+}
+function latestPrev() {
+  const o = weekLog.filter(x => toDay(x.baseDate) < toDay(baseDate)).sort((a, b) => b.baseDate.localeCompare(a.baseDate))[0];
+  return o ? o.id : null;
+}
+function changeList() { return cmpId ? compareWeeks() : null; }
+
+function drawCompare() {
+  drawCurve();
+  const opts = weekLog.filter(x => toDay(x.baseDate) < toDay(baseDate)).sort((a, b) => b.baseDate.localeCompare(a.baseDate));
+  if (cmpId && !opts.some(x => x.id === cmpId)) cmpId = null;
+  $('cmpSel').innerHTML = '<option value="">비교 안 함</option>' +
+    opts.map(x => `<option value="${h(x.id)}"${x.id === cmpId ? ' selected' : ''}>${h(x.label)}</option>`).join('');
+  if (!$('prevDate').value) $('prevDate').value = addDays(baseDate, -7);
+  const list = compareWeeks();
+  if (!list) {
+    $('cmpKpis').innerHTML = '';
+    $('cmpRows').innerHTML = `<tr><td colspan="7" class="hint" style="padding:18px;text-align:center">${opts.length ? '비교할 주를 고르세요.' : '저장된 지난주 기록이 없습니다. 지난주 자료를 올리거나, 이번 주 기록을 저장해 두면 다음 주부터 비교됩니다.'}</td></tr>`;
+    return;
+  }
+  const n = k => list.filter(x => k.includes(x.kind)).length;
+  $('cmpKpis').innerHTML = [['🔺 악화', n(['worse']), 'late'], ['🆕 신규 지연', n(['new']), 'late'], ['🔻 개선', n(['better']), 'ok'],
+    ['✅ 해소', n(['solved', 'gone']), 'ok'], ['⚠ 확인할 점', list.reduce((a, x) => a + x.notes.length, 0), 'warn']]
+    .map(k => `<div class="kpi ${k[2]}"><span>${k[0]}</span><b>${k[1]}</b></div>`).join('');
+  const f = v => (v > 0 ? '+' : '') + v.toFixed(1) + '%p';
+  $('cmpRows').innerHTML = list.map(it => `<tr class="k-${it.kind}">
+    <td>${KIND[it.kind][0]} ${h(kindText(it))}</td><td>${h(it.team)}</td><td style="text-align:left">${h(it.work)}</td>
+    <td>${it.prev == null ? '-' : it.prev + '일'}</td><td>${it.cur == null ? '-' : it.cur + '일'}</td>
+    <td>${it.actGain == null ? '-' : f(it.actGain) + ' / ' + f(it.planGain)}</td>
+    <td style="text-align:left">${it.notes.length ? it.notes.map(x => '<span class="need">⚠ ' + h(x) + '</span>').join('<br>') : '-'}</td></tr>`).join('') ||
+    '<tr><td colspan="7" class="hint" style="padding:18px;text-align:center">비교할 지연 공종이 없습니다.</td></tr>';
+}
+$('cmpSel').onchange = () => { cmpId = $('cmpSel').value || null; save(); drawCompare(); refresh(); };
+
+function snapshotNow() {
+  return { id:'wk-' + baseDate, label:($('week').value.trim() || '기록') + ' (기준일 ' + baseDate + ')', baseDate,
+    rows:JSON.parse(JSON.stringify(rows)), reports:parse($('paste').value), savedAt:new Date().toISOString() };
+}
+function putSnapshot(s) {
+  const i = weekLog.findIndex(x => x.id === s.id);
+  if (i >= 0) weekLog[i] = s; else weekLog.push(s);
+}
+$('snapSave').onclick = () => {
+  if (!rows.length && !parse($('paste').value).length) { toast('저장할 내용이 없습니다.'); return; }
+  const s = snapshotNow();
+  if (weekLog.some(x => x.id === s.id) && !confirm('기준일 ' + baseDate + ' 기록이 이미 있습니다. 지금 내용으로 바꿀까요?')) return;
+  putSnapshot(s); save(); drawCompare();
+  toast('이번 주 기록을 저장했습니다. 다음 주 기준일에서 비교할 수 있습니다.');
+};
+$('snapExport').onclick = () => {
+  if (!weekLog.length) { toast('저장된 기록이 없습니다. 먼저 「이번 주 기록 저장」을 누르세요.'); return; }
+  const blob = new Blob([JSON.stringify({ type:'weekly-history', version:1, history:weekLog }, null, 1)], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = '주간공정_기록_' + baseDate + '.json';
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast('기록 파일을 받았습니다. 다른 PC에서는 「지난주 자료 올리기」로 불러오세요.');
+};
+
+function mergeInto(rowsArr, reports, recs) {
+  for (const rec of recs) {
+    rec.team = rec.team || '팀 미기재';
+    let r = rowsArr.find(x => keyOf(x.team, x.work) === keyOf(rec.team, rec.work));
+    if (!r) rowsArr.push(r = { team:rec.team, work:rec.work });
+    for (const k of ['start', 'end']) if (normDate(rec[k])) r[k] = normDate(rec[k]);
+    for (const k of ['unit', 'total', 'done', 'weight', 'pred']) if (rec[k]) r[k] = rec[k];
+    if (rec.days) r.reported = rec.days;
+    const noDelay = num(String(rec.days ?? '').replace(/일.*$/, '')) === 0;
+    if (!noDelay && ['target','days','recover','plan2','impact'].some(k => rec[k])) {
+      const clean = { ...rec };
+      if (/^\d+(\.\d+)?$/.test(clean.days || '')) clean.days += '일';
+      const at = reports.findIndex(x => keyOf(x.team, x.work) === keyOf(rec.team, rec.work));
+      if (at >= 0) reports[at] = clean; else reports.push(clean);
+    }
+  }
+}
+async function handlePrevFiles(files) {
+  const log = [], date = $('prevDate').value;
+  for (const file of files) {
+    try {
+      const buf = await file.arrayBuffer(), ext = file.name.split('.').pop().toLowerCase();
+      if (ext === 'json') {
+        const j = JSON.parse(decode(buf));
+        if (!j || j.type !== 'weekly-history' || !Array.isArray(j.history)) throw new Error('이 도구에서 받은 기록 파일이 아닙니다');
+        j.history.forEach(putSnapshot);
+        log.push(`<li>✅ ${h(file.name)}: 기록 ${j.history.length}주 불러옴</li>`); continue;
+      }
+      if (!date || toDay(date) === null) throw new Error('먼저 「올릴 자료의 기준일」을 넣어 주세요');
+      if (toDay(date) >= toDay(baseDate)) throw new Error('기준일이 이번 주(' + baseDate + ')보다 앞이어야 합니다');
+      let recs;
+      if (ext === 'xlsx') recs = tableToRecords(await parseXlsx(buf));
+      else if (ext === 'csv') recs = tableToRecords(parseCsv(decode(buf)));
+      else if (ext === 'txt') recs = parseTextRecords(decode(buf));
+      else throw new Error('xlsx, csv, txt, json만 읽을 수 있습니다');
+      if (!recs.length) throw new Error('읽을 수 있는 공종이 없습니다');
+      let s = weekLog.find(x => x.id === 'up-' + date);
+      if (!s) { s = { id:'up-' + date, label:'올린 자료 (기준일 ' + date + ')', baseDate:date, rows:[], reports:[] }; weekLog.push(s); }
+      mergeInto(s.rows, s.reports, recs);
+      cmpId = s.id;
+      log.push(`<li>✅ ${h(file.name)}: ${recs.length}건, 기준일 ${date} 자료로 반영</li>`);
+    } catch (err) {
+      log.push(`<li>⚠️ ${h(file.name)}: ${h(err.message)}</li>`);
+    }
+  }
+  if (!cmpId) { const o = weekLog.filter(x => toDay(x.baseDate) < toDay(baseDate)).sort((a, b) => b.baseDate.localeCompare(a.baseDate))[0]; if (o) cmpId = o.id; }
+  $('upLog2').innerHTML = log.join('');
+  save(); drawCompare(); refresh();
+}
+const drop2 = $('drop2');
+drop2.onclick = e => { if (e.target !== $('fileIn2')) $('fileIn2').click(); };
+$('fileIn2').onchange = async e => { await handlePrevFiles([...e.target.files]); e.target.value = ''; };
+drop2.ondragover = e => { e.preventDefault(); drop2.classList.add('over'); };
+drop2.ondragleave = () => drop2.classList.remove('over');
+drop2.ondrop = e => { e.preventDefault(); drop2.classList.remove('over'); handlePrevFiles([...e.dataTransfer.files]); };
+
+/* ----- S커브: 베이스라인 vs 현재 공정 ----- */
+let curveSel = 'all';
+const C_BASE = '#257de0', C_CUR = '#f47230';
+const fmtD = t => { const x = new Date(Math.round(t) * DAY); return (x.getUTCMonth() + 1) + '/' + x.getUTCDate(); };
+function curveItems() { return rows.filter(r => { const s = toDay(r.start), e = toDay(r.end); return s !== null && e !== null && e >= s; }); }
+function weightsOf(list) {
+  const w = list.map(r => num(r.weight)), given = w.filter(x => x > 0);
+  const avg = given.length ? given.reduce((a, b) => a + b, 0) / given.length : 1;
+  const ww = w.map(x => x > 0 ? x : avg), sum = ww.reduce((a, b) => a + b, 0);
+  return ww.map(x => x / sum);
+}
+function actOn(r, iso) {
+  if (iso === baseDate) return calc(r).act ?? null;
+  const snap = weekLog.find(x => x.baseDate === iso); if (!snap) return null;
+  const sr = (snap.rows || []).find(x => keyOf(x.team, x.work) === keyOf(r.team, r.work));
+  return sr ? (calc(sr, iso).act ?? null) : null;
+}
+function curveData() {
+  const items = curveItems(), bd = toDay(baseDate);
+  if (!items.length || bd === null) return null;
+  let pick = curveSel === 'all' ? items : items.filter(r => keyOf(r.team, r.work) === curveSel);
+  if (!pick.length) { curveSel = 'all'; pick = items; }
+  const w = weightsOf(pick), cs = pick.map(r => calc(r)), SC = cpm(rows, 'cur'), sh = pick.map(r => { const a = SC.info.get(r); return a ? a.EF - a.be : 0; });
+  const d0 = Math.min(...pick.map(r => toDay(r.start))) - 1, bEnd = Math.max(...pick.map(r => toDay(r.end)));
+  const B = t => pick.reduce((a, r, i) => a + w[i] * plannedAt(r, t), 0);
+  const F = t => pick.reduce((a, r, i) => a + w[i] * (cs[i].act == null ? plannedAt(r, t) : Math.max(cs[i].act, plannedAt(r, t - sh[i]))), 0);
+  const dates = [...new Set(weekLog.map(x => x.baseDate).filter(x => toDay(x) !== null && toDay(x) < bd))].sort().concat(baseDate);
+  const actual = [];
+  for (const iso of dates) {
+    const t = toDay(iso); if (t <= d0) continue;
+    let sum = 0, ok = true, any = false;
+    pick.forEach((r, i) => {
+      let a = actOn(r, iso);
+      if (a == null) { if (pick.length === 1) ok = false; else a = t < toDay(r.start) ? 0 : plannedAt(r, t); }
+      else any = true;
+      sum += w[i] * (a ?? 0);
+    });
+    if (ok && any) actual.push({ t, v:sum, iso });
+  }
+  const cur = actual.length && actual[actual.length - 1].t === bd ? actual[actual.length - 1] : null;
+  const ends = pick.map((r, i) => toDay(r.end) + sh[i]), fEnd = cur ? Math.max(bEnd, ...ends) : bEnd;
+  const path = cur && fEnd > bEnd && curveSel === 'all' ? SC.path.map(a => a.r.work) : [];
+  const plan = B(bd);
+  let delay = 0;
+  if (cur && cur.v < plan - 0.05) {
+    let t = d0; while (t < bEnd && B(t + 1) < cur.v) t++;
+    const b0 = B(t), b1 = B(t + 1), tt = t + (b1 > b0 ? (cur.v - b0) / (b1 - b0) : 0);
+    delay = Math.max(0, Math.round(bd - tt));
+  }
+  return { pick, w, d0, d1:Math.max(bEnd, fEnd), bd, bEnd, fEnd, B, F, actual, cur, plan, delay, path };
+}
+function lineAt(pts, t) {
+  if (!pts.length || t < pts[0].t || t > pts[pts.length - 1].t) return null;
+  for (let i = 1; i < pts.length; i++) if (t <= pts[i].t) {
+    const a = pts[i - 1], b = pts[i]; return a.v + (b.v - a.v) * (b.t === a.t ? 1 : (t - a.t) / (b.t - a.t));
+  }
+  return pts[pts.length - 1].v;
+}
+function drawCurve() {
+  const items = curveItems();
+  if (curveSel !== 'all' && !items.some(r => keyOf(r.team, r.work) === curveSel)) curveSel = 'all';
+  $('curveSel').innerHTML = '<option value="all">전체 (가중 합계)</option>' +
+    items.map(r => { const k = keyOf(r.team, r.work); return `<option value="${h(k)}"${k === curveSel ? ' selected' : ''}>${h(r.team + ' · ' + r.work)}</option>`; }).join('');
+  const D = curveData();
+  if (!D) {
+    $('curveSum').innerHTML = ''; $('curveTbl').innerHTML = '';
+    $('curveBox').innerHTML = '<p class="hint" style="text-align:center;padding:30px 0">착수일·완료일이 있는 공종을 올리면 S커브가 그려집니다.</p>';
+    return;
+  }
+  const gap = D.cur ? D.cur.v - D.plan : null, slip = D.fEnd - D.bEnd;
+  $('curveSum').innerHTML = [
+    ['기준일 계획', D.plan.toFixed(1) + '%', ''],
+    ['현재 실적', D.cur ? D.cur.v.toFixed(1) + '%' : '물량 입력 필요', ''],
+    ['계획 대비', gap == null ? '-' : (gap >= 0 ? '+' : '') + gap.toFixed(1) + '%p', gap == null ? '' : gap < -0.05 ? 'late' : 'ok'],
+    ['베이스라인 대비', !D.cur ? '-' : D.delay ? D.delay + '일 지연' : '정상', !D.cur ? '' : D.delay >= 3 ? 'late' : D.delay ? 'warn' : 'ok'],
+    ['준공 예상', fmtD(D.fEnd) + `<small>베이스라인 ${fmtD(D.bEnd)}${slip > 0 ? ', +' + slip + '일' : ''}</small>`, slip > 0 ? 'late' : 'ok'],
+  ].map(k => `<div class="kpi ${k[2]}"><span>${k[0]}</span><b>${k[1]}</b></div>`).join('') +
+    (D.path.length ? `<div class="hint" style="grid-column:1/-1;margin:0">준공을 미는 주공정선(CP): <b>${D.path.map(h).join(' → ')}</b> (아래 P6 공정표에서 빨간 막대)</div>` : '');
+
+  const W = 960, H = 340, L = 46, R = 112, T = 34, Bm = 30, pw = W - L - R, ph = H - T - Bm;
+  const X = t => L + (t - D.d0) / Math.max(1, D.d1 - D.d0) * pw, Y = v => T + (1 - v / 100) * ph;
+  const path = pts => pts.map((p, i) => (i ? 'L' : 'M') + X(p.t).toFixed(1) + ',' + Y(p.v).toFixed(1)).join('');
+  const basePts = []; for (let t = D.d0; t <= D.bEnd; t++) basePts.push({ t, v:D.B(t) });
+  const fcPts = []; if (D.cur) for (let t = D.bd; t <= D.fEnd; t++) fcPts.push({ t, v:t === D.bd ? D.cur.v : Math.max(D.cur.v, D.F(t)) });
+  let g = '';
+  for (const v of [0, 25, 50, 75, 100])
+    g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e5e9f0"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" class="ax">${v}%</text>`;
+  for (let t = Math.ceil(D.d0); t <= D.d1; t++) {
+    const x = new Date(t * DAY); if (x.getUTCDate() !== 1) continue;
+    g += `<line x1="${X(t)}" x2="${X(t)}" y1="${T + ph}" y2="${T + ph + 4}" stroke="#9aa5b5"/><text x="${X(t)}" y="${T + ph + 18}" text-anchor="middle" class="ax">${String(x.getUTCFullYear()).slice(2)}.${x.getUTCMonth() + 1}</text>`;
+  }
+  g += `<line x1="${L}" x2="${W - R}" y1="${T + ph}" y2="${T + ph}" stroke="#9aa5b5"/>`;
+  g += `<line x1="${X(D.bd)}" x2="${X(D.bd)}" y1="${T - 6}" y2="${T + ph}" stroke="#687489" stroke-dasharray="3 3"/><text x="${X(D.bd)}" y="${T - 10}" text-anchor="middle" class="ax">기준일 ${fmtD(D.bd)}</text>`;
+  g += `<path d="${path(basePts)}" fill="none" stroke="${C_BASE}" stroke-width="2" stroke-linejoin="round"/>`;
+  if (D.actual.length) g += `<path d="${path(D.actual)}" fill="none" stroke="${C_CUR}" stroke-width="2" stroke-linejoin="round"/>`;
+  if (fcPts.length) g += `<path d="${path(fcPts)}" fill="none" stroke="${C_CUR}" stroke-width="2" stroke-dasharray="6 4"/>`;
+  for (const p of D.actual) g += `<circle cx="${X(p.t)}" cy="${Y(p.v)}" r="4" fill="${C_CUR}" stroke="#fff" stroke-width="2"/>`;
+  g += `<circle cx="${X(D.bEnd)}" cy="${Y(100)}" r="4" fill="${C_BASE}" stroke="#fff" stroke-width="2"/><text x="${X(D.bEnd) - 8}" y="${Y(100) - 8}" text-anchor="end" class="lb">베이스라인 준공 ${fmtD(D.bEnd)}</text>`;
+  if (D.cur) g += `<circle cx="${X(D.fEnd)}" cy="${Y(100)}" r="4" fill="${C_CUR}" stroke="#fff" stroke-width="2"/><text x="${X(D.fEnd) + 8}" y="${Y(100) + 4}" class="lb">예상 준공 ${fmtD(D.fEnd)}</text>`;
+  const lg = (x, color, dash, label) => `<line x1="${x}" x2="${x + 22}" y1="12" y2="12" stroke="${color}" stroke-width="2"${dash ? ' stroke-dasharray="6 4"' : ''}/><text x="${x + 28}" y="16" class="ax">${label}</text>`;
+  g += lg(L, C_BASE, false, '베이스라인') + lg(L + 110, C_CUR, false, '현재 공정(실적)') + lg(L + 250, C_CUR, true, '예상');
+  g += `<line id="cx" x1="0" x2="0" y1="${T}" y2="${T + ph}" stroke="#1f2a37" stroke-width="1" visibility="hidden"/>`;
+  g += `<rect id="hit" x="${L}" y="${T}" width="${pw}" height="${ph}" fill="transparent"/>`;
+  $('curveBox').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="베이스라인 S커브와 현재 공정 비교">${g}</svg><div class="ctip" id="ctip"></div>`;
+
+  const svg = $('curveBox').querySelector('svg'), tip = $('ctip'), cx = $('cx');
+  $('hit').onmousemove = e => {
+    const rc = svg.getBoundingClientRect(), sx = (e.clientX - rc.left) / rc.width * W;
+    const t = Math.round(D.d0 + (sx - L) / pw * (D.d1 - D.d0));
+    const b = t <= D.bEnd ? D.B(t) : 100, a = t <= D.bd ? lineAt(D.actual, t) : lineAt(fcPts, t);
+    cx.setAttribute('x1', X(t)); cx.setAttribute('x2', X(t)); cx.setAttribute('visibility', 'visible');
+    tip.innerHTML = `<b>${fmtD(t)}</b><br><i style="background:${C_BASE}"></i>베이스라인 ${b.toFixed(1)}%` +
+      (a == null ? '' : `<br><i style="background:${C_CUR}"></i>${t <= D.bd ? '현재 공정' : '예상'} ${a.toFixed(1)}%`);
+    tip.style.display = 'block';
+    const px = X(t) / W * rc.width;
+    tip.style.left = (px > rc.width * 0.7 ? px - tip.offsetWidth - 12 : px + 12) + 'px';
+    tip.style.top = '40px';
+  };
+  $('hit').onmouseleave = () => { tip.style.display = 'none'; cx.setAttribute('visibility', 'hidden'); };
+
+  $('curveTbl').innerHTML = '<thead><tr><th>날짜</th><th>베이스라인 계획</th><th>현재 공정</th><th>차이</th></tr></thead><tbody>' +
+    D.actual.map(p => { const b = D.B(p.t), d = p.v - b;
+      return `<tr><td>${fmtD(p.t)}${p.t === D.bd ? ' (기준일)' : ''}</td><td>${b.toFixed(1)}%</td><td>${p.v.toFixed(1)}%</td><td>${Math.abs(d) < 0.05 ? '0.0' : (d > 0 ? '+' : '') + d.toFixed(1)}%p</td></tr>`; }).join('') +
+    `<tr><td>준공</td><td>${fmtD(D.bEnd)}</td><td>${D.cur ? fmtD(D.fEnd) + ' (예상)' : '-'}</td><td>${D.cur && slip > 0 ? '+' + slip + '일' : '-'}</td></tr></tbody>`;
+}
+$('curveSel').onchange = () => { curveSel = $('curveSel').value; drawCurve(); };
+const _drawCurve = drawCurve; drawCurve = function () { _drawCurve(); if (typeof drawP6 === 'function') drawP6(); };
+
+/* ----- PPT용 대시보드 자료 ----- */
+function dashPptData() {
+  if (!rows.length || toDay(baseDate) === null) return null;
+  const n = { late:0, warn:0, ok:0, none:0 }, cs = rows.map(r => calc(r)); cs.forEach(c => n[c.state]++);
+  const S = cpm(rows, 'cur'), B0 = cpm(rows, 'base');
+  const late = rows.map((r, i) => ({ r, c:cs[i], a:S.info.get(r) })).filter(x => x.c.state === 'late' || x.c.state === 'warn')
+    .sort((a, b) => b.c.delay - a.c.delay || (a.a?.TF ?? 99) - (b.a?.TF ?? 99))
+    .map(x => ({ state:x.c.state, team:x.r.team, work:x.r.work, plan:x.c.plan, act:x.c.act, delay:x.c.delay,
+      rep:num(String(x.r.reported ?? '').replace(/일.*$/, '')), tf:x.a ? x.a.TF : null, crit:!!(x.a && x.a.crit) }));
+  const keep = curveSel; curveSel = 'all'; const D = curveData(); curveSel = keep;
+  let curve = null, plan = null, cur = null, delay = 0;
+  if (D) {
+    plan = D.plan; cur = D.cur ? D.cur.v : null; delay = D.delay;
+    const base = []; for (let t = D.d0; t <= D.bEnd; t += 2) base.push({ t, v:D.B(t) }); base.push({ t:D.bEnd, v:D.B(D.bEnd) });
+    const fc = []; if (D.cur) { for (let t = D.bd; t <= D.fEnd; t += 2) fc.push({ t, v:t === D.bd ? D.cur.v : Math.max(D.cur.v, D.F(t)) }); fc.push({ t:D.fEnd, v:100 }); }
+    curve = { d0:D.d0, d1:D.d1, bd:D.bd, bdT:fmtD(D.bd), bEnd:D.bEnd, bEndT:fmtD(D.bEnd), fEnd:D.fEnd, fEndT:fmtD(D.fEnd), base, fc,
+      actual:D.actual.map(p => ({ t:p.t, v:p.v })), plan, cur,
+      table:D.actual.map(p => ({ d:fmtD(p.t) + (p.t === D.bd ? ' (기준)' : ''), b:D.B(p.t), a:p.v, base:p.t === D.bd })) };
+  }
+  let cp = null;
+  if (S.acts.length) {
+    const nearTF = S.minTF + 5;   // CP보다 총여유가 5일 이내로 큰 공종 = 준CP
+    const rel = a => a.rels.map(l => S.info.get(l.p).id + ' ' + l.type + (l.lag >= 0 ? '+' : '') + l.lag).join(', ') || '-';
+    const fmtA = a => ({ id:a.id, work:a.r.work, team:a.r.team, EF:fmtD(a.EF), BE:fmtD(a.be), TF:a.TF, crit:a.crit, rel:rel(a) });
+    const bp = B0.path.map(a => a.r.work), sp = S.path.map(a => a.r.work);
+    cp = { T:fmtD(S.T), finishT:fmtD(S.finish), slip:S.finish - S.T, minTF:S.minTF, path:S.path.map(fmtA), nearTF,
+      watch:S.acts.filter(a => a.crit || a.TF <= nearTF).sort((a, b) => a.TF - b.TF || a.EF - b.EF).map(fmtA),
+      basePath:bp.join(' → '), changed:bp.join() !== sp.join(), rels:S.acts.reduce((k, a) => k + a.rels.length, 0) };
+  }
+  return { base:baseDate, total:rows.length, n, late, plan, cur, delay, curve, cp };
+}
+function dashPreview() {
+  const d = dashPptData(); if (!d) return '';
+  return `<div class="slide"><h3>${h($('week').value.trim())} 공정 현황 요약 <small class="hint">(대시보드 자료)</small></h3>
+    <p>전체 공종 <b>${d.total}개</b> · 지연 <b class="need">${d.n.late}개</b> · 주의 ${d.n.warn}개 · 정상 ${d.n.ok}개 · 전체 공정률 계획 ${d.plan == null ? '-' : d.plan.toFixed(1)}% / 실적 ${d.cur == null ? '-' : d.cur.toFixed(1)}%</p>
+    <p>지연 공종: ${d.late.map(x => h(x.work) + ' ' + x.delay + '일').join(', ') || '없음'}</p></div>
+    <div class="slide"><h3>공정률 S커브 · 주공정선(CP)</h3><p>${d.cp ? '준공 예상 ' + d.cp.finishT + (d.cp.slip > 0 ? ' (+' + d.cp.slip + '일)' : '') + ' · CP: ' + d.cp.path.map(a => h(a.work)).join(' → ') : '-'}</p></div>`;
+}
+
+/* ----- P6 형식 공정표 ----- */
+function drawP6() {
+  const mode = $('p6Mode').value, onlyCrit = $('p6Crit').checked, S = cpm(rows, mode), bS = mode === 'cur' ? cpm(rows, 'base') : S;
+  if (!S.acts.length) { $('p6Sum').innerHTML = ''; $('p6Path').innerHTML = ''; $('p6Tbl').innerHTML = '<tr><td class="hint" style="padding:18px">착수일·완료일이 있는 공종을 올리면 공정표가 그려집니다.</td></tr>'; return; }
+  const DD = toDay(baseDate), start = Math.min(...S.acts.map(a => a.bs)), slip = S.finish - S.T;
+  const g0 = start - 7, g1 = Math.max(S.finish, S.T) + 42, X = t => ((t - g0) / (g1 - g0) * 100).toFixed(2) + '%';
+  const W = (a, b) => ((b - a + 1) / (g1 - g0) * 100).toFixed(2) + '%';
+  const ds = t => { const x = new Date(Math.round(t) * DAY); return String(x.getUTCFullYear()).slice(2) + '-' + String(x.getUTCMonth() + 1).padStart(2, '0') + '-' + String(x.getUTCDate()).padStart(2, '0'); };
+  const crit = S.acts.filter(a => a.crit), lost = S.acts.filter(a => a.missing.length || a.loop).length;
+  $('p6Sum').innerHTML = [
+    ['계약 준공 (베이스라인)', fmtD(S.T), ''],
+    [mode === 'cur' ? '예상 준공' : '베이스라인 준공', fmtD(S.finish) + (mode === 'cur' ? `<small>${slip > 0 ? '+' + slip + '일 지연' : slip < 0 ? -slip + '일 단축' : '계약 준공과 같음'}</small>` : ''), slip > 0 ? 'late' : 'ok'],
+    ['CP 총여유', S.minTF + '일', S.minTF < 0 ? 'late' : 'ok'],
+    ['CP 공종 수', crit.length + ' / ' + S.acts.length, ''],
+    ['관계 수', S.acts.reduce((n, a) => n + a.rels.length, 0) + (lost ? `<small class="need">확인 필요 ${lost}건</small>` : ''), lost ? 'warn' : ''],
+  ].map(k => `<div class="kpi ${k[2]}"><span>${k[0]}</span><b>${k[1]}</b></div>`).join('');
+  $('p6Path').innerHTML = '주공정선(CP): <b>' + S.path.map(a => h(a.id + ' ' + a.r.work)).join(' → ') + '</b> → 준공' +
+    (mode === 'cur' && bS.path.length && bS.path.map(a => a.r.work).join() !== S.path.map(a => a.r.work).join() ? '<br>베이스라인 CP: ' + bS.path.map(a => h(a.r.work)).join(' → ') + ' <b>(CP가 바뀌었습니다)</b>' : '');
+  let mo = ''; for (let t = Math.ceil(g0); t <= g1; t++) { const x = new Date(t * DAY); if (x.getUTCDate() === 1) mo += `<span style="left:${X(t)}">${String(x.getUTCFullYear()).slice(2)}.${x.getUTCMonth() + 1}</span>`; }
+  let grid = ''; for (let t = Math.ceil(g0); t <= g1; t++) if (new Date(t * DAY).getUTCDate() === 1) grid += `<i class="gmo" style="left:${X(t)}"></i>`;
+  const dd = mode === 'cur' && DD !== null ? `<i class="gdd" style="left:${X(DD)}"></i>` : '';
+  const bar = a => { const b = bS.info.get(a.r); let o = grid + dd;
+    if (mode === 'cur' && b) o += `<i class="gbl" style="left:${X(b.bs)};width:${W(b.bs, b.be)}"></i>`;
+    const cls = a.crit ? 'gc' : 'gr';
+    if (mode === 'cur' && a.started) {
+      const mid = Math.min(Math.max(DD - 1, a.ES), a.EF);
+      o += `<i class="gb ga" style="left:${X(a.ES)};width:${W(a.ES, mid)}"></i>`;
+      if (a.EF > mid) o += `<i class="gb ${cls}" style="left:${X(mid + 1)};width:${W(mid + 1, a.EF)}"></i>`;
+    } else o += `<i class="gb ${cls}" style="left:${X(a.ES)};width:${W(a.ES, a.EF)}"></i>`;
+    return o + `<span class="glb" style="left:calc(${X(a.EF + 1)} + 4px)">${h(a.r.work)}</span>`; };
+  const sumBar = (s, e) => grid + dd + `<i class="gb gs" style="left:${X(s)};width:${W(s, e)}"></i>`;
+  const head = '<thead><tr><th>Activity ID</th><th>Activity Name</th><th>원 기간</th><th>잔여 기간</th><th>진척률</th><th>시작</th><th>완료</th><th>총여유</th><th>선행 (관계)</th><th class="g"><div>' + mo + '</div></th></tr></thead>';
+  const tf = a => `<td class="n ${a.TF < 0 ? 'tfneg' : ''}">${a.TF}</td>`;
+  const rowOf = a => { const rem = a.done ? 0 : mode === 'cur' && a.started ? Math.max(0, a.EF - DD + 1) : a.EF - a.ES + 1;
+    return `<tr class="${a.crit ? 'crit' : ''}"><td>${h(a.id)}</td><td class="nm">${h(a.r.work)}</td><td class="n">${a.D}</td><td class="n">${rem}</td>
+      <td class="n">${mode === 'cur' && a.act != null ? a.act.toFixed(1) + '%' : '0.0%'}</td><td>${ds(a.ES)}${mode === 'cur' && a.started ? ' A' : ''}</td><td>${ds(a.EF)}</td>${tf(a)}
+      <td class="rel" title="${h(a.rels.map(l => S.info.get(l.p).id + ' ' + l.p.work + ' ' + l.type + (l.lag >= 0 ? '+' : '') + l.lag).join('\n'))}">${h(a.rels.map(l => S.info.get(l.p).id + ' ' + l.type + (l.lag >= 0 ? '+' : '') + l.lag).join(', ') || '-')}${a.missing.length || a.loop ? '<b class="need"> ⚠</b>' : ''}</td>
+      <td class="g">${bar(a)}</td></tr>`; };
+  const wbsRow = (cls, id, name, list) => { const s = Math.min(...list.map(a => a.ES)), e = Math.max(...list.map(a => a.EF)), m = Math.min(...list.map(a => a.TF));
+    return `<tr class="wbs ${cls}"><td>${id}</td><td>${name}</td><td class="n">${e - s + 1}</td><td></td><td></td><td>${ds(s)}</td><td>${ds(e)}</td><td class="n ${m < 0 ? 'tfneg' : ''}">${m}</td><td></td><td class="g">${sumBar(s, e)}</td></tr>`; };
+  const ms = (id, name, t, tfv) => `<tr class="${tfv <= S.minTF ? 'crit' : ''}"><td>${id}</td><td class="nm">${name}</td><td class="n">0</td><td class="n">0</td><td></td><td>${id === 'MS0000' ? ds(t) : ''}</td><td>${id === 'MS0000' ? '' : ds(t)}</td><td class="n ${tfv < 0 ? 'tfneg' : ''}">${tfv}</td><td class="rel">${id === 'MS0000' ? '-' : 'CP 마지막 공종 FS'}</td><td class="g">${grid + dd}<i class="gm" style="left:${X(t)}"></i><span class="glb" style="left:calc(${X(t)} + 9px)">${name}</span></td></tr>`;
+  let body = wbsRow('top', '현장', '전체 공사', S.acts) + ms('MS0000', '착공', start, S.minTF);
+  const teams = [...new Set(S.acts.map(a => a.r.team))].sort((a, b) => (Object.keys(TEAM_ID).indexOf(a) + 1 || 9) - (Object.keys(TEAM_ID).indexOf(b) + 1 || 9));
+  for (const t of teams) {
+    const list = S.acts.filter(a => a.r.team === t && (!onlyCrit || a.crit)).sort((a, b) => a.ES - b.ES || a.EF - b.EF);
+    if (!list.length) continue;
+    body += wbsRow('', TEAM_ID[t] || 'X', h(t), list) + list.map(rowOf).join('');
+  }
+  body += ms('MS9999', '준공', S.finish, S.T - S.finish);
+  $('p6Tbl').innerHTML = head + '<tbody>' + body + '</tbody>';
+}
+$('p6Mode').onchange = drawP6; $('p6Crit').onchange = drawP6;
+
+/* ----- 가상 주간 기록 (착공 ~ 지난주) ----- */
+// 팀, 공종, 착수, 완료, 단위, 전체 물량, 가중치, 12/9 지연일, 12/9 보고 [대상, 회복 시점, 만회 대책, 후속 영향]
+const HIST_SPEC = [
+  ['전기팀','수변전설비 설치','2026-09-28','2027-01-16','면',100,20,6,['지하 1층 전기실 변압기 2대','당초 12/21에서 12/27 완료 예정','12/14 변압기 입고 즉시 2개 조 투입','수전 시험 6일 순연']],
+  ['건축팀','외벽 석재 마감공사','2026-11-04','2027-01-31','㎡',4000,25,8,['B동 동측 3~7층','당초 12/20에서 12/28 완료 예정','12/18부터 석공 6명 증원, 토요일 작업 병행','B동 외부 창호 코킹 착수 5일 순연']],
+  ['설비팀','소방배관공사','2026-11-04','2027-01-20','m',3000,15,9,['지하 2층 주차장 스프링클러 배관','당초 12/16에서 12/21 완료 예정','12/10부터 배관공 5명 증원','지하 2층 천장 마감 착수 5일 순연']],
+  ['건축팀','기초 철거 작업','2026-11-05','2027-01-03','㎥',1200,10,0,null],
+  ['전기팀','케이블 트레이 설치','2026-10-18','2027-01-25','m',1800,10,5,['C동 2~4층 복도','당초 12/17에서 12/22 완료 예정','12/11부터 전기공 3명 증원','C동 조명 배선 착수 3일 순연']],
+  ['설비팀','공조 덕트 설치','2026-11-14','2027-02-10','㎡',2500,20,3,['A동 3층 기계실','당초 12/18에서 12/21 완료 예정','12/19부터 야간작업 주 3회 실시','덕트 보온 작업 착수 3일 순연']],
+  ['건축팀','지하 방수공사','2026-10-20','2026-12-20','㎡',2000,10,4,['지하 2층 외벽','당초 12/20에서 12/24 완료 예정','12/10부터 방수공 4명 증원','지하 되메우기 착수 4일 순연']],
+];
+/* 착공부터 lastIso까지 매주 실적: 지연이 착공 후 서서히 늘어 lastIso에 위 지연일이 되도록 만든 가상 값 */
+function sampleHistory(lastIso = '2026-12-09') {
+  const L = toDay(lastIso), first = Math.min(...HIST_SPEC.map(x => toDay(x[2]))), out = [];
+  for (let t = L - 7 * Math.floor((L - first) / 7); t <= L; t += 7) {
+    const iso = new Date(t * DAY).toISOString().slice(0, 10);
+    const snap = { id:'wk-' + iso, label:'가상 기록 (기준일 ' + iso + ')', baseDate:iso, rows:[], reports:[] };
+    for (const [team, work, start, end, unit, total, weight, d9, rep] of HIST_SPEC) {
+      const s = toDay(start), e = toDay(end); if (t < s) continue;
+      const delay = Math.round(d9 * Math.pow(clamp01((t - s) / Math.max(1, L - s)), 1.5));
+      const done = Math.round(total * SHAPES.s.f(clamp01((t - delay - s + 1) / (e - s + 1))));
+      snap.rows.push({ team, work, start, end, unit, total:String(total), done:String(done), weight:String(weight), reported:String(delay) });
+      if (t === L && rep) snap.reports.push({ team, work, target:rep[0], days:delay + '일', recover:rep[1], plan2:rep[2], impact:rep[3] });
+    }
+    for (const x of EXTRA_SPEC) {
+      if (t < toDay(x[2])) continue;
+      snap.rows.push({ team:x[0], work:x[1], start:x[2], end:x[3], unit:x[4], total:String(x[5]), done:String(extraDone(x, t)), weight:String(x[6]), reported:'0' });
+    }
+    out.push(snap);
+  }
+  return out;
+}
+
+/* 추가 공종(지연 없음): 팀, 공종, 착수, 완료, 단위, 전체 물량, 가중치, 12/16 기준 앞선 %p(0 = 계획대로), 대상, 선행 공종 */
+const SAMPLE_BASE = '2026-12-16';
+const EXTRA_SPEC = [
+  ['건축팀','골조공사(지상층)','2026-09-21','2027-02-28','㎥',6000,5,2.4,'A동 지상 1~8층',''],
+  ['건축팀','조적공사','2026-10-26','2027-02-12','㎡',5200,3,2.7,'A·B동 내벽','골조공사(지상층) SS+30'],
+  ['건축팀','미장공사','2026-11-09','2027-03-05','㎡',7800,3,2.1,'A동 내부','조적공사 SS+14, 조적공사 FF+21'],
+  ['건축팀','방화문 설치','2026-11-23','2027-02-26','개소',640,2,2.5,'A·B동 계단실','경량벽체 설치 SS+21'],
+  ['건축팀','경량벽체 설치','2026-11-02','2027-02-19','㎡',9500,4,2.9,'B동 1~5층','골조공사(지상층) SS+42'],
+  ['건축팀','내부 타일공사','2026-11-16','2027-03-12','㎡',4300,3,0,'A동 화장실·주방','미장공사 SS+7, 미장공사 FF+7'],
+  ['건축팀','지붕 방수공사','2026-11-30','2027-01-29','㎡',2400,2,0,'B동 옥상','골조공사(지상층) SS+60'],
+  ['건축팀','외부 창호 설치','2026-11-09','2027-02-05','개소',860,4,0,'A동 외부','골조공사(지상층) SS+45, 외벽 석재 마감공사 FF+5'],
+  ['건축팀','천장 마감공사','2026-12-01','2027-03-19','㎡',8800,3,0,'A동 3~8층','경량벽체 설치 SS+29, 경량벽체 설치 FF+28, 덕트 보온공사 FF+10, 스프링클러 헤드 설치 FF+10'],
+  ['건축팀','내부 도장공사','2026-12-07','2027-03-26','㎡',15000,2,0,'A동 내부','천장 마감공사 SS+6, 천장 마감공사 FF+7, 미장공사 FF+14, 방화문 설치 FF+21'],
+  ['설비팀','급수급탕 배관','2026-10-12','2027-01-29','m',4200,4,2.6,'A동 1~8층','골조공사(지상층) SS+21'],
+  ['설비팀','오배수 배관','2026-10-05','2027-01-22','m',3600,4,2.2,'A·B동 PS','골조공사(지상층) SS+14'],
+  ['설비팀','냉난방 배관','2026-10-26','2027-02-26','m',5100,4,2.8,'B동 1~5층','골조공사(지상층) SS+30'],
+  ['설비팀','기계실 배관','2026-11-16','2027-02-19','m',1500,3,2.3,'지하 1층 기계실','기초 철거 작업 SS+10, 기초 철거 작업 FF+40'],
+  ['설비팀','자동제어 배관','2026-11-02','2027-03-05','m',2800,2,2.5,'A·B동 전층','냉난방 배관 SS+7, 냉난방 배관 FF+7'],
+  ['설비팀','위생기구 설치','2026-12-01','2027-03-12','개소',920,3,0,'A동 화장실','급수급탕 배관 SS+45, 급수급탕 배관 FF+35'],
+  ['설비팀','덕트 보온공사','2026-11-23','2027-02-26','㎡',3300,2,0,'B동 1~5층','공조 덕트 설치 SS+9, 공조 덕트 설치 FF+16'],
+  ['설비팀','가스 배관','2026-11-09','2027-01-15','m',1100,2,0,'A동 주방','급수급탕 배관 SS+21'],
+  ['설비팀','우수 배관','2026-10-19','2027-01-08','m',1600,2,0,'A·B동 외부','오배수 배관 SS+14'],
+  ['설비팀','스프링클러 헤드 설치','2026-12-07','2027-02-26','개',4200,3,0,'A동 지상층','소방배관공사 SS+30, 소방배관공사 FF+37'],
+  ['전기팀','간선 케이블 포설','2026-10-19','2027-02-05','m',9000,4,2.5,'A동 EPS','케이블 트레이 설치 SS+1, 케이블 트레이 설치 FF+7'],
+  ['전기팀','전등 배관배선','2026-10-12','2027-02-19','m',22000,4,2.9,'A동 1~8층','골조공사(지상층) SS+21, 케이블 트레이 설치 FF+22'],
+  ['전기팀','전열 배관배선','2026-10-26','2027-02-26','m',18000,3,2.2,'A동 1~8층','전등 배관배선 SS+14'],
+  ['전기팀','접지공사','2026-11-16','2027-02-12','m',3800,2,2.7,'A·B동 기초·옥상','골조공사(지상층) SS+50'],
+  ['전기팀','통신 배관공사','2026-11-02','2027-02-12','m',7500,2,2.4,'A·B동 전층','골조공사(지상층) SS+40'],
+  ['전기팀','CCTV 배관배선','2026-11-23','2027-02-26','m',4800,2,0,'A·B동 공용부','통신 배관공사 SS+21'],
+  ['전기팀','비상조명 설치','2026-12-01','2027-03-05','개',1300,2,0,'A·B동 계단·복도','전등 배관배선 SS+45, 전등 배관배선 FF+14'],
+  ['전기팀','방송설비 배관배선','2026-11-16','2027-02-19','m',5200,2,0,'A·B동 전층','통신 배관공사 SS+14'],
+  ['전기팀','피뢰설비','2026-11-02','2027-01-22','m',1400,1,0,'A·B동 옥상','골조공사(지상층) SS+35'],
+  ['전기팀','동력 배관배선','2026-10-26','2027-02-26','m',12000,3,0,'지하 1층·옥상','골조공사(지상층) SS+30, 수변전설비 설치 FF+35'],
+];
+/* 가상 실적(%): 베이스라인 S커브 + 앞선 정도(착수 후 서서히 늘어 기준일에 지정값) */
+function extraPct(sp, t) {
+  const s = toDay(sp[2]), e = toDay(sp[3]);
+  const plan = SHAPES.s.f(clamp01((t - s + 1) / (e - s + 1))) * 100;
+  return Math.min(100, plan + sp[7] * clamp01((t - s) / (toDay(SAMPLE_BASE) - s)));
+}
+function extraDone(sp, t) { return Math.min(sp[5], Math.ceil(sp[5] * extraPct(sp, t) / 100 - 1e-9)); }
+drawRows();
+</script>
+</body>
+</html>
