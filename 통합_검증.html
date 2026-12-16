@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>산출서 통합 검증</title>
+<style>
+  body{font-family:"Malgun Gothic",sans-serif;margin:0 auto;max-width:1400px;padding:20px;color:#1d2430;background:#fff}
+  h1{font-size:22px;margin:0 0 4px} h2{font-size:15px;margin:18px 0 6px}
+  p{margin:4px 0;font-size:13px;color:#5b6472}
+  .zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:12px}
+  .zone{border:2px dashed #9aa3b2;border-radius:8px;padding:12px;font-size:13px}
+  .zone.over{background:#eaf1fc;border-color:#1f5fbf}
+  .zone h2{margin:0 0 6px}
+  .info{margin-top:8px}
+  button{padding:8px 14px;border:1px solid #9aa3b2;border-radius:6px;background:#f4f6f9;cursor:pointer;font-size:14px}
+  button.main{background:#1f5fbf;border-color:#1f5fbf;color:#fff;font-weight:bold}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{border:1px solid #d3d8e0;padding:5px 7px;text-align:left}
+  th{background:#eef1f5} tr.bad{background:#fdecea} tr.unk{background:#fff6dd}
+  .err{color:#b3261e;font-weight:bold}
+  .rev td{white-space:normal !important;font-size:14px} .rev tr.done td:first-child{background:#dff3e4;color:#1c6b34} .rev tr.open td:first-child{background:#fdd8d4;color:#b3261e} .rev tr.hold td:first-child{background:#fff0c9;color:#8a5a00}
+  .chip.done{border-color:#1c6b34} .chip.done b{color:#1c6b34} .chip.hold{border-color:#a96f00} .chip.hold b{color:#a96f00}
+  .rq td{vertical-align:top;white-space:normal !important;line-height:1.8} .rqMemo{width:100%;min-width:260px;height:74px;box-sizing:border-box;font-family:inherit;font-size:13px}
+  #rqText{width:100%;height:260px;box-sizing:border-box;font-family:inherit;font-size:13px;padding:10px;background:#f8fafc} #rqRev,#rqDue{padding:6px;font-size:13px} button:disabled{opacity:.45;cursor:default}
+  .plan{width:100%;max-height:600px;border:1px solid #d3d8e0;background:#fff;margin:6px 0} .see,.small{padding:5px 9px;font-size:13px;white-space:nowrap} #spot{padding:7px 10px;font-size:14px}
+  .cmp td.odd{background:#fdd8d4;border:2px solid #b3261e;font-weight:bold;color:#b3261e}
+  .mapbox{border:2px solid #a96f00;background:#fff6dd;border-radius:8px;padding:10px 14px;margin:10px 0;font-size:14px}
+  .mapbox label{display:inline-block;margin:8px 18px 0 0}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+  .chip{border:2px solid #b3261e;border-radius:20px;padding:4px 14px;font-size:14px;background:#fff}
+  .chip b{font-size:18px;color:#b3261e;margin-left:4px} .unkchip{border-color:#a96f00} .unkchip b{color:#a96f00}
+  .cmp td{font-size:15px;vertical-align:middle;background:#fff;padding:9px 10px} .cmp b{font-size:17px}
+  .cmp th.mine{background:#c9571b;color:#fff} .cmp td.mine{background:#fff0e6}
+  .cmp th.base{background:#1f5fbf;color:#fff} .cmp td.base{background:#eaf1fc}
+  .cmp small{display:block;font-size:11px;color:#5b6472}
+  .tag{background:#1d2430;color:#fff;border-radius:4px;padding:3px 8px;font-size:12px}
+  .bar{display:block;height:7px;border-radius:4px;margin-top:4px} .bar.m{background:#c9571b} .bar.s{background:#1f5fbf}
+  .up{color:#b3261e} .down{color:#1f5fbf}
+  summary{cursor:pointer;font-weight:bold;margin:16px 0;font-size:14px}
+  .wide{overflow-x:auto} .wide th,.wide td{white-space:nowrap}
+</style>
+<style id="bg">
+  html{min-height:100%;background:#5d93cf url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%201600%20900%27%20preserveAspectRatio%3D%27xMidYMax%20slice%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27s%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%235d93cf%27%2F%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23e8f2fb%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%271600%27%20height%3D%27900%27%20fill%3D%27url(%23s)%27%2F%3E%3Crect%20x%3D%2790%27%20y%3D%27430%27%20width%3D%2726%27%20height%3D%27380%27%20fill%3D%27%23dfe6ee%27%2F%3E%3Crect%20x%3D%2790%27%20y%3D%27445%27%20width%3D%2726%27%20height%3D%2714%27%20fill%3D%27%235f7387%27%2F%3E%3Cellipse%20cx%3D%27120%27%20cy%3D%27400%27%20rx%3D%2734%27%20ry%3D%2716%27%20fill%3D%27%23ffffff%27%20fill-opacity%3D%27.6%27%2F%3E%3Crect%20x%3D%27140%27%20y%3D%27430%27%20width%3D%2726%27%20height%3D%27380%27%20fill%3D%27%23dfe6ee%27%2F%3E%3Crect%20x%3D%27140%27%20y%3D%27445%27%20width%3D%2726%27%20height%3D%2714%27%20fill%3D%27%235f7387%27%2F%3E%3Cellipse%20cx%3D%27170%27%20cy%3D%27400%27%20rx%3D%2734%27%20ry%3D%2716%27%20fill%3D%27%23ffffff%27%20fill-opacity%3D%27.6%27%2F%3E%3Crect%20x%3D%27190%27%20y%3D%27430%27%20width%3D%2726%27%20height%3D%27380%27%20fill%3D%27%23dfe6ee%27%2F%3E%3Crect%20x%3D%27190%27%20y%3D%27445%27%20width%3D%2726%27%20height%3D%2714%27%20fill%3D%27%235f7387%27%2F%3E%3Cellipse%20cx%3D%27220%27%20cy%3D%27400%27%20rx%3D%2734%27%20ry%3D%2716%27%20fill%3D%27%23ffffff%27%20fill-opacity%3D%27.6%27%2F%3E%3Crect%20x%3D%27280%27%20y%3D%27530%27%20width%3D%271010%27%20height%3D%27280%27%20fill%3D%27%23f4f7fa%27%2F%3E%3Crect%20x%3D%27280%27%20y%3D%27530%27%20width%3D%271010%27%20height%3D%2726%27%20fill%3D%27%231f4e8c%27%2F%3E%3Crect%20x%3D%27280%27%20y%3D%27760%27%20width%3D%271010%27%20height%3D%2750%27%20fill%3D%27%23b9c6d3%27%2F%3E%3Cg%20fill%3D%27%239fb0c1%27%3E%3Crect%20x%3D%27330%27%20y%3D%27495%27%20width%3D%2770%27%20height%3D%2735%27%2F%3E%3Crect%20x%3D%27340%27%20y%3D%27478%27%20width%3D%2750%27%20height%3D%2717%27%2F%3E%3Crect%20x%3D%27440%27%20y%3D%27495%27%20width%3D%2770%27%20height%3D%2735%27%2F%3E%3Crect%20x%3D%27450%27%20y%3D%27478%27%20width%3D%2750%27%20height%3D%2717%27%2F%3E%3Crect%20x%3D%27550%27%20y%3D%27495%27%20width%3D%2770%27%20height%3D%2735%27%2F%3E%3Crect%20x%3D%27560%27%20y%3D%27478%27%20width%3D%2750%27%20height%3D%2717%27%2F%3E%3Crect%20x%3D%27660%27%20y%3D%27495%27%20width%3D%2770%27%20height%3D%2735%27%2F%3E%3Crect%20x%3D%27670%27%20y%3D%27478%27%20width%3D%2750%27%20height%3D%2717%27%2F%3E%3Crect%20x%3D%27770%27%20y%3D%27495%27%20width%3D%2770%27%20height%3D%2735%27%2F%3E%3Crect%20x%3D%27780%27%20y%3D%27478%27%20width%3D%2750%27%20height%3D%2717%27%2F%3E%3Crect%20x%3D%27880%27%20y%3D%27495%27%20width%3D%2770%27%20height%3D%2735%27%2F%3E%3Crect%20x%3D%27890%27%20y%3D%27478%27%20width%3D%2750%27%20height%3D%2717%27%2F%3E%3Crect%20x%3D%27990%27%20y%3D%27495%27%20width%3D%2770%27%20height%3D%2735%27%2F%3E%3Crect%20x%3D%271000%27%20y%3D%27478%27%20width%3D%2750%27%20height%3D%2717%27%2F%3E%3Crect%20x%3D%271100%27%20y%3D%27495%27%20width%3D%2770%27%20height%3D%2735%27%2F%3E%3Crect%20x%3D%271110%27%20y%3D%27478%27%20width%3D%2750%27%20height%3D%2717%27%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%27%233f7fc0%27%3E%3Crect%20x%3D%27320%27%20y%3D%27590%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27366%27%20y%3D%27590%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27412%27%20y%3D%27590%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27458%27%20y%3D%27590%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27504%27%20y%3D%27590%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27550%27%20y%3D%27590%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27596%27%20y%3D%27590%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27642%27%20y%3D%27590%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27688%27%20y%3D%27590%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27734%27%20y%3D%27590%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27780%27%20y%3D%27590%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27826%27%20y%3D%27590%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27872%27%20y%3D%27590%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27918%27%20y%3D%27590%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27964%27%20y%3D%27590%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%271010%27%20y%3D%27590%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%271056%27%20y%3D%27590%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%271102%27%20y%3D%27590%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%271148%27%20y%3D%27590%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%271194%27%20y%3D%27590%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%271240%27%20y%3D%27590%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27320%27%20y%3D%27650%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27366%27%20y%3D%27650%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27412%27%20y%3D%27650%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27458%27%20y%3D%27650%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27504%27%20y%3D%27650%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27550%27%20y%3D%27650%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27596%27%20y%3D%27650%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27642%27%20y%3D%27650%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27688%27%20y%3D%27650%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27734%27%20y%3D%27650%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27780%27%20y%3D%27650%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27826%27%20y%3D%27650%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27872%27%20y%3D%27650%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27918%27%20y%3D%27650%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27964%27%20y%3D%27650%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%271010%27%20y%3D%27650%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%271056%27%20y%3D%27650%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%271102%27%20y%3D%27650%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%271148%27%20y%3D%27650%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%271194%27%20y%3D%27650%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%271240%27%20y%3D%27650%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27320%27%20y%3D%27710%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27366%27%20y%3D%27710%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27412%27%20y%3D%27710%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27458%27%20y%3D%27710%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27504%27%20y%3D%27710%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27550%27%20y%3D%27710%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27596%27%20y%3D%27710%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27642%27%20y%3D%27710%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27688%27%20y%3D%27710%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27734%27%20y%3D%27710%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27780%27%20y%3D%27710%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27826%27%20y%3D%27710%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27872%27%20y%3D%27710%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27918%27%20y%3D%27710%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%27964%27%20y%3D%27710%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%271010%27%20y%3D%27710%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%271056%27%20y%3D%27710%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%271102%27%20y%3D%27710%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%271148%27%20y%3D%27710%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%271194%27%20y%3D%27710%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3Crect%20x%3D%271240%27%20y%3D%27710%27%20width%3D%2728%27%20height%3D%2730%27%2F%3E%3C%2Fg%3E%3Crect%20x%3D%271300%27%20y%3D%27620%27%20width%3D%27200%27%20height%3D%27190%27%20fill%3D%27%23cfd9e3%27%2F%3E%3Cg%20fill%3D%27%23eef3f7%27%20stroke%3D%27%238a9bac%27%20stroke-width%3D%273%27%3E%3Crect%20x%3D%271325%27%20y%3D%27560%27%20width%3D%2760%27%20height%3D%27110%27%20rx%3D%2730%27%2F%3E%3Crect%20x%3D%271405%27%20y%3D%27560%27%20width%3D%2760%27%20height%3D%27110%27%20rx%3D%2730%27%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%27none%27%20stroke-width%3D%2710%27%3E%3Cpath%20d%3D%27M270%20775V820M360%20775V820M450%20775V820M540%20775V820M630%20775V820M720%20775V820M810%20775V820M900%20775V820M990%20775V820M1080%20775V820M1170%20775V820M1260%20775V820M1350%20775V820%27%20stroke%3D%27%236b7d8f%27%2F%3E%3Cpath%20d%3D%27M216%20776H1470%27%20stroke%3D%27%23c9d3dd%27%2F%3E%3Cpath%20d%3D%27M216%20792H1470%27%20stroke%3D%27%234fa36b%27%2F%3E%3Cpath%20d%3D%27M216%20808H1470%27%20stroke%3D%27%23d9a23a%27%2F%3E%3C%2Fg%3E%3Cg%20stroke%3D%27%23e0952b%27%20stroke-width%3D%277%27%20fill%3D%27none%27%3E%3Cpath%20d%3D%27M1540%20830V330M1570%20830V330M1340%20330H1600M1340%20355H1600M1340%20330l215-70%2045%2070M1390%20355v120%27%2F%3E%3C%2Fg%3E%3Crect%20y%3D%27820%27%20width%3D%271600%27%20height%3D%2780%27%20fill%3D%27%2355606d%27%2F%3E%3Cpath%20d%3D%27M0%20860H1600%27%20stroke%3D%27%23ffffff%27%20stroke-width%3D%275%27%20stroke-dasharray%3D%2740%2030%27%2F%3E%3C%2Fsvg%3E") center bottom / cover no-repeat fixed}
+  body{background:rgba(255,255,255,.98) !important;border-radius:10px;margin:20px auto !important;box-shadow:0 4px 24px rgba(0,0,0,.18)}
+</style>
+</head>
+<body>
+<h1>산출서 통합 검증</h1>
+<p>파일을 끌어다 놓거나 선택하세요. 파일은 이 PC 밖으로 보내지 않고 원본도 고치지 않습니다.</p>
+
+<div class="zones">
+  <div class="zone" data-z="take"><h2>① 산출서 파일</h2>
+    <p>xlsx, csv · 머리글: 층, 부호(품명), 개수, 물량, 산식 또는 가로·세로·높이</p>
+    <input type="file" accept=".xlsx,.csv,.txt"><div class="info" id="iTake"></div></div>
+  <div class="zone" data-z="cad"><h2>② CAD 파일</h2>
+    <p>DXF (DWG는 AutoCAD에서 DXF로 저장) · 층별 도면 여러 개 가능</p>
+    <input type="file" accept=".dxf,.dwg" multiple><div class="info" id="iCad"></div></div>
+  <div class="zone" data-z="rule"><h2>③ 산출기준 파일</h2>
+    <p>xlsx, csv · 머리글: 공종, 품명, 단위, 할증(%), 부호, 가로, 세로, 높이 (있는 칸만)</p>
+    <input type="file" accept=".xlsx,.csv,.txt"><div class="info" id="iRule"></div></div>
+  <div class="zone" data-z="prev"><h2>④ 이전 산출서 (선택)</h2>
+    <p>협력사 수정본을 받았을 때만. ①에는 수정본, 여기에는 이전본</p>
+    <input type="file" accept=".xlsx,.csv,.txt"> <button id="toPrev" class="small">①의 파일을 이전본으로 옮기기</button><div class="info" id="iPrev"></div></div>
+</div>
+
+<p style="margin-top:12px"><button class="main" id="run">검증하기</button> <button id="sample">가짜 샘플 넣기</button> <button id="sample2">가짜 수정본 비교</button></p>
+<div id="msg" class="err"></div>
+<div id="map"></div>
+<div id="out"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ALIAS = {
+  trade:['공종','공종명'], floor:['층','위치'], zone:['구역','존','BAY'], mark:['부호','기호','부재기호','부재ID'], item:['품명','품목','항목'],
+  spec:['규격'], unit:['단위'], w:['가로','폭'], d:['세로','춤'], h:['높이','길이'], n:['개수','수량','EA'],
+  f:['산식','산출식','계산식'], q:['물량'], extra:['할증','할증율','할증률']
+};
+const data = {take:null, prev:null, rule:null, cad:[]};
+const approved = new Map(); // 사람이 체크한 표기 통일: 산출서 표기 -> 도면·기준 표기
+
+/* ---------- 파일 읽기 ---------- */
+function decode(buf){
+  try { return new TextDecoder('utf-8', {fatal:true}).decode(buf); }
+  catch { return new TextDecoder('euc-kr').decode(buf); }
+}
+async function unzip(buf){
+  const v = new DataView(buf), files = {};
+  let e = buf.byteLength - 22;
+  while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('엑셀 파일을 열 수 없습니다. 암호가 걸렸거나 .xls 형식인지 확인하세요.');
+  let p = v.getUint32(e + 16, true);
+  for (let i = v.getUint16(e + 10, true); i > 0; i--) {
+    const method = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true),
+      nl = v.getUint16(p + 28, true), skip = v.getUint16(p + 30, true) + v.getUint16(p + 32, true), at = v.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(new Uint8Array(buf, p + 46, nl));
+    const start = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true);
+    let bytes = new Uint8Array(buf, start, size);
+    if (method === 8) bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    files[name] = bytes;
+    p += 46 + nl + skip;
+  }
+  return files;
+}
+async function sheetsOf(file){
+  const buf = await file.arrayBuffer();
+  if (!/\.xlsx$/i.test(file.name)) {
+    const lines = decode(buf).split(/\r?\n/);
+    const sep = lines.some(l => l.includes('\t')) ? '\t' : /,(?=(?:[^"]*"[^"]*")*[^"]*$)/;
+    return [{name:file.name, rows:lines.map(l => l.split(sep).map(c => c.replace(/^"|"$/g,'')))}];
+  }
+  const files = await unzip(buf);
+  const xml = n => new DOMParser().parseFromString(new TextDecoder().decode(files[n] || new Uint8Array()), 'application/xml');
+  const tags = (node, t) => [...node.getElementsByTagNameNS('*', t)];
+  const text = node => tags(node, 't').filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join('');
+  const shared = files['xl/sharedStrings.xml'] ? tags(xml('xl/sharedStrings.xml'), 'si').map(text) : [];
+  const rel = new Map(tags(xml('xl/_rels/workbook.xml.rels'), 'Relationship').map(r => [r.getAttribute('Id'), r.getAttribute('Target')]));
+  return tags(xml('xl/workbook.xml'), 'sheet').map(s => {
+    const target = rel.get(s.getAttribute('r:id'));
+    const path = target.startsWith('/') ? target.slice(1) : 'xl/' + target;
+    const rows = [];
+    for (const row of tags(xml(path), 'row')) {
+      const out = [];
+      for (const c of tags(row, 'c')) {
+        const col = [...c.getAttribute('r').replace(/\d/g,'')].reduce((a, ch) => a*26 + ch.charCodeAt(0) - 64, 0) - 1;
+        const type = c.getAttribute('t'), val = tags(c, 'v')[0]?.textContent ?? '';
+        out[col] = type === 's' ? shared[+val] : type === 'inlineStr' ? text(c) : val;
+      }
+      rows[+row.getAttribute('r') - 1] = out;
+    }
+    return {name:s.getAttribute('name'), rows:Array.from(rows, r => Array.from(r || [], x => x ?? ''))};
+  });
+}
+// 시트마다 앞 10줄에서 머리글 줄을 찾는다
+async function table(file, need){
+  for (const s of await sheetsOf(file)) {
+    for (let h = 0; h < Math.min(10, s.rows.length); h++) {
+      const head = s.rows[h].map(x => String(x).replace(/\(.*?\)|\s/g,'').toUpperCase());
+      const col = {};
+      for (const k in ALIAS) col[k] = ALIAS[k].map(a => head.indexOf(a)).find(i => i >= 0) ?? -1;
+      if (!need(col)) continue;
+      // 단위 열이 없으면 '물량(㎥)'처럼 머리글에 적힌 단위를 쓴다
+      const inHead = col.q < 0 ? '' : (String(s.rows[h][col.q]).match(/\((.*?)\)/) || ['',''])[1].trim();
+      const qUnit = /^(M3|M2|M|TON|T|KG|EA)$/.test(unitKey(inHead)) ? inHead : '';
+      const rows = s.rows.slice(h + 1).map((c, i) => {
+        const r = {line: h + i + 2};
+        for (const k in col) r[k] = col[k] < 0 ? '' : String(c[col[k]] ?? '').trim();
+        if (col.unit < 0) r.unit = qUnit;
+        return r;
+      }).filter(r => (r.mark || r.item || r.trade) && ![r.mark, r.item, r.floor, r.trade].some(x => /^(소계|합계|총계)/.test(x)));
+      return {sheet:s.name, line:h + 1, rows};
+    }
+  }
+  throw new Error(file.name + ': 머리글 줄을 찾지 못했습니다.');
+}
+function parseDxf(text){
+  const rows = text.split(/\r?\n/), ents = [], lines = [];
+  const clean = s => s.replace(/\\P/g,' ').replace(/\\[A-Za-z][^;\\{}]*;/g,'').replace(/[{}]/g,'').trim();
+  let section = '', cur = null, block = null;
+  const finish = () => {
+    if (!cur || cur.paper) return;
+    if (cur.type === 'LINE') { if ([cur.x, cur.y, cur.x2, cur.y2].every(Number.isFinite)) lines.push([cur.x, cur.y, cur.x2, cur.y2]); }
+    else if (cur.type === 'LWPOLYLINE') {
+      const v = cur.closed && cur.v.length ? [...cur.v, cur.v[0]] : cur.v;
+      for (let i = 1; i < v.length; i++) lines.push([...v[i-1], ...v[i]]);
+    }
+    else if (cur.block) { if (clean(cur.text)) cur.block.texts.push(clean(cur.text)); }
+    else { if (clean(cur.text)) cur.texts.push(clean(cur.text)); ents.push(cur); }
+  };
+  for (let i = 0; i + 1 < rows.length; i += 2) {
+    const code = rows[i].trim(), val = rows[i+1].trim();
+    if (code === '0') {
+      finish(); cur = null;
+      if (val === 'ENDSEC') section = '';
+      if (section === 'ENTITIES' && /^(TEXT|MTEXT|ATTRIB|INSERT|LINE|LWPOLYLINE)$/.test(val))
+        cur = {type:val, layer:'0', name:'', text:'', texts:[], v:[], paper:false, block: val === 'ATTRIB' ? block : null};
+      // 블록 뒤에 이어지는 ATTRIB는 그 블록에 속한다
+      block = val === 'INSERT' ? cur : val === 'ATTRIB' ? block : null;
+      continue;
+    }
+    if (code === '2' && !section && !cur) section = val;
+    if (!cur) continue;
+    if (code === '8') cur.layer = val;
+    else if (code === '67') cur.paper = val === '1';
+    else if (code === '2' && cur.type === 'INSERT') cur.name = val;
+    else if ((code === '1' || code === '3') && cur.type !== 'INSERT') cur.text += val;
+    else if (code === '70' && cur.type === 'LWPOLYLINE') cur.closed = (+val & 1) === 1;
+    else if (code === '10' && cur.type === 'LWPOLYLINE') cur.v.push([+val, 0]);
+    else if (code === '20' && cur.type === 'LWPOLYLINE') { if (cur.v.length) cur.v[cur.v.length-1][1] = +val; }
+    else if (code === '10') cur.x ??= +val;
+    else if (code === '20') cur.y ??= +val;
+    else if (code === '11') cur.x2 ??= +val;
+    else if (code === '21') cur.y2 ??= +val;
+  }
+  finish();
+  return {lines, ents: ents.filter(e => e.name || e.texts.length)};
+}
+const MARK = /^[A-Z]{1,3}[-_]?\d+[A-Z]?$/;
+// 블록 하나는 속성 글자를 먼저 보고, 없을 때만 블록 이름을 본다. 둘을 따로 세지 않는다
+function marksOf(e, ok){
+  const word = s => norm(s.split(/[\s(]/)[0]);
+  const found = [...new Set(e.texts.map(word))].filter(ok);
+  return found.length ? found : e.name && ok(word(e.name)) ? [word(e.name)] : [];
+}
+// 축열 이름(X1, Y1)이 일관되게 놓인 도면에서만 가까운 축열을 알려준다
+function gridOf(c){
+  const axis = (letter, key) => {
+    const m = new Map();
+    for (const e of c.ents) for (const s of e.texts) {
+      const g = norm(s);
+      if (new RegExp('^' + letter + '\\d+$').test(g) && Number.isFinite(e[key])) m.set(g, [...(m.get(g) || []), e[key]]);
+    }
+    const list = [...m].map(([name, v]) => ({name, at:v[0], off:Math.max(...v) - Math.min(...v)}));
+    const at = list.map(n => n.at), span = Math.max(...at) - Math.min(...at);
+    const ok = list.length > 1 && span > 0 && list.every(n => n.off <= span * 0.01) && new Set(at.map(v => Math.round(v / span * 1000))).size === list.length;
+    return ok ? list : null;
+  };
+  const xs = axis('X', 'x'), ys = axis('Y', 'y');
+  const near = (list, v) => list.reduce((p, q) => Math.abs(q.at - v) < Math.abs(p.at - v) ? q : p).name;
+  return (x, y) => xs && ys && Number.isFinite(x) && Number.isFinite(y) ? `${near(xs, x)}-${near(ys, y)} 부근` : '';
+}
+async function load(zone, files){
+  rqState = null;
+  $('msg').textContent = ''; $('out').innerHTML = '';
+  try {
+    if (zone === 'cad') {
+      data.cad = []; $('iCad').innerHTML = '';
+      for (const f of files) {
+        if (/\.dwg$/i.test(f.name)) throw new Error(f.name + ': DWG는 읽을 수 없습니다. AutoCAD에서 DXF(ASCII)로 저장해 주세요.');
+        const t = decode(await f.arrayBuffer());
+        if (t.startsWith('AutoCAD Binary DXF')) throw new Error(f.name + ': 이진 DXF입니다. ASCII DXF로 저장해 주세요.');
+        const {ents, lines} = parseDxf(t);
+        if (!ents.length) throw new Error(f.name + ': 글자나 블록을 찾지 못했습니다.');
+        data.cad.push({name:f.name, floor:(f.name.match(/(B\d+F?|\d+F)/i) || [''])[0].toUpperCase(), ents, lines});
+      }
+      showCad();
+    } else {
+      const id = {take:'iTake', prev:'iPrev', rule:'iRule'}[zone];
+      data[zone] = null; $(id).textContent = '';
+      if (zone === 'take' && !data.prev) approved.clear();
+      data[zone] = await table(files[0], zone !== 'rule'
+        ? c => c.q >= 0 && (c.mark >= 0 || c.item >= 0)
+        : c => [c.mark, c.item, c.trade].some(i => i >= 0) && [c.unit, c.extra, c.w].some(i => i >= 0));
+      $(id).textContent = `✔ ${files[0].name} · 시트 '${data[zone].sheet}' ${data[zone].line}행 머리글 · ${data[zone].rows.length}줄`;
+    }
+  } catch (e) { $('msg').textContent = e.message; }
+}
+function showCad(){
+  const layers = [...new Set(data.cad.flatMap(c => c.ents.map(e => e.layer)))].sort();
+  $('iCad').innerHTML = data.cad.map((c, i) => `<div>✔ ${esc(c.name)} · 글자/블록 ${c.ents.length}개 · 층 <input size="4" data-i="${i}" value="${esc(c.floor)}"></div>`).join('') +
+    '<p>개수를 셀 레이어 (일람표·범례 레이어는 끄세요)</p>' + layers.map(l => `<label style="margin-right:8px"><input type="checkbox" checked value="${esc(l)}">${esc(l)}</label>`).join('');
+  $('iCad').querySelectorAll('input[data-i]').forEach(x => x.oninput = () => data.cad[x.dataset.i].floor = x.value.trim().toUpperCase());
+}
+
+/* ---------- 검증 ---------- */
+const num = s => { const t = String(s).replace(/[,%]/g,'').trim(); return t !== '' && isFinite(+t) ? +t : null; };
+// 산식 계산기: 숫자, 사칙연산, 괄호만 직접 계산한다 (보안 정책상 Function/eval은 실행되지 않는다)
+function formula(s){
+  if (/[\d.]\s+[\d.]/.test(s)) return null;
+  const src = String(s).replace(/^=/,'').replace(/[×xX]/g,'*').replace(/÷/g,'/').replace(/[,\s]/g,'');
+  const tok = src.match(/\d+\.?\d*|\.\d+|[-+*/()]/g) || [];
+  if (!tok.length || tok.join('') !== src) return null;
+  let i = 0;
+  const value = () => {
+    const k = tok[i++];
+    if (k === '-') return -value();
+    if (k === '+') return value();
+    if (k === '(') { const v = sum(); return tok[i++] === ')' ? v : NaN; }
+    return k === undefined || !/\d/.test(k) ? NaN : +k;
+  };
+  const product = () => { let v = value(); while (tok[i] === '*' || tok[i] === '/') v = tok[i++] === '*' ? v * value() : v / value(); return v; };
+  const sum = () => { let v = product(); while (tok[i] === '+' || tok[i] === '-') v = tok[i++] === '+' ? v + product() : v - product(); return v; };
+  const out = sum();
+  return i === tok.length && Number.isFinite(out) ? out : null;
+}const r2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
+const show = x => x === null ? '-' : r2(x);
+const sign = x => x === null ? '-' : (r2(x) > 0 ? '+' : '') + r2(x);
+const norm = s => String(s).toUpperCase().replace(/[×*]/g,'X').replace(/\s/g,'');
+const markOf = r => r.mark || r.item;
+const unitKey = s => norm(s).replace(/㎥|M³|M\^3/g,'M3').replace(/㎡|M²|M\^2/g,'M2');
+// 가로×세로×높이는 체적(㎥)일 때만 쓴다. 단위가 없으면 품명이 부재기호뿐이거나 콘크리트일 때만 체적으로 본다
+const isVolume = r => unitKey(r.unit) === 'M3' || (!r.unit && (/콘크리트|레미콘/.test(r.item) || (!(r.item && r.mark) && MARK.test(norm(markOf(r))))));
+
+function run(){
+  $('msg').textContent = ''; $('out').innerHTML = '';
+  $('map').innerHTML = '';
+  if (!data.take) { $('msg').textContent = data.prev ? '① 칸에 협력사가 보낸 수정본을 넣어 주세요.' : '① 산출서 파일을 넣어 주세요.'; return; }
+  const rules = data.rule?.rows || [];
+  // 표기 통일 후보: 하이픈·밑줄·공백만 다른 표기. 후보가 하나일 때만 제안하고, 체크해야 적용한다
+  const simple = m => norm(m).replace(/[-_]/g,'');
+  const refs = new Set(rules.filter(r => r.mark).map(r => norm(r.mark)));
+  const layersOn = new Set([...$('iCad').querySelectorAll('input[type=checkbox]:checked')].map(x => x.value));
+  for (const c of data.cad) for (const e of c.ents) if (layersOn.has(e.layer)) {
+    marksOf(e, m => MARK.test(m)).forEach(m => refs.add(m));
+  }
+  const cand = new Map();
+  for (const r of [...data.take.rows, ...(data.prev?.rows || [])]) {
+    const m = markOf(r), hits = [...refs].filter(x => simple(x) === simple(m));
+    if (m && !refs.has(norm(m)) && hits.length === 1) cand.set(m, hits[0]);
+  }
+  $('map').innerHTML = cand.size ? '<div class="mapbox"><b>표기 통일 후보</b> — 같은 부재가 맞으면 체크하세요. 체크 전에는 다른 부재로 봅니다.<br>' +
+    [...cand].map(([a, b]) => `<label><input type="checkbox" data-a="${esc(a)}" ${approved.get(a) === b ? 'checked' : ''}> 산출서 <b>${esc(a)}</b> → 도면·기준 <b>${esc(b)}</b></label>`).join('') + '</div>' : '';
+  $('map').querySelectorAll('input').forEach(x => x.onchange = () => {
+    x.checked ? approved.set(x.dataset.a, cand.get(x.dataset.a)) : approved.delete(x.dataset.a); run();
+  });
+  // 같은 도면·기준·표기 승인으로 산출서 하나를 검증한다 (수정본과 이전본에 똑같이 쓴다)
+  const analyze = source => {
+  const cmps = [];
+  const cmp = (type, where, what, mine, base, baseName, effect, key, id, field) => cmps.push({type, where, what, mine, base, baseName, effect, key, id:field + '|' + id, row:id, field});
+  const applied = [];
+  const take = source.map(r => {
+    const from = markOf(r), to = approved.get(from);
+    if (!to || cand.get(from) !== to) return r;
+    applied.push([r.line, from, to]);
+    return {...r, [r.mark ? 'mark' : 'item']: to};
+  });
+  const keyOf = r => [r.trade, r.floor, r.zone, r.item, markOf(r), r.spec].map(norm).join('|');
+  const seen = take.reduce((m, r) => m.set(keyOf(r), [...(m.get(keyOf(r)) || []), r.line]), new Map());
+  const specOf = mark => rules.find(r => r.mark && norm(r.mark) === norm(mark));
+  const volOf = s => { if (!s) return null; const d = [num(s.w), num(s.d), num(s.h)]; return d.every(x => x !== null) ? d[0]*d[1]*d[2] : null; };
+  const dimText = r => r && [r.w, r.d, r.h].some(x => x !== '') ? [r.w, r.d, r.h].map(x => x || '?').join('×') : '-';
+
+  const rowRes = take.map(t => {
+    const bad = [], unk = [];
+    const match = rules.filter(r => !r.mark && (r.item || r.trade) && (!r.item || norm(r.item) === norm(t.item)) && (!r.trade || norm(r.trade) === norm(t.trade)));
+    const rule = match.find(r => r.item) || match[0];
+    const spec = specOf(markOf(t));
+    const own = t.extra === '' ? null : num(t.extra), std = rule ? num(rule.extra) : null;
+    const extra = own ?? std ?? 0;
+    const n = num(t.n), dims = [num(t.w), num(t.d), num(t.h)], q = num(t.q);
+    const vol = isVolume(t), byDims = vol && n !== null && dims.every(x => x !== null);
+    const base = t.f ? formula(t.f) : (byDims ? dims[0]*dims[1]*dims[2]*n : null);
+    const calc = base === null ? null : base * (1 + extra/100);
+    const expr = (t.f ? t.f : byDims ? `${dims.join('×')}×${n}개` : '-') + (extra && base !== null ? ` ×(1+${extra}%)` : '');
+    const stdVol = !vol || volOf(spec) === null || n === null ? null : volOf(spec) * n * (1 + extra/100);
+    const diffCalc = calc === null || q === null ? null : r2(q - r2(calc));
+    const diffStd = stdVol === null || q === null ? null : r2(q - r2(stdVol));
+    if (diffCalc === null) unk.push(!t.f && !vol ? `검산 불가(${t.unit || '단위 없음'}: 산식이 있어야 계산 가능)` : '검산 불가(산식·치수·개수·물량 중 빈 값)');
+    else if (Math.abs(diffCalc) > 0.005) bad.push(`계산 오류: 계산 ${r2(calc)}, 기재 ${q}`);
+    if (rule) {
+      if (rule.unit && t.unit && unitKey(rule.unit) !== unitKey(t.unit)) bad.push(`단위: 산출 ${t.unit}, 기준 ${rule.unit}`);
+      if (own !== null && std !== null && own !== std) bad.push(`할증: 산출 ${own}%, 기준 ${std}%`);
+    }
+    if (spec) [['w','가로'],['d','세로'],['h','높이']].forEach(([k, label]) => {
+      const a = num(t[k]), b = num(spec[k]);
+      if (a !== null && b !== null && r2(a) !== r2(b)) bad.push(`${label}: 산출 ${a}, 기준 ${b} (차이 ${sign(a - b)})`);
+    });
+    if (data.rule && !rule && !spec) unk.push('해당 기준 없음');
+    if (seen.get(keyOf(t)).length > 1) bad.push(`중복 의심: ${seen.get(keyOf(t)).join(', ')}행`);
+    const where = [t.floor, markOf(t)].filter(Boolean).join(' '), at = `산출서 ${t.line}행`, spot = norm(t.floor) + '|' + norm(markOf(t)), rid = keyOf(t);
+    if (diffCalc !== null && Math.abs(diffCalc) > 0.005) cmp('계산 오류', where, `${at} 물량`, q, r2(calc), '검산값', null, spot, rid, 'calc');
+    if (rule?.unit && t.unit && unitKey(rule.unit) !== unitKey(t.unit)) cmp('단위 다름', where, `${at} 단위`, t.unit, rule.unit, '산출기준', null, spot, rid, 'unit');
+    if (own !== null && std !== null && own !== std) cmp('할증 다름', where, `${at} 할증(%)`, own, std, '산출기준', null, spot, rid, 'extra');
+    if (spec) [['w','가로'],['d','세로'],['h','높이']].forEach(([k, label]) => {
+      const a = num(t[k]), b = num(spec[k]);
+      if (a !== null && b !== null && r2(a) !== r2(b)) cmp('치수 오류', where, `${at} ${label}`, a, b, '산출기준', diffStd, spot, rid, k);
+    });
+    const same = seen.get(keyOf(t));
+    if (same.length > 1 && same[0] === t.line) cmp('중복 의심', where, `산출서 ${same.join(', ')}행 (같은 항목 수)`, same.length, 1, '정상', null, spot, rid, 'dup');
+    const both = k => num(t[k]) !== null && !!spec && num(spec[k]) !== null;
+    return {bad, unk, floor:t.floor, unit:t.unit, q, id:rid, key:spot, where, t,
+      checked:{calc:diffCalc !== null, unit:!!(rule?.unit && t.unit), extra:own !== null && std !== null, w:both('w'), d:both('d'), h:both('h'), dup:true},
+      cells:[t.line, t.trade || '-', t.floor || '-', t.item || '-', t.mark || '-', t.spec || '-', t.unit || '-', dimText(t), dimText(spec), t.n || '-',
+        expr, show(calc), show(q), sign(diffCalc), show(stdVol), sign(diffStd)]};
+  });
+
+  let cadRes = null, spots = new Map(), note = '', cadFloor = new Map();
+  if (!data.cad.length) note = 'CAD 파일이 없어 도면 대조는 하지 않았습니다.';
+  else if (data.cad.some(c => !c.floor)) note = 'CAD 파일의 층을 입력한 뒤 다시 검증해 주세요.';
+  else {
+    const on = new Set([...$('iCad').querySelectorAll('input[type=checkbox]:checked')].map(x => x.value));
+    const known = new Set([...take, ...rules].map(r => norm(r.mark || (/^[A-Z]{1,3}-?\d+[A-Z]?$/i.test(r.item) ? r.item : ''))).filter(Boolean));
+    const prefix = new Set([...known].map(k => k.match(/^[A-Z]*/)[0]).filter(Boolean));
+    const count = new Map();
+    const ok = m => known.has(m) || (MARK.test(m) && prefix.has(m.match(/^[A-Z]*/)[0]));
+    for (const c of data.cad) {
+      const grid = gridOf(c);
+      for (const e of c.ents) {
+        if (!on.has(e.layer)) continue;
+        for (const m of marksOf(e, ok)) {
+          const k = c.floor + '|' + m, v = count.get(k) || {n:0, src:new Map(), pts:[], block:new Set(), text:new Set()};
+          v.n++; const s = `${c.name} / ${e.layer}`; v.src.set(s, (v.src.get(s) || 0) + 1);
+          v[e.type === 'INSERT' ? 'block' : 'text'].add(c.name);
+          v.pts.push({x:e.x, y:e.y, grid:grid(e.x, e.y), file:c.name, layer:e.layer});
+          count.set(k, v);
+        }
+      }
+    }
+    spots = count;
+    // 개수가 부풀 수 있는 상황은 세지 않고 알린다
+    const warn = v => {
+      if (!v) return [];
+      const at = v.pts.filter(q => Number.isFinite(q.x) && Number.isFinite(q.y)).map(q => [q.file, q.x.toFixed(1), q.y.toFixed(1)].join('|'));
+      return [[...v.block].some(f => v.text.has(f)) && '블록과 글자가 함께 있어 두 번 셌을 수 있음',
+        at.length > new Set(at).size && `같은 좌표에 겹친 표시 ${at.length - new Set(at).size}개`].filter(Boolean);
+    };
+    const groups = new Map();
+    for (const t of take) {
+      if (!known.has(norm(markOf(t)))) continue;
+      const k = [norm(t.floor), norm(markOf(t)), norm(t.item)].join('|');
+      const g = groups.get(k) || {floor:t.floor, mark:markOf(t), item:t.item, n:0, lines:[], vol:true};
+      g.n = g.n === null || num(t.n) === null ? null : g.n + num(t.n);
+      g.lines.push(t.line); g.vol = g.vol && isVolume(t);
+      groups.set(k, g);
+    }
+    const floors = new Set(data.cad.map(c => c.floor)), covered = new Set();
+    const srcText = v => v ? [...v.src].map(([s, n]) => `${s}: ${n}개`).join(', ') : '-';
+    const line = (floor, mark, item, n, v, lines, bad, unk, isVol = true) => {
+      unk = [...unk, ...warn(v)];
+      const cad = v ? v.n : 0, vol = isVol ? volOf(specOf(mark)) : null, d = n === null ? null : n - cad;
+      if (bad.length) cmp(bad[0].startsWith('산출 누락') ? '산출 누락' : '개수 차이', `${floor} ${mark}`, lines === '-' ? '부재 개수' : `부재 개수 (산출서 ${lines}행)`, n, cad, 'CAD 도면', d === null || vol === null ? null : d * vol, norm(floor) + '|' + norm(mark), norm(floor) + '|' + norm(mark), 'cad');
+      return {bad, unk, key:norm(floor) + '|' + norm(mark), n, sure:n !== null && !warn(v).length, cells:[floor, mark, item, lines, n ?? '-', cad, sign(d), show(vol), sign(d === null || vol === null ? null : d * vol), srcText(v)]};
+    };
+    cadRes = [...groups.values()].filter(g => floors.has(norm(g.floor))).map(g => {
+      const k = norm(g.floor) + '|' + norm(g.mark), v = count.get(k), cad = v ? v.n : 0, bad = [], unk = [];
+      covered.add(k);
+      if (g.n === null) unk.push('산출서에 개수 없음');
+      else if (g.n !== cad) bad.push(`개수 ${g.n > cad ? '과다' : '부족'}: 산출 ${g.n}, CAD ${cad}`);
+      return line(g.floor, g.mark, g.item || '-', g.n, v, g.lines.join(', '), bad, unk, g.vol);
+    });
+    for (const [k, v] of count) if (!covered.has(k)) {
+      const [floor, mark] = k.split('|');
+      cadRes.push(line(floor, mark, '-', 0, v, '-', ['산출 누락: 도면에 있으나 산출서에 없음'], []));
+    }
+    // 층별 CAD 기준 물량: CAD 개수 × 기준 규격. 규격이 없는 부호가 있으면 미확인
+    for (const [k, v] of count) {
+      const [floor, mark] = k.split('|'), vol = volOf(specOf(mark));
+      const cur = cadFloor.has(floor) ? cadFloor.get(floor) : 0;
+      cadFloor.set(floor, cur === null || vol === null ? null : cur + vol * v.n);
+    }
+    const out = [...new Set([...groups.values()].filter(g => !floors.has(norm(g.floor))).map(g => g.floor || '(층 없음)'))];
+    if (out.length) note = 'CAD가 없어 대조하지 않은 층: ' + out.join(', ');
+    if (!groups.size) note = '산출서에서 부재 부호를 찾지 못해 개수를 대조할 수 없습니다.';
+  }
+
+  return {take, applied, rowRes, cadRes, spots, note, cadFloor, cmps};
+  };
+  const now = analyze(data.take.rows), {take, applied, rowRes, cadRes, spots, note, cadFloor, cmps} = now;
+  const rev = data.prev ? compareRevision(analyze(data.prev.rows), now) : null;
+
+  // 층·단위별 합계. CAD 기준 물량은 산출서의 단위와 품명이 하나일 때만 비교한다
+  const sums = new Map();
+  for (const r of rowRes) {
+    const k = norm(r.floor) + '|' + unitKey(r.unit);
+    const s = sums.get(k) || {floor:r.floor, unit:r.unit, rows:0, bad:0, q:0};
+    s.rows++; if (r.bad.length) s.bad++;
+    s.q = s.q === null || r.q === null ? null : s.q + r.q;
+    sums.set(k, s);
+  }
+  const single = take.every(isVolume) && new Set(take.map(r => unitKey(r.unit))).size === 1 && new Set(take.map(r => r.mark ? norm(r.item) : '')).size === 1;
+  const sumRes = [...sums.values()].map(s => {
+    const cad = single && cadFloor.has(norm(s.floor)) ? cadFloor.get(norm(s.floor)) : null;
+    return {bad:[], unk:[], cells:[s.floor || '-', s.unit || '-', s.rows, s.bad, show(s.q), show(cad), sign(cad === null || s.q === null ? null : s.q - cad)]};
+  });
+
+  const tables = [
+    {title:'층별 합계', head:['층','단위','산출서 행 수','확인 필요 행','산출 물량','CAD 기준 물량','차이(산출−CAD)'], res:sumRes, summary:true},
+    {title:'산출서 행별 검산·기준 대조', head:['행','공종','층','품명','부호','규격','단위','산출 치수','기준 치수','개수','적용 산식','계산값','기재 물량','차이(기재−계산)','기준치수 물량','차이(기재−기준)'], res:rowRes}
+  ];
+  if (applied.length) tables.push({title:'적용한 표기 통일 (사람이 승인)', head:['산출서 행','원래 표기','바꾼 표기'], res:applied.map(c => ({bad:[], unk:[], cells:c})), summary:true});
+  if (cadRes) tables.push({title:'CAD 개수 대조', head:['층','부호','품명','산출서 행','산출 개수','CAD 개수','개수 차이','1개 물량(기준)','차이 물량','CAD 근거(파일/레이어)'], res:cadRes});
+
+  const verdict = r => r.bad.length ? '확인 필요' : r.unk.length ? '미확인' : '일치';
+  const full = t => t.summary ? [t.head, ...t.res.map(r => r.cells)]
+    : [['판정', '내용', ...t.head], ...t.res.map(r => [verdict(r), [...r.bad, ...r.unk].join(' / ') || '-', ...r.cells])];
+  const draw = () => {
+    const only = $('only').checked;
+    $('tables').innerHTML = tables.map(t => {
+      const bad = t.res.filter(r => r.bad.length).length, unk = t.res.filter(r => !r.bad.length && r.unk.length).length;
+      const [head, ...body] = full(t);
+      const used = head.map((_, i) => i < 2 || body.some(c => c[i] !== '-'));
+      const list = body.map((c, i) => ({c, r:t.res[i]})).filter(x => t.summary || !only || verdict(x.r) !== '일치');
+      return `<h2>${t.title}${t.summary ? '' : ` — 전체 ${t.res.length} · 확인 필요 ${bad} · 미확인 ${unk} · 일치 ${t.res.length - bad - unk}`}</h2>` +
+        '<div class="wide"><table><tr>' + head.filter((_, i) => used[i]).map(h => `<th>${esc(h)}</th>`).join('') + '</tr>' + list.map(x =>
+        `<tr class="${x.r.bad.length ? 'bad' : x.r.unk.length ? 'unk' : ''}">` + x.c.filter((_, i) => used[i]).map(c => `<td>${esc(c)}</td>`).join('') + '</tr>').join('') + '</table></div>';
+    }).join('');
+  };
+
+  // 대조 보기: 다른 값만 산출서와 기준을 나란히 놓는다
+  const bar = (v, max, cls) => typeof v === 'number' && max > 0 ? `<i class="bar ${cls}" style="width:${Math.max(2, Math.abs(v)/max*90)}px"></i>` : '';
+  const gap = c => {
+    if (typeof c.mine !== 'number' || typeof c.base !== 'number') return '<b class="up">다름</b>';
+    const d = r2(c.mine - c.base);
+    return `<b class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲ +' : '▼ '}${d}</b><small>${d > 0 ? '산출서가 많음' : '산출서가 적음'}</small>`;
+  };
+  const types = [...new Set(cmps.map(c => c.type))];
+  const unknown = rowRes.concat(cadRes || []).filter(r => !r.bad.length && r.unk.length).length;
+  const compare = '<div class="chips">' + types.map(x => `<span class="chip">${x} <b>${cmps.filter(c => c.type === x).length}</b></span>`).join('') +
+    (unknown ? `<span class="chip unkchip">미확인 <b>${unknown}</b></span>` : '') + '</div>' +
+    (cmps.length ? '<div class="wide"><table class="cmp"><tr><th>구분</th><th>위치</th><th>비교 항목</th><th class="mine">산출서 (업체)</th><th class="base">기준 (도면·검산)</th><th>차이</th><th>물량 영향(㎥)</th><th>도면</th></tr>' +
+      [...cmps].sort((a, b) => a.where.localeCompare(b.where, 'ko', {numeric:true})).map(c => {
+        const max = Math.max(Math.abs(c.mine) || 0, Math.abs(c.base) || 0), effect = c.effect === null ? null : r2(c.effect);
+        return `<tr><td><span class="tag">${c.type}</span></td><td><b>${esc(c.where)}</b></td><td>${esc(c.what)}</td>` +
+          `<td class="mine"><b>${esc(c.mine ?? '-')}</b>${bar(c.mine, max, 'm')}</td>` +
+          `<td class="base"><b>${esc(c.base)}</b>${bar(c.base, max, 's')}<small>${c.baseName}</small></td>` +
+          `<td>${gap(c)}</td><td>${effect === null ? '-' : `<b class="${effect > 0 ? 'up' : effect < 0 ? 'down' : ''}">${sign(effect)}</b>`}</td><td>${spots.has(c.key) ? `<button class="see" data-k="${esc(c.key)}">위치 보기</button>` : '-'}</td></tr>`;
+      }).join('') + '</table></div>' : '<p>대조한 값에서 차이가 발견되지 않았습니다.' + (unknown ? ' 미확인 항목은 상세표에서 확인하세요.' : '') + '</p>');
+
+  $('out').innerHTML = (note ? `<p class="err">${esc(note)}</p>` : '') +
+    '<p style="margin-top:12px"><label><input type="checkbox" id="only"> 확인 필요 항목만 보기</label> ' +
+    '<button id="save">전체 결과 저장(CSV)</button></p>' +
+    (rev ? revisionHtml(rev) : '') + '<h2>차이 대조 — 다른 값만 모아 보기' + (rev ? ' (수정본 기준)' : '') + '</h2>' + compare + (spots.size ? '<h2 id="placeTop">도면 위치 보기</h2><div id="place"></div>' : '') + '<h2>협력사 보완확인 요청서</h2><div id="request"></div><h2>층·구역 비교 — 도면을 먼저 볼 곳 찾기</h2><div id="floors"></div><details><summary>상세 결과표 펼치기 (일치 항목 포함)</summary><div id="tables"></div></details><p>차이가 +이면 산출서가 더 많고, −이면 더 적습니다. 확인란 — 검토자: ____________ / 승인자: ____________</p>';
+  draw();
+  $('only').onchange = draw;
+  let floors;
+  const drawFloors = picked => {
+    floors = compareFloors(take, picked);
+    $('floors').innerHTML = floorHtml(floors);
+    const boxes = [...$('floors').querySelectorAll('input')];
+    boxes.forEach(x => x.onchange = () => drawFloors(new Set(boxes.filter(b => b.checked).map(b => b.value))));
+  };
+  drawFloors();
+  // 요청 후보: 같은 부재의 차이를 한 항목으로 묶는다
+  const items = [];
+  for (const c of [...cmps].sort((a, b) => a.where.localeCompare(b.where, 'ko', {numeric:true}))) {
+    let it = items.find(x => x.key === c.key);
+    if (!it) {
+      const alias = applied.filter(([ln]) => take.some(r => r.line === ln && norm(r.floor) + '|' + norm(markOf(r)) === c.key)).map(x => x[1]);
+      it = {key:c.key, where:c.where, alias:[...new Set(alias)], finds:[],
+        grid:[...new Set((spots.get(c.key)?.pts || []).map(q => q.grid.replace(' 부근', '')).filter(Boolean))]};
+      items.push(it);
+    }
+    it.finds.push({type:c.type, what:c.what, mine:c.mine, base:c.base, baseName:c.baseName});
+  }
+  const noBasis = rowRes.filter(r => r.unk.some(u => u.startsWith('검산 불가'))).map(r => r.cells[0]);
+  if (noBasis.length) items.push({key:'', where:'산출 근거 없음', alias:[], grid:[], finds:[{type:'산출 근거 없음', what:`산출서 ${noBasis.join(', ')}행`, mine:'-', base:'-', baseName:''}]});
+  drawRequest(items);
+  const flagged = new Set(cmps.map(c => c.key).filter(k => spots.has(k)));
+  if (spots.size) {
+    const drawSpot = k => {
+      $('place').innerHTML = spotHtml(spots, k, flagged);
+      $('spot').onchange = () => drawSpot($('spot').value);
+    };
+    const first = [...cmps].sort((a, b) => a.where.localeCompare(b.where, 'ko', {numeric:true})).find(c => spots.has(c.key));
+    drawSpot(first ? first.key : [...spots.keys()][0]);
+    document.querySelectorAll('#out .see').forEach(x => x.onclick = () => { drawSpot(x.dataset.k); $('placeTop').scrollIntoView({behavior:'smooth'}); });
+  }
+  $('save').onclick = () => {
+    const floorTable = {title:'층·구역 비교', summary:true, head:['항목','단위',...floors.use,'다수 값','결과'], res:floors.rows.map(r => ({cells:[r.name, r.unit, ...r.values.map(v => v ?? '미확인'), r.common ?? '-', r.status]}))};
+    const spotTable = {title:'차이 항목의 도면 위치', summary:true, head:['층','부호','번호','축열','X','Y','파일','레이어'], res:[...flagged].flatMap(k => spots.get(k).pts.map((q, i) =>
+      ({cells:[...k.split('|'), i + 1, q.grid || '-', Number.isFinite(q.x) ? r2(q.x) : '-', Number.isFinite(q.y) ? r2(q.y) : '-', q.file, q.layer]})))};
+    saveCsv('검증결과.csv', [...(rev ? revisionTables(rev) : []), ...tables, floorTable, ...(flagged.size ? [spotTable] : [])].flatMap(t => [[t.title], ...full(t), []]));
+  };
+}
+
+function saveCsv(name, rows){
+  const cell = c => { let s = String(c); if (/^[=@]|^[+\-](?!(\d+(\.\d+)?)?$)/.test(s)) s = "'" + s; return `"${s.replace(/"/g,'""')}"`; };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([String.fromCharCode(0xFEFF) + rows.map(r => r.map(cell).join(',')).join('\r\n')], {type:'text/csv;charset=utf-8'}));
+  a.download = name; a.click();
+}
+
+/* ---------- 수정본 비교 ---------- */
+function compareRevision(prev, cur){
+  // 검산하지 못한 행도 이전·수정본에서 같은 방식으로 센다
+  const issues = res => {
+    const m = new Map();
+    const put = (id, c) => { const x = m.get(id) || {...c, id, mine:[], base:[]}; x.mine.push(c.mine ?? '-'); x.base.push(c.base ?? '-'); m.set(id, x); };
+    res.cmps.forEach(c => put(c.id, c));
+    res.rowRes.filter(r => !r.checked.calc).forEach(r => put('basis|' + r.id, {type:'산출 근거 없음', where:r.where, key:r.key, row:r.id, field:'calc', mine:'검산 불가', base:'-'}));
+    return m;
+  };
+  const a = issues(prev), b = issues(cur), list = [];
+  const uniq = v => [...new Set(v)].join(', ');
+  for (const [id, x] of a) {
+    const y = b.get(id), out = {type:y && y.type !== x.type ? `${x.type} → ${y.type}` : x.type, where:x.where, key:x.key, before:uniq(x.mine), after:'-', base:uniq((y || x).base)};
+    if (y) { out.after = uniq(y.mine); out.status = '미해결'; out.memo = out.before === out.after ? '값이 그대로임' : '값은 바뀌었지만 기준과 다름'; }
+    else if (x.field === 'cad') {
+      const rows = (cur.cadRes || []).filter(r => r.key === x.key);
+      out.after = rows.length ? uniq(rows.map(r => r.n ?? '-')) : '항목 없음';
+      out.status = rows.every(r => r.sure) ? '해결' : '확인 불가';
+      out.memo = out.status === '해결' ? 'CAD 개수와 같음' : '수정본에 개수가 없거나 CAD 개수가 확실하지 않음';
+    } else {
+      const rows = cur.rowRes.filter(r => r.id === x.row);
+      if (!rows.length) { out.after = '행 없음'; out.status = '확인 불가'; out.memo = '행이 없어졌거나 품명·규격이 바뀜'; }
+      else {
+        out.after = x.field === 'dup' ? rows.length : uniq(rows.map(r => x.field === 'calc' ? r.t.q : r.t[x.field] || '-'));
+        out.status = rows.every(r => r.checked[x.field]) ? '해결' : '확인 불가';
+        out.memo = out.status === '해결' ? (x.type === '산출 근거 없음' ? '검산할 수 있게 됨' : '기준과 같음') : '수정본에서 비교할 값이 빠짐';
+      }
+    }
+    list.push(out);
+  }
+  for (const [id, y] of b) if (!a.has(id)) list.push({type:y.type, where:y.where, key:y.key, before:'차이 없음', after:uniq(y.mine), base:uniq(y.base), status:'새 차이', memo:'이전본에는 없던 차이'});
+
+  // 행 단위로 바뀐 값. 이전에 차이가 없던 항목이 바뀌었으면 따로 알린다
+  const FIELDS = [['unit','단위'],['w','가로'],['d','세로'],['h','높이'],['n','개수'],['f','산식'],['extra','할증'],['q','물량']];
+  const group = res => res.rowRes.reduce((m, r) => m.set(r.id, [...(m.get(r.id) || []), r]), new Map());
+  const same = (k, u, v) => k === 'unit' ? unitKey(u) === unitKey(v) : num(u) !== null && num(v) !== null ? num(u) === num(v) : norm(u) === norm(v);
+  const total = rows => rows.some(r => r.q === null) ? '미확인' : r2(rows.reduce((s, r) => s + r.q, 0));
+  const A = group(prev), B = group(cur), known = new Set([...a.values()].map(x => x.key)), changes = [];
+  for (const id of new Set([...A.keys(), ...B.keys()])) {
+    const u = A.get(id) || [], v = B.get(id) || [], r = (v[0] || u[0]);
+    let kind = '', text = '';
+    if (!u.length) { kind = '추가'; text = `물량 ${total(v)}`; }
+    else if (!v.length) { kind = '삭제'; text = `물량 ${total(u)}`; }
+    else if (u.length !== v.length) { kind = '행 수 변경'; text = `${u.length}행 → ${v.length}행, 물량 합계 ${total(u)} → ${total(v)}`; }
+    else {
+      const diff = u.flatMap((x, i) => FIELDS.filter(([k]) => !same(k, x.t[k], v[i].t[k])).map(([k, label]) => `${label} ${x.t[k] || '-'} → ${v[i].t[k] || '-'}`));
+      if (diff.length) { kind = '값 변경'; text = diff.join(', '); }
+    }
+    if (kind) changes.push({kind, where:r.where, item:[r.t.trade, r.t.item, r.t.spec].filter(Boolean).join(' ') || '-', text, lines:v.map(x => x.t.line).join(', ') || '-', related:known.has(r.key)});
+  }
+  changes.sort((x, y) => x.related - y.related || x.where.localeCompare(y.where, 'ko', {numeric:true}));
+  const ORDER = ['미해결','새 차이','확인 불가','해결'];
+  list.sort((x, y) => ORDER.indexOf(x.status) - ORDER.indexOf(y.status) || x.where.localeCompare(y.where, 'ko', {numeric:true}));
+  const units = new Map();
+  [[prev, 0], [cur, 1]].forEach(([res, i]) => res.rowRes.forEach(r => {
+    const k = unitKey(r.unit) || '-', s = units.get(k) || {unit:r.unit || '단위 없음', v:[0, 0]};
+    s.v[i] = s.v[i] === null || r.q === null ? null : s.v[i] + r.q; units.set(k, s);
+  }));
+  return {list, changes, units:[...units.values()]};
+}
+const REV_HEAD = ['상태','위치','구분','이전 값','수정본 값','기준 값','설명'], CHG_HEAD = ['관련','구분','위치','항목','바뀐 내용','수정본 행'];
+const revCells = x => [x.status, x.where, x.type, x.before, x.after, x.base, x.memo];
+const chgCells = x => [x.related ? '이전 차이 항목' : '⚠ 그 외 변경', x.kind, x.where, x.item, x.text, x.lines];
+const revisionTables = rev => [{title:'수정본 비교', summary:true, head:REV_HEAD, res:rev.list.map(x => ({cells:revCells(x)}))},
+  {title:'수정본에서 바뀐 행', summary:true, head:CHG_HEAD, res:rev.changes.map(x => ({cells:chgCells(x)}))}];
+function revisionHtml(rev){
+  const count = s => rev.list.filter(x => x.status === s).length, extra = rev.changes.filter(x => !x.related).length;
+  const CLS = {'해결':'done','미해결':'open','새 차이':'open','확인 불가':'hold'};
+  const tableOf = (head, rows) => '<div class="wide"><table class="rev"><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr>' + rows.join('') + '</table></div>';
+  return '<h2>수정본 비교 — 이전 산출서에서 무엇이 고쳐졌나</h2><div class="chips">' +
+    ['해결','미해결','새 차이','확인 불가'].map(s => `<span class="chip ${CLS[s]}">${s} <b>${count(s)}</b></span>`).join('') + `<span class="chip ${extra ? 'open' : 'done'}">그 외 변경 <b>${extra}</b></span></div>` +
+    `<p>물량 합계(이전 → 수정본): ${rev.units.map(u => `<b>${esc(u.unit)}</b> ${show(u.v[0])} → ${show(u.v[1])}${u.v.includes(null) ? '' : ` (${sign(u.v[1] - u.v[0])})`}`).join(' · ')}</p>` +
+    '<p>두 산출서에 같은 CAD와 산출기준을 적용했습니다. "해결"은 지금 넣은 기준과 같아졌다는 뜻이며 최종 판정이 아닙니다.</p>' +
+    (rev.list.length ? tableOf(REV_HEAD, rev.list.map(x => `<tr class="${CLS[x.status]}">` + revCells(x).map((c, i) => `<td>${i < 2 ? `<b>${esc(c)}</b>` : esc(c)}</td>`).join('') + '</tr>')) : '<p>두 산출서 모두 차이 항목이 없습니다.</p>') +
+    '<p style="margin-top:12px"><b>수정본에서 바뀐 행</b> — "그 외 변경"은 이전 검증에서 차이가 없던 항목이 바뀐 것입니다. 바꾼 이유를 확인하세요.</p>' +
+    (rev.changes.length ? tableOf(CHG_HEAD, rev.changes.map(x => `<tr class="${x.related ? '' : 'open'}">` + chgCells(x).map(c => `<td>${esc(c)}</td>`).join('') + '</tr>')) : '<p>바뀐 행이 없습니다. 수정본이 맞는지 확인하세요.</p>');
+}
+
+/* ---------- 협력사 보완확인 요청서 ---------- */
+const ASK = {
+  '계산 오류':'산식과 기재 물량이 다릅니다. 산식과 물량을 확인하고, 잘못되었으면 수정해 주세요.',
+  '단위 다름':'적용한 단위와 그 이유를 확인해 주세요.',
+  '할증 다름':'적용한 할증률과 근거를 알려주세요.',
+  '치수 오류':'적용한 치수의 근거 도면(도면번호, 개정)을 알려주시고, 잘못되었으면 수정해 주세요.',
+  '중복 의심':'구역을 나눠 적은 것인지 중복 산출인지 확인해 주세요.',
+  '개수 차이':'산출에 포함한 부재의 위치(축열)와 개수 근거를 알려주시고, 잘못되었으면 수정해 주세요.',
+  '산출 누락':'산출에서 제외한 이유를 알려주시고, 누락이면 추가해 주세요.',
+  '산출 근거 없음':'산식 또는 치수·개수 등 물량을 계산한 근거를 보내주세요.'
+};
+const gapText = f => typeof f.mine === 'number' && typeof f.base === 'number' ? (f.mine > f.base ? '+' : '') + r2(f.mine - f.base) : '-';
+function findText(f){
+  if (f.type === '산출 근거 없음') return `${f.what}: 산식 또는 계산에 필요한 값이 없어 검산하지 못함`;
+  if (f.type === '중복 의심') return `${f.what.replace(' (같은 항목 수)', '')}에 같은 항목이 ${f.mine}번 있음`;
+  return `${f.what}: 산출서 ${f.mine ?? '-'} / ${f.baseName} ${f.base}${gapText(f) === '-' ? '' : ` (차이 ${gapText(f)})`}`;
+}
+// 다시 검증해도 선택과 입력을 유지한다. 파일을 새로 넣으면 비운다
+let rqState = null;
+function drawRequest(items){
+  if (!items.length) { $('request').innerHTML = '<p>요청할 차이 항목이 없습니다.</p>'; return; }
+  $('request').innerHTML = '<p><b>도면에서 직접 확인한 항목만</b> 체크하세요. 체크한 항목으로 요청문을 만듭니다. 자동으로 보내지 않습니다.</p>' +
+    '<p>기준 도면 개정 <input id="rqRev" placeholder="예: Rev.3" size="12"> &nbsp; 회신 기한 <input id="rqDue" type="date"> &nbsp; <label><input type="checkbox" id="rqAll"> 모두 선택</label></p>' +
+    '<div class="wide"><table class="rq"><tr><th>요청</th><th>위치</th><th>확인된 차이</th><th>요청 내용 (고칠 수 있음)</th></tr>' + items.map((it, i) =>
+      `<tr><td><input type="checkbox" class="rqOn" data-i="${i}"></td><td><b>${esc(it.where)}</b>${it.alias.length ? `<br><small>산출서 표기 ${esc(it.alias.join(', '))}</small>` : ''}</td>` +
+      `<td>${it.finds.map(f => `<span class="tag">${f.type}</span> ${esc(findText(f))}`).join('<br>')}</td>` +
+      `<td><textarea class="rqMemo" data-i="${i}">${esc([...new Set(it.finds.map(f => ASK[f.type]))].join('\n'))}</textarea></td></tr>`).join('') + '</table></div>' +
+    '<p>요청문 미리보기</p><textarea id="rqText" readonly placeholder="위 표의 [요청] 칸을 체크하면 여기에 요청문이 나타납니다."></textarea>' +
+    '<p><button class="main" id="rqCopy">요청문 복사</button> <button id="rqSave">회신 양식 저장(CSV)</button> <span id="rqMsg"></span></p>';
+  const ons = [...document.querySelectorAll('.rqOn')], memo = i => document.querySelector(`.rqMemo[data-i="${i}"]`).value.trim();
+  const picked = () => ons.filter(x => x.checked).map(x => ({...items[x.dataset.i], memo:memo(x.dataset.i)}));
+  const blank = '(기재 필요)', rev = () => $('rqRev').value.trim() || blank, due = () => $('rqDue').value || blank;
+  const sig = it => JSON.stringify(it.finds), box = i => document.querySelector(`.rqMemo[data-i="${i}"]`);
+  if (rqState) {
+    $('rqRev').value = rqState.rev; $('rqDue').value = rqState.due;
+    items.forEach((it, i) => { const s = rqState.items.get(it.key); if (s && s.sig === sig(it)) { ons[i].checked = s.on; box(i).value = s.memo; } });
+  }
+  const update = () => {
+    const list = picked();
+    rqState = {rev:$('rqRev').value, due:$('rqDue').value, items:new Map(items.map((it, i) => [it.key, {sig:sig(it), on:ons[i].checked, memo:box(i).value}]))};
+    $('rqText').value = !list.length ? '' : [`제목: 물량 산출서 보완확인 요청 (${list.length}건)`, '',
+      '안녕하세요. 제출하신 물량 산출서를 검토하던 중 아래 항목의 확인이 필요하여 요청드립니다.',
+      '오류로 확정한 것은 아니며, 산출 근거를 확인한 뒤 회신해 주시기 바랍니다.', '',
+      `- 기준 도면 개정: ${rev()}`, `- 회신 기한: ${due()}`, '',
+      ...list.flatMap((it, i) => [`${i + 1}. ${it.where}${it.alias.length ? ` (산출서 표기: ${it.alias.join(', ')})` : ''}`,
+        ...it.finds.map(f => `   - 확인된 차이: ${findText(f)}`),
+        ...(it.grid.length ? [`   - 도면상 위치(전체): ${it.grid.join(', ')}`] : []),
+        ...it.memo.split('\n').filter(Boolean).map(m => `   - 요청: ${m}`), '']),
+      '항목마다 ① 수정 또는 이상 없음 ② 산출 근거(산식, 적용 도면) ③ 수정 값을 적어 주시고,', '수정한 산출서가 있으면 함께 보내주시기 바랍니다.'].join('\n');
+    $('rqCopy').disabled = $('rqSave').disabled = !list.length;
+    $('rqMsg').textContent = !list.length ? '요청할 항목을 체크하세요.' : [rev(), due()].includes(blank) ? '기준 도면 개정과 회신 기한 중 빈 칸이 있습니다.' : '';
+    $('rqAll').checked = list.length === items.length;
+  };
+  $('request').oninput = e => { if (e.target.id === 'rqAll') ons.forEach(x => x.checked = e.target.checked); update(); };
+  $('rqCopy').onclick = async () => {
+    try { await navigator.clipboard.writeText($('rqText').value); $('rqMsg').textContent = '복사했습니다.'; }
+    catch { $('rqText').select(); $('rqMsg').textContent = '자동 복사가 안 됩니다. 선택된 글을 Ctrl+C로 복사하세요.'; }
+  };
+  $('rqSave').onclick = () => saveCsv('협력사_보완확인_요청서.csv', [['물량 산출서 보완확인 요청서'], ['기준 도면 개정', rev()], ['회신 기한', due()], [],
+    ['번호','위치','산출서 표기','구분','확인된 차이','산출서 값','기준 값','차이','도면상 위치(전체)','요청 내용','[협력사] 수정/이상 없음','[협력사] 산출 근거','[협력사] 수정 값','[협력사] 회신일','[공무] 재확인'],
+    ...picked().flatMap((it, i) => it.finds.map(f => [i + 1, it.where, it.alias.join(', ') || '-', f.type, findText(f), f.mine ?? '-', f.base, gapText(f), it.grid.join(', ') || '-', it.memo.replace(/\n/g, ' '), '', '', '', '', '']))]);
+  update();
+}
+
+// 도면 위치 보기: DXF 좌표로 약식 도면을 그리고 고른 부재를 번호로 표시한다
+function spotHtml(spots, key, flagged){
+  const [floor, mark] = key.split('|'), v = spots.get(key);
+  const has = q => Number.isFinite(q.x) && Number.isFinite(q.y);
+  const options = [...spots.keys()].sort((a, b) => a.localeCompare(b, 'ko', {numeric:true}))
+    .map(k => `<option value="${esc(k)}" ${k === key ? 'selected' : ''}>${esc(k.replace('|', ' '))} (${spots.get(k).n}개)${flagged.has(k) ? ' ⚠ 확인 필요' : ''}</option>`).join('');
+  const pick = `<p><select id="spot">${options}</select></p>`;
+  const others = [...spots].filter(([k]) => k !== key && k.split('|')[0] === floor).flatMap(([k, o]) => o.pts.filter(has).map(q => ({...q, mark:k.split('|')[1]})));
+  const mine = v.pts.filter(has), all = [...mine, ...others];
+  if (!mine.length) return pick + '<p class="err">이 부재의 좌표를 DXF에서 읽지 못했습니다.</p>';
+  const min = f => all.reduce((a, q) => Math.min(a, q[f]), Infinity), max = f => all.reduce((a, q) => Math.max(a, q[f]), -Infinity);
+  const span = Math.max(max('x') - min('x'), max('y') - min('y')) || 1000, pad = span * 0.12;
+  const x0 = min('x') - pad, x1 = max('x') + pad, y0 = min('y') - pad, y1 = max('y') + pad;
+  const s = Math.min(1000 / (x1 - x0), 600 / (y1 - y0)), W = (x1 - x0) * s, H = (y1 - y0) * s;
+  const px = x => ((x - x0) * s).toFixed(1), py = y => ((y1 - y) * s).toFixed(1);
+  const LIMIT = 30000;
+  const lines = data.cad.filter(c => c.floor === floor).flatMap(c => c.lines).filter(([a, b, c, d]) =>
+    Math.max(a, c) >= x0 && Math.min(a, c) <= x1 && Math.max(b, d) >= y0 && Math.min(b, d) <= y1);
+  const path = lines.slice(0, LIMIT).map(([a, b, c, d]) => `M${px(a)} ${py(b)}L${px(c)} ${py(d)}`).join('');
+  const svg = `<svg class="plan" viewBox="0 0 ${W.toFixed(1)} ${H.toFixed(1)}" role="img" aria-label="${esc(floor + ' ' + mark)} 위치">` +
+    `<path d="${path}" stroke="#b9c3d0" fill="none"/>` +
+    others.map(q => `<circle cx="${px(q.x)}" cy="${py(q.y)}" r="5" fill="#8794a5"><title>${esc(q.mark)}</title></circle>` +
+      (others.length <= 150 ? `<text x="${px(q.x)}" y="${+py(q.y) - 9}" font-size="12" fill="#5b6472" text-anchor="middle">${esc(q.mark)}</text>` : '')).join('') +
+    mine.map((q, i) => `<circle cx="${px(q.x)}" cy="${py(q.y)}" r="13" fill="#b3261e"><title>${esc(mark)} ${esc(q.grid)}</title></circle>` +
+      `<text x="${px(q.x)}" y="${+py(q.y) + 5}" font-size="14" font-weight="bold" fill="#fff" text-anchor="middle">${i + 1}</text>`).join('') + '</svg>';
+  const list = '<div class="wide"><table><tr><th>번호</th><th>축열</th><th>좌표 (X,Y)</th><th>파일 / 레이어</th></tr>' + mine.map((q, i) =>
+    `<tr><td>${i + 1}</td><td>${esc(q.grid || '-')}</td><td>${r2(q.x)},${r2(q.y)}</td><td>${esc(q.file)} / ${esc(q.layer)}</td></tr>`).join('') + '</table></div>';
+  return pick + `<p>빨간 번호가 <b>${esc(floor)} ${esc(mark)}</b>입니다. 도면에 있는 ${v.n}개를 <b>모두</b> 표시합니다. 산출서에는 위치가 없어, 이 중 어느 것이 빠졌는지는 알 수 없습니다.</p>` +
+    (mine.length < v.pts.length ? `<p class="err">좌표를 읽지 못한 ${v.pts.length - mine.length}개는 표시하지 못했습니다.</p>` : '') +
+    (lines.length > LIMIT ? '<p>선이 많아 일부만 그렸습니다.</p>' : '') + svg +
+    '<p>AutoCAD에서 바로 가려면 <b>ZOOM → C → 아래 좌표 붙여넣기 → 보기 높이 입력</b> (UCS가 표준 좌표계일 때)</p>' + list;
+}
+
+// 층·구역 비교: 같은 항목의 물량이 혼자 다른 곳을 찾는다. 오류 판정이 아니라 도면을 먼저 볼 후보다
+function compareFloors(take, picked){
+  const place = r => [r.floor, r.zone].filter(Boolean).join(' ');
+  const places = [...new Set(take.map(place).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko', {numeric:true}));
+  const use = places.filter(x => !picked || picked.has(x));
+  const items = new Map();
+  for (const r of take) {
+    if (!use.includes(place(r))) continue;
+    const k = [r.trade, r.item, r.mark, r.spec, r.unit].map(norm).join('|');
+    const it = items.get(k) || {name:[r.trade, r.item, r.mark, r.spec].filter(Boolean).join(' '), unit:r.unit, v:new Map()};
+    const q = num(r.q), cur = it.v.has(place(r)) ? it.v.get(place(r)) : 0;
+    it.v.set(place(r), cur === null || q === null ? null : cur + q);
+    items.set(k, it);
+  }
+  const rows = [...items.values()].map(it => {
+    const values = use.map(x => it.v.has(x) ? (it.v.get(x) === null ? null : r2(it.v.get(x))) : 0);
+    const freq = new Map();
+    values.filter(x => x !== null).forEach(x => freq.set(x, (freq.get(x) || 0) + 1));
+    const top = [...freq].sort((a, b) => b[1] - a[1])[0];
+    const common = use.length > 2 && top && top[1] > values.length / 2 ? top[0] : null;
+    const odd = common === null ? [] : use.filter((x, i) => values[i] !== null && values[i] !== common);
+    const status = values.includes(null) ? '미확인' : freq.size <= 1 ? '같음' : common === null ? '값이 다름' : '혼자 다름';
+    return {name:it.name, unit:it.unit || '-', values, common, odd, status};
+  });
+  return {places, use, rows};
+}
+function floorHtml(f){
+  if (f.places.length < 2) return '<p>비교할 층·구역이 두 곳 이상 있어야 합니다.</p>';
+  const show = f.rows.filter(r => r.status !== '같음');
+  return '<p>평면과 구조가 같은 곳만 체크하세요. 세 곳 이상이어야 어느 곳이 튀는지 알 수 있습니다. 모든 곳에 똑같이 틀린 값은 잡지 못합니다.</p>' +
+    '<p>' + f.places.map(x => `<label style="margin-right:12px"><input type="checkbox" value="${esc(x)}" ${f.use.includes(x) ? 'checked' : ''}> ${esc(x)}</label>`).join('') + '</p>' +
+    (f.use.length < 2 ? '<p class="err">두 곳 이상 체크해 주세요.</p>' :
+    `<p>항목 ${f.rows.length}개 중 다른 값이 있는 항목 <b>${show.length}개</b></p>` +
+    (show.length ? '<div class="wide"><table class="cmp floorcmp"><tr><th>항목</th><th>단위</th>' + f.use.map(x => `<th>${esc(x)}</th>`).join('') + '<th>다수 값</th><th>결과</th></tr>' +
+      show.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.unit)}</td>` + r.values.map((v, i) => {
+        const odd = r.odd.includes(f.use[i]);
+        return `<td class="${odd ? 'odd' : ''}">${v === null ? '미확인' : v}${odd ? `<small>${v > r.common ? '▲ +' : '▼ '}${r2(v - r.common)}</small>` : ''}</td>`;
+      }).join('') + `<td>${r.common ?? '-'}</td><td>${r.status}</td></tr>`).join('') + '</table></div>' : ''));
+}
+document.querySelectorAll('.zone').forEach(z => {
+  const input = z.querySelector('input[type=file]');
+  input.onchange = () => input.files.length && load(z.dataset.z, [...input.files]);
+  z.ondragover = e => { e.preventDefault(); z.classList.add('over'); };
+  z.ondragleave = () => z.classList.remove('over');
+  z.ondrop = e => { e.preventDefault(); z.classList.remove('over'); load(z.dataset.z, [...e.dataTransfer.files]); };
+});
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => e.preventDefault());
+$('run').onclick = run;
+$('toPrev').onclick = () => {
+  if (!data.take) { $('msg').textContent = '①에 산출서가 없습니다.'; return; }
+  data.prev = data.take; data.take = null;
+  $('iPrev').textContent = $('iTake').textContent; $('iTake').textContent = '';
+  document.querySelector('[data-z="take"] input').value = '';
+  $('map').innerHTML = ''; $('out').innerHTML = '';
+  $('msg').textContent = '이전본으로 옮겼습니다. ① 칸에 협력사가 보낸 수정본을 넣어 주세요.';
+};
+$('sample2').onclick = async () => {
+  await $('sample').onclick();
+  $('toPrev').onclick();
+  await load('take', [new File(['층,품명,가로,세로,높이,개수,물량(㎥)\n1F,C1,0.8,0.8,4.5,9,25.92\n1F,C-2,0.6,0.6,4.5,6,9.72\n2F,C1,0.8,0.8,4.5,8,23.04\n2F,C2,0.6,0.6,4.5,6,9.72'], '가짜_수정본.csv')]);
+  run();
+};
+$('sample').onclick = async () => {
+  data.prev = null; $('iPrev').textContent = '';
+  const csv = a => a.map(r => r.join(',')).join('\n');
+  const text = (layer, x, y, v) => ['0','TEXT','8',layer,'10',x,'20',y,'1',v], line = (a, b, c, d) => ['0','LINE','8','S-GRID','10',a,'20',b,'11',c,'21',d];
+  const dxf = marks => ['0','SECTION','2','ENTITIES',
+    ...[0,1,2,3].flatMap(i => [...line(i*6000, -2000, i*6000, 19000), ...line(-2000, i*6000, 19000, i*6000), ...text('S-GRID', i*6000, -2500, 'X'+(i+1)), ...text('S-GRID', -2500, i*6000, 'Y'+(i+1))]),
+    ...marks.flatMap(([m, n]) => Array(n).fill(m)).flatMap((m, i) => text('S-COL', (i%4)*6000, Math.floor(i/4)*6000, m)), '0','ENDSEC','0','EOF'].join('\n');
+  await load('take', [new File([csv([['층','품명','가로','세로','높이','개수','물량(㎥)'],['1F','C1',0.8,0.8,4.5,8,23.04],['1F','C-2',0.6,0.6,4.5,5,8.1],['2F','C1',0.8,0.7,4.5,8,20.16],['2F','C2',0.6,0.6,4.5,6,9.72],['2F','C2',0.6,0.6,4.5,6,9.72]])], '가짜_산출서.csv')]);
+  await load('cad', [new File([dxf([['C1',8],['C2',6],['C3',2]])], '가짜_1F.dxf'), new File([dxf([['C1',8],['C2',6]])], '가짜_2F.dxf')]);
+  await load('rule', [new File([csv([['부호','가로','세로','높이'],['C1',0.8,0.8,4.5],['C2',0.6,0.6,4.5],['C3',0.5,0.5,4.5]])], '가짜_기준.csv')]);
+  run();
+};
+</script>
+</body>
+</html>
