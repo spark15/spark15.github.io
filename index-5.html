@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>기성 점검기</title>
+<style>
+  :root {
+    --brand: #1428A0; --brand-d: #0c1a6e; --brand-l: #eef1fc;
+    --ink: #141a2e; --soft: #5b6478; --line: #e1e5f0; --bg: #f3f5fa;
+    --red: #c92a2a; --green: #2b8a3e; --amber: #d9480f; --radius: 14px;
+    --font: "SamsungOne", "Samsung Sharp Sans", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { font-family: var(--font); font-size: 16px; margin: 0; background: var(--bg); color: var(--ink); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  .ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* 머리 */
+  header.top { background: linear-gradient(120deg, var(--brand-d), var(--brand) 55%, #2f49d1); color: #fff; }
+  header .wrap { max-width: 1120px; margin: 0 auto; padding: 18px 20px 76px; }
+  .brandbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .logo { height: 40px; background: #fff; padding: 8px 14px; border-radius: 10px; }
+  .logo-slot { display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border: 1.5px dashed rgba(255,255,255,.6); border-radius: 10px; font-weight: 700; letter-spacing: .12em; font-size: 14px; }
+  .event { font-size: 13px; letter-spacing: .06em; opacity: .85; }
+  .team { font-size: 14px; opacity: .85; }
+  .hero h1 { font-size: 36px; font-weight: 800; letter-spacing: -.02em; margin: 30px 0 6px; line-height: 1.25; }
+  .hero p { font-size: 17px; opacity: .92; margin: 0; max-width: 720px; }
+  .hero-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+  .hero-chips span { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); padding: 6px 14px; border-radius: 999px; font-size: 14px; }
+
+  main { max-width: 1120px; margin: -48px auto 0; padding: 0 20px 40px; }
+  h2 { display: flex; align-items: center; gap: 10px; font-size: 21px; margin: 0 0 16px; letter-spacing: -.01em; }
+  h2 .ic { width: 24px; height: 24px; color: var(--brand); }
+  h3 { font-size: 16px; margin: 22px 0 8px; color: var(--brand-d); }
+  .box { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; margin-bottom: 16px;
+         box-shadow: 0 1px 2px rgba(20,26,46,.04), 0 10px 28px rgba(20,26,46,.06); }
+
+  /* 단계 탭 */
+  nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+  nav button { display: flex; align-items: center; gap: 12px; text-align: left; padding: 14px 16px; background: #fff;
+               border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 6px 18px rgba(20,26,46,.08); }
+  nav .num { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--brand-l); color: var(--brand); font-weight: 800; flex: none; }
+  nav b { display: block; font-size: 16px; }
+  nav small { display: block; font-size: 13px; color: var(--soft); min-height: 20px; }
+  nav button[aria-selected="true"] { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand), 0 8px 22px rgba(20,40,160,.18); }
+  nav button[aria-selected="true"] .num { background: var(--brand); color: #fff; }
+
+  /* 입력과 버튼 */
+  .row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+  .row label { width: 92px; flex: none; font-weight: 600; font-size: 15px; }
+  .row input { flex: 1; min-width: 200px; }
+  input, select, textarea { padding: 9px 11px; border: 1px solid #cdd3e1; border-radius: 9px; font: inherit; font-size: 15px; background: #fff; color: var(--ink); }
+  input:focus, select:focus, textarea:focus, button:focus-visible { outline: 3px solid rgba(20,40,160,.25); border-color: var(--brand); }
+  textarea { width: 100%; min-height: 340px; font-size: 15px; line-height: 1.6; }
+  button { display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border: 1px solid #cdd3e1; border-radius: 10px;
+           background: #fff; color: var(--ink); cursor: pointer; font: inherit; font-size: 15px; font-weight: 600; }
+  button:hover { border-color: var(--brand); }
+  button.main { background: var(--brand); border-color: var(--brand); color: #fff; padding: 11px 20px; }
+  button.main:hover { background: var(--brand-d); }
+  button:disabled { opacity: .45; cursor: default; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+  /* 결과 타일 */
+  .tiles { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; margin-bottom: 18px; }
+  .tile { flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px; border-radius: 12px; font-weight: 500; }
+  .tile .ic { color: var(--k); width: 22px; height: 22px; }
+  .tile span { font-size: 14px; color: var(--soft); }
+  .tile b { font-size: 28px; line-height: 1.1; }
+  .tile[aria-pressed="true"] { border-color: var(--k); background: color-mix(in srgb, var(--k) 8%, #fff); box-shadow: inset 0 0 0 1px var(--k); }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 700;
+          color: var(--k); background: color-mix(in srgb, var(--k) 12%, #fff); white-space: nowrap; }
+  .chip .ic { width: 14px; height: 14px; }
+
+  /* 표 */
+  .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  table { width: 100%; min-width: 940px; border-collapse: collapse; font-size: 15px; }
+  th { background: #f6f8fc; color: var(--soft); font-size: 13px; font-weight: 700; }
+  th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid #edf0f6; vertical-align: top; }
+  tbody tr:hover { background: #fafbff; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td.num { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
+  td input { width: 100%; }
+  select[data-d="반려"] { border-color: var(--red); color: var(--red); background: #fff5f5; font-weight: 700; }
+  select[data-d="보류"] { border-color: var(--amber); color: var(--amber); background: #fff4e6; font-weight: 700; }
+  select[data-d="인정"] { border-color: var(--green); color: var(--green); background: #ebfbee; font-weight: 700; }
+
+  /* 안내 */
+  ol, ul { margin: 0; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  pre { background: #f6f8fc; border: 1px solid var(--line); padding: 14px; border-radius: 10px; font-size: 14px; overflow-x: auto; }
+  code { background: var(--brand-l); color: var(--brand-d); padding: 1px 6px; border-radius: 5px; font-size: 14px; }
+  .msg { white-space: pre-line; margin: 10px 0 0; font-weight: 600; }
+  .bad { color: var(--red); }
+  .ok { color: var(--green); }
+  .note { display: flex; gap: 10px; border: 1px solid #ffe08a; background: #fff9db; padding: 12px 14px; border-radius: 10px; margin: 12px 0; font-size: 15px; }
+  .note .ic { color: #e67700; margin-top: 3px; }
+  .progress { font-weight: 800; color: var(--brand); background: var(--brand-l); padding: 6px 12px; border-radius: 999px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .feature { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+  .feature .ic { color: var(--k); width: 22px; height: 22px; margin-top: 2px; }
+  .feature b { display: block; }
+  .feature span { color: var(--soft); font-size: 14px; }
+  footer { text-align: center; color: var(--soft); font-size: 13px; padding: 8px 20px 32px; }
+
+  @media (max-width: 960px) { .tiles { grid-template-columns: repeat(4, 1fr); } }
+  @media (max-width: 760px) {
+    nav, .grid2 { grid-template-columns: 1fr 1fr; }
+    .tiles { grid-template-columns: repeat(2, 1fr); }
+    .hero h1 { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol><symbol id="i-usercheck" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 11l2 2 4-4"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="i-sigma" viewBox="0 0 24 24"><path d="M18 4H6l6 8-6 8h12"/></symbol><symbol id="i-diff" viewBox="0 0 24 24"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 13l9 5 9-5"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17v.5"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a1 1 0 0 1 1-1h6l2 2h8a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h4"/></symbol><symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol></svg>
+<header class="top">
+  <div class="wrap">
+    <div class="brandbar">
+      <div class="brand">
+        <img class="logo" id="logo" src="/logo" alt="회사 로고" hidden>
+        <span class="logo-slot" id="logoSlot">LOGO</span>
+        <span class="event">건설 현장 업무자동화 해커톤</span>
+      </div>
+      <span class="team">토목 공무 · 월 기성검토</span>
+    </div>
+    <div class="hero">
+      <h1>기성 점검기</h1>
+      <p>협력사 기성 서류를 접수 당일 한 번에 점검하고, 담당자 확인을 거쳐 재검토 요청 메일 초안까지 만듭니다.</p>
+      <div class="hero-chips">
+        <span><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg>접수 당일 일괄 점검</span>
+        <span><svg class="ic" aria-hidden="true"><use href="#i-usercheck"/></svg>판정은 담당자가</span>
+        <span><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>PC 내부 처리 · 외부 전송 없음</span>
+      </div>
+    </div>
+  </div>
+</header>
+<main>
+  <nav role="tablist">
+    <button role="tab" data-tab="guide"><span class="num">1</span><span><b>사용 방법</b><small>처음이면 읽기</small></span></button>
+    <button role="tab" data-tab="result"><span class="num">2</span><span><b>점검·결과 확인</b><small id="b-result">아직 안 함</small></span></button>
+    <button role="tab" data-tab="review"><span class="num">3</span><span><b>담당자 확인</b><small id="b-review">점검 후</small></span></button>
+    <button role="tab" data-tab="mail"><span class="num">4</span><span><b>업체 메일</b><small id="b-mail">확인 후</small></span></button>
+  </nav>
+
+  <!-- 1. 사용 방법 -->
+  <section id="guide" role="tabpanel">
+    <div class="box">
+      <h2><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>사용 방법</h2>
+      <ol>
+        <li><b>폴더 준비:</b> 협력사별로 당월·전월 폴더를 아래 구조로 만듭니다.</li>
+        <li><b>점검·결과 확인:</b> 두 폴더를 고르고 <b>점검 실행</b>을 누릅니다. 걸린 항목을 구분별로 봅니다.</li>
+        <li><b>담당자 확인:</b> 원본을 열어 항목마다 <b>반려·보류·인정</b>을 고르고, 확인자 이름을 넣어 <b>확인 완료</b>를 누릅니다.</li>
+        <li><b>업체 메일:</b> 반려·보류 항목으로 재검토 요청 초안을 만들고, 메일 프로그램에서 직접 <b>보내기</b>를 누릅니다.</li>
+        <li><b>수정본 접수:</b> 수정본이 오면 같은 순서로 다시 점검합니다.</li>
+      </ol>
+
+      <h3>폴더 구조</h3>
+<pre>A사/
+  당월/
+    산출서/          ← 산출서 엑셀 여러 개 (시트 여러 장 가능)
+    내역서.xlsx       ← 첫 번째 시트만 읽음
+    계약단가.csv      (품명, 규격, 단위, 단가)
+    실투입청구.csv    (날짜, 대상ID, 구분, 청구공수)
+    출입기록.csv      (날짜, 대상ID, 입장시각, 퇴장시각)
+  전월/
+    산출서/</pre>
+
+      <h3>점검하는 것</h3>
+      <div class="grid2">
+        <div class="feature" style="--k:#d9480f"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg><div><b>실투입</b><span>청구 공수 ↔ 출입기록, 증빙 누락, 같은 날 중복</span></div></div>
+        <div class="feature" style="--k:#1428A0"><svg class="ic" aria-hidden="true"><use href="#i-sigma"/></svg><div><b>수식</b><span>값 직접 입력, 끝에 덧붙인 숫자, 같은 품목끼리 수식 구조 차이</span></div></div>
+        <div class="feature" style="--k:#c2255c"><svg class="ic" aria-hidden="true"><use href="#i-diff"/></svg><div><b>수량 불일치</b><span>산출서 누계 ↔ 내역서 누계</span></div></div>
+        <div class="feature" style="--k:#0b7285"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><div><b>누계·중복</b><span>전월 누계, 당월수량 계산, 중복 청구 의심</span></div></div>
+        <div class="feature" style="--k:#6741d9"><svg class="ic" aria-hidden="true"><use href="#i-tag"/></svg><div><b>단가</b><span>계약단가·단위와 다름, 계약에 없는 항목</span></div></div>
+        <div class="feature" style="--k:#495057"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><div><b>확인 불가</b><span>읽거나 계산하지 못한 칸</span></div></div>
+      </div>
+
+      <h3>꼭 알아둘 것</h3>
+      <ul>
+        <li><b>도면 대조는 하지 않습니다.</b> 수식과 결과가 맞으면 도면과 다른 치수도 통과합니다.</li>
+        <li><b>걸리지 않은 항목이 맞다는 뜻은 아닙니다.</b> 최종 판단은 담당자가 합니다.</li>
+        <li>실투입 공수 기준(8시간 = 1.0, 4시간 = 0.5, 휴게 1시간)은 <b>가정값</b>입니다. <code>config.json</code>에서 계약 기준으로 바꾸세요.</li>
+        <li>시트 이름에 집계·총괄·표지·갑지가 있으면 제외합니다. 읽지 않은 시트는 결과 화면에 표시됩니다.</li>
+        <li>메일은 이 화면이 보내지 않습니다. 초안을 열어주면 담당자가 확인하고 보냅니다.</li>
+        <li>실제 자료를 외부 AI 서비스에 올리지 마세요.</li>
+      </ul>
+      <p class="actions"><button class="main" data-go="result"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>점검 시작하기</button></p>
+    </div>
+  </section>
+
+  <!-- 2. 점검·결과 확인 -->
+  <section id="result" role="tabpanel" hidden>
+    <div class="box">
+      <h2><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>점검 실행</h2>
+      <div class="row"><label for="cur">당월 폴더</label><input id="cur" value="sample/당월"><button data-pick="cur"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg>선택</button></div>
+      <div class="row"><label for="prev">전월 폴더</label><input id="prev" value="sample/전월"><button data-pick="prev"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg>선택</button></div>
+      <button class="main" id="run"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>점검 실행</button>
+      <p class="msg bad" id="runMsg" role="status"></p>
+    </div>
+    <div class="box" id="resultBox" hidden>
+      <h2><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>결과 확인</h2>
+      <div class="tiles" id="cards"></div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>구분</th><th>대상</th><th>청구</th><th>확인값</th><th>사유</th></tr></thead>
+          <tbody id="resultRows"></tbody>
+        </table>
+      </div>
+      <p class="actions"><button class="main" data-go="review"><svg class="ic" aria-hidden="true"><use href="#i-usercheck"/></svg>담당자 확인으로</button></p>
+    </div>
+  </section>
+
+  <!-- 3. 담당자 확인 -->
+  <section id="review" role="tabpanel" hidden>
+    <div class="box">
+      <h2><svg class="ic" aria-hidden="true"><use href="#i-usercheck"/></svg>담당자 확인</h2>
+      <p id="reviewEmpty">먼저 2단계에서 점검을 실행하세요.</p>
+      <div id="reviewBody" hidden>
+        <div class="note"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><div>원본(산출서, 내역서, 출입기록, 스캔 증빙)을 열어 항목마다 판정하세요.
+          <b>반려</b>와 <b>보류</b>는 업체 메일에 들어가고, <b>인정</b>은 빠집니다. 비고는 메일의 요청 문구가 됩니다.</div></div>
+        <div class="row">
+          <label for="reviewer">확인자</label><input id="reviewer" placeholder="이름 또는 직책">
+          <span class="progress" id="progress"></span>
+          <button id="restHold"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg>남은 항목 모두 보류</button>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>구분</th><th>대상</th><th>청구</th><th>확인값</th><th>사유</th><th>판정</th><th>비고 (업체 요청 문구)</th></tr></thead>
+            <tbody id="reviewRows"></tbody>
+          </table>
+        </div>
+        <p class="actions">
+          <button class="main" id="confirm"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>확인 완료</button>
+          <button id="saveRecord"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>검토 기록 엑셀 저장</button>
+        </p>
+        <p class="msg" id="reviewMsg" role="status"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 업체 메일 -->
+  <section id="mail" role="tabpanel" hidden>
+    <div class="box">
+      <h2><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>업체 재검토 요청 메일</h2>
+      <p id="mailLock">3단계에서 담당자 <b>확인 완료</b>를 누른 뒤에 쓸 수 있습니다.</p>
+      <div id="mailBody" hidden>
+        <div class="row"><label for="vendor">협력사</label><input id="vendor" placeholder="예: A사"></div>
+        <div class="row"><label for="to">받는 사람</label><input id="to" type="email" multiple placeholder="담당자 메일 (여러 명은 쉼표로)"></div>
+        <div class="row"><label for="month">기성월</label><input id="month" placeholder="예: 2026년 12월"></div>
+        <div class="row"><label for="due">회신 기한</label><input id="due" type="date"></div>
+        <button class="main" id="draft"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>초안 만들기</button>
+        <p class="msg" id="draftMsg" role="status"></p>
+
+        <div id="draftArea" hidden>
+          <h3>초안 확인·수정</h3>
+          <div class="row"><label for="subject">제목</label><input id="subject"></div>
+          <textarea id="body" aria-label="메일 본문"></textarea>
+          <div class="note"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><div>이 화면은 메일을 보내지 않습니다. 아래 버튼은 메일 프로그램에 초안을 열어주며,
+            받는 사람·첨부·본문을 확인한 뒤 <b>보내기는 담당자가 직접</b> 누릅니다.</div></div>
+          <p class="actions">
+            <button class="main" id="openDraft"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg>Outlook 초안 열기 (반려목록 첨부)</button>
+            <button id="mailto"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>기본 메일 앱으로 열기 (첨부 없음)</button>
+            <button id="copy"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>제목·본문 복사</button>
+          </p>
+          <p class="msg" id="sendMsg" role="status"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>기성 점검기 · 건설 현장 업무자동화 해커톤 출품작 · 시연 데이터는 모두 가짜입니다</footer>
+
+<script>
+const KINDS = ["실투입", "수식", "수량 불일치", "누계·중복", "단가", "확인 불가"];
+const DECISIONS = ["미판정", "반려", "보류", "인정"];
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const LOOK = { "전체": ["list", "#141a2e"], "실투입": ["clock", "#d9480f"], "수식": ["sigma", "#1428A0"],
+               "수량 불일치": ["diff", "#c2255c"], "누계·중복": ["layers", "#0b7285"], "단가": ["tag", "#6741d9"],
+               "확인 불가": ["alert", "#495057"] };
+function icon(name) {
+  const svg = document.createElementNS(NS, "svg"), use = document.createElementNS(NS, "use");
+  svg.setAttribute("class", "ic"); svg.setAttribute("aria-hidden", "true");
+  use.setAttribute("href", "#i-" + name); svg.append(use); return svg;
+}
+function cell(item, key) {
+  const td = el("td");
+  if (key === "구분") {
+    const [name, color] = LOOK[item[key]] || LOOK["확인 불가"];
+    const chip = el("span"); chip.className = "chip"; chip.style.setProperty("--k", color);
+    chip.append(icon(name), item[key]); td.append(chip);
+  } else td.textContent = item[key];
+  if (key === "청구" || key === "확인값") td.className = "num";
+  return td;
+}
+$("logo").onload = () => { $("logo").hidden = false; $("logoSlot").hidden = true; };
+const S = { items: [], ran: false, filter: "전체", confirmed: null };
+
+function el(tag, text) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; }
+function say(id, text, good) { $(id).textContent = text; $(id).className = "msg " + (good ? "ok" : "bad"); }
+
+async function post(url, body) {
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data["실패"] || res.status);
+  return data;
+}
+
+// ---------- 탭 ----------
+function show(tab) {
+  for (const b of document.querySelectorAll("nav [data-tab]")) b.setAttribute("aria-selected", b.dataset.tab === tab);
+  for (const s of document.querySelectorAll("section")) s.hidden = s.id !== tab;
+  window.scrollTo(0, 0);
+}
+for (const b of document.querySelectorAll("[data-tab]")) b.onclick = () => show(b.dataset.tab);
+for (const b of document.querySelectorAll("[data-go]")) b.onclick = () => show(b.dataset.go);
+
+const left = () => S.items.filter(i => i["판정"] === "미판정").length;
+const sendable = () => S.items.filter(i => i["판정"] === "반려" || i["판정"] === "보류");
+
+function status() {
+  $("b-result").textContent = S.ran ? `${S.items.length}건 걸림` : "아직 안 함";
+  $("b-review").textContent = !S.ran ? "점검 후" : S.confirmed ? `완료 (${S.confirmed["확인자"]})` : `미판정 ${left()}건`;
+  $("b-mail").textContent = S.confirmed ? `보낼 항목 ${sendable().length}건` : "확인 후";
+  $("progress").textContent = `판정 ${S.items.length - left()} / ${S.items.length}`;
+  $("mailLock").hidden = !!S.confirmed;
+  $("mailBody").hidden = !S.confirmed;
+}
+
+// ---------- 2. 점검 ----------
+function drawResult() {
+  $("resultBox").hidden = false;
+  $("cards").replaceChildren(...["전체", ...KINDS].map(k => {
+    const b = el("button"), [name, color] = LOOK[k];
+    b.className = "tile"; b.style.setProperty("--k", color);
+    b.append(icon(name), el("span", k), el("b", S.items.filter(i => k === "전체" || i["구분"] === k).length));
+    b.setAttribute("aria-pressed", k === S.filter);
+    b.onclick = () => { S.filter = k; drawResult(); };
+    return b;
+  }));
+  const shown = S.items.filter(i => S.filter === "전체" || i["구분"] === S.filter);
+  const rows = shown.map(item => {
+    const tr = el("tr");
+    for (const key of ["구분", "대상", "청구", "확인값", "사유"]) tr.append(cell(item, key));
+    return tr;
+  });
+  if (!rows.length) { const tr = el("tr"), td = el("td", "걸린 항목이 없습니다."); td.colSpan = 5; tr.append(td); rows.push(tr); }
+  $("resultRows").replaceChildren(...rows);
+}
+
+$("run").onclick = async () => {
+  if (S.ran && S.confirmed && !confirm("다시 점검하면 담당자 판정이 지워집니다. 계속할까요?")) return;
+  say("runMsg", "점검 중…", true);
+  try {
+    const data = await post("/run", { "당월": $("cur").value, "전월": $("prev").value });
+    S.items = data["항목"].map(i => ({ ...i, "판정": "미판정", "비고": "" }));
+    S.ran = true; S.filter = "전체"; S.confirmed = null;
+    const notes = [...data["오류"], ...data["안내"]];
+    say("runMsg", notes.length ? notes.join("\n") : `점검 완료: ${S.items.length}건`, !data["오류"].length);
+    drawResult(); drawReview(); status();
+    $("draftArea").hidden = true;
+  } catch (e) { say("runMsg", "점검 실패: " + e.message); }
+};
+
+for (const b of document.querySelectorAll("[data-pick]")) b.onclick = async () => {
+  try {
+    const path = (await post("/pick", {}))["폴더"];
+    if (path) $(b.dataset.pick).value = path;
+  } catch (e) { say("runMsg", "폴더 선택 실패: " + e.message); }
+};
+
+// ---------- 3. 담당자 확인 ----------
+function changed() {
+  if (S.confirmed) {
+    S.confirmed = null;
+    say("reviewMsg", "판정을 바꿔 확인 완료가 취소되었습니다. 다시 확인 완료를 누르세요.");
+    $("draftArea").hidden = true;
+  }
+  status();
+}
+
+function drawReview() {
+  $("reviewEmpty").hidden = S.ran;
+  $("reviewBody").hidden = !S.ran;
+  $("reviewMsg").textContent = "";
+  const rows = S.items.map(item => {
+    const tr = el("tr");
+    for (const key of ["구분", "대상", "청구", "확인값", "사유"]) tr.append(cell(item, key));
+    const pick = el("select");
+    pick.setAttribute("aria-label", `${item["대상"]} 판정`);
+    for (const v of DECISIONS) pick.append(el("option", v));
+    pick.value = item["판정"];
+    pick.dataset.d = item["판정"];
+    pick.onchange = () => { item["판정"] = pick.value; pick.dataset.d = pick.value; changed(); };
+    const memo = el("input");
+    memo.setAttribute("aria-label", `${item["대상"]} 비고`);
+    memo.placeholder = "예: 출입기록 증빙 제출";
+    memo.value = item["비고"];
+    memo.oninput = () => { item["비고"] = memo.value; changed(); };
+    for (const control of [pick, memo]) { const td = el("td"); td.append(control); tr.append(td); }
+    return tr;
+  });
+  if (!rows.length) { const tr = el("tr"), td = el("td", "걸린 항목이 없습니다."); td.colSpan = 7; tr.append(td); rows.push(tr); }
+  $("reviewRows").replaceChildren(...rows);
+}
+
+$("restHold").onclick = () => {
+  for (const i of S.items) if (i["판정"] === "미판정") i["판정"] = "보류";
+  drawReview(); changed();
+};
+$("reviewer").oninput = changed;
+
+function info() {
+  return { "협력사": $("vendor").value.trim(), "기성월": $("month").value.trim(),
+           "확인자": S.confirmed ? S.confirmed["확인자"] : $("reviewer").value.trim(),
+           "확인일시": S.confirmed ? S.confirmed["확인일시"] : "" };
+}
+
+$("confirm").onclick = () => {
+  const name = $("reviewer").value.trim();
+  if (!name) return say("reviewMsg", "확인자를 입력하세요.");
+  if (left()) return say("reviewMsg", `미판정 항목이 ${left()}건 남았습니다.`);
+  S.confirmed = { "확인자": name, "확인일시": new Date().toLocaleString("ko-KR") };
+  const n = sendable().length;
+  say("reviewMsg", `확인 완료: ${name}, ${S.confirmed["확인일시"]}. 업체 메일에 들어갈 항목 ${n}건.`, true);
+  status();
+};
+
+$("saveRecord").onclick = async () => {
+  try {
+    const data = await post("/save", { "항목": S.items, "정보": info() });
+    say("reviewMsg", `검토 기록 저장: ${data["파일"]}`, true);
+  } catch (e) { say("reviewMsg", "저장 실패: " + e.message); }
+};
+
+// ---------- 4. 업체 메일 ----------
+function line(item, n) {
+  let text = `${n}. [${item["구분"]}] ${item["대상"]}`;
+  if (item["청구"] || item["확인값"]) text += `\n   청구 ${item["청구"] || "-"} / 확인 ${item["확인값"] || "-"}`;
+  text += `\n   사유: ${item["사유"]}`;
+  if (item["비고"].trim()) text += `\n   요청: ${item["비고"].trim()}`;
+  return text;
+}
+
+$("draft").onclick = () => {
+  const vendor = $("vendor").value.trim(), month = $("month").value.trim(), due = $("due").value, to = $("to").value.trim();
+  const missing = [["협력사", vendor], ["받는 사람", to], ["기성월", month], ["회신 기한", due]].filter(x => !x[1]).map(x => x[0]);
+  if (missing.length) return say("draftMsg", `입력하세요: ${missing.join(", ")}`);
+  const reject = S.items.filter(i => i["판정"] === "반려"), hold = S.items.filter(i => i["판정"] === "보류");
+  if (!reject.length && !hold.length) return say("draftMsg", "반려·보류 항목이 없어 보낼 내용이 없습니다.");
+  const parts = [
+    `${vendor} 기성 담당자님께,`, "",
+    `${month} 기성 서류를 검토한 결과, 아래 항목의 수정 또는 증빙 제출을 요청드립니다.`,
+    "이번 요청에 전체 항목을 모았으니, 수정본은 한 번에 제출해 주시기 바랍니다.", "",
+  ];
+  if (reject.length) parts.push(`■ 수정 요청 (반려) ${reject.length}건`, ...reject.map((i, n) => line(i, n + 1)), "");
+  if (hold.length) parts.push(`■ 확인·증빙 요청 (보류) ${hold.length}건`, ...hold.map((i, n) => line(i, n + 1)), "");
+  parts.push(`회신 기한: ${due}`, "첨부: 반려 목록 엑셀 (Outlook 초안으로 열 때 자동 첨부)", "", "감사합니다.", S.confirmed["확인자"]);
+  $("subject").value = `[재검토 요청] ${month} 기성 (${vendor})`;
+  $("body").value = parts.join("\n");
+  $("draftArea").hidden = false;
+  say("draftMsg", `초안을 만들었습니다: 반려 ${reject.length}건, 보류 ${hold.length}건. 아래에서 고친 뒤 메일 프로그램으로 여세요.`, true);
+  $("sendMsg").textContent = "";
+};
+
+$("openDraft").onclick = async () => {
+  try {
+    const data = await post("/mail", { "수신": $("to").value, "제목": $("subject").value, "본문": $("body").value,
+                                        "항목": sendable(), "정보": info() });
+    say("sendMsg", (data["열림"] ? "메일 프로그램에 초안을 열었습니다. 받는 사람·첨부·본문을 확인한 뒤 직접 보내기를 누르세요.\n"
+                                  : "초안 파일을 만들었습니다. 파일을 더블클릭해 여세요.\n")
+                   + `초안: ${data["초안"]}\n첨부: ${data["첨부"]}`, true);
+  } catch (e) { say("sendMsg", "초안 만들기 실패: " + e.message); }
+};
+
+$("mailto").onclick = () => {
+  const url = `mailto:${encodeURIComponent($("to").value.trim())}?subject=${encodeURIComponent($("subject").value)}&body=${encodeURIComponent($("body").value)}`;
+  if (url.length > 1800 && !confirm("본문이 길어 일부 메일 앱에서 잘릴 수 있습니다. Outlook 초안 열기를 권합니다. 그래도 열까요?")) return;
+  location.href = url;
+  say("sendMsg", "기본 메일 앱을 열었습니다. 반려 목록 엑셀은 직접 첨부하세요 (3단계 검토 기록 저장).", true);
+};
+
+$("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(`${$("subject").value}\n\n${$("body").value}`);
+    say("sendMsg", "제목과 본문을 복사했습니다.", true);
+  } catch (e) { say("sendMsg", "복사 실패: 본문을 직접 선택해 복사하세요."); }
+};
+
+show("guide");
+status();
+</script>
+</body>
+</html>
