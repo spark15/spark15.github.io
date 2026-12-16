@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>검측 패키지 빌더 (프로토타입 · 가짜 데이터)</title>
+<style>
+  :root{--bg:#f4f5f7;--card:#fff;--line:#d9dce1;--text:#1f2430;--sub:#5d6575;--blue:#1f5fbf;--red:#c62828;--redbg:#fdecea;--yel:#fff6cc;--green:#1b7f3b;--greenbg:#e7f5ec}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+  header{background:#22304a;color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+  header h1{margin:0;font-size:17px}
+  .fake{background:#ffd54f;color:#4a3b00;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:bold}
+  main{padding:16px 20px;max-width:1300px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:14px}
+  .card h2{margin:0 0 10px;font-size:15px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+  label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--sub)}
+  input[type=text],input[type=date]{padding:7px 9px;border:1px solid var(--line);border-radius:6px;font-size:14px;min-width:150px}
+  #part{min-width:340px}
+  .chips label{display:inline-flex;gap:4px;align-items:center;margin-right:10px;font-size:14px;color:var(--text)}
+  button{padding:7px 13px;border:1px solid var(--blue);background:#fff;color:var(--blue);border-radius:6px;cursor:pointer;font-size:13px}
+  button:hover{background:#eef4fd}
+  button.primary{background:var(--blue);color:#fff}
+  button.primary:disabled{background:#b8c2d3;border-color:#b8c2d3;cursor:not-allowed}
+  .cols{display:grid;grid-template-columns:1fr 1.25fr;gap:14px}
+  @media(max-width:900px){.cols{grid-template-columns:1fr}}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:top}
+  th{background:#f0f2f5;font-weight:600;font-size:12px}
+  .badge{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:bold}
+  .old{background:var(--redbg);color:var(--red)}
+  .new{background:var(--greenbg);color:var(--green)}
+  .hint{color:var(--sub);font-size:12px;margin:4px 0 8px}
+  td.edit input{width:100%;border:1px solid #e3c94a;background:var(--yel);padding:4px 6px;border-radius:4px;font-size:13px}
+  td.edit input.changed{border-color:#e07b00;border-width:2px}
+  .missing{color:var(--red);font-weight:bold}
+  .warn{background:var(--redbg);border-left:4px solid var(--red);padding:7px 10px;margin:6px 0;border-radius:4px}
+  .warn b{color:var(--red)}
+  .ok{background:var(--greenbg);border-left:4px solid var(--green);padding:7px 10px;border-radius:4px;color:var(--green)}
+  .confirms label{display:block;margin:5px 0}
+  .scen button{margin-right:6px;margin-top:6px}
+  .foot{color:var(--sub);font-size:12px;line-height:1.6}
+  textarea{width:100%;min-height:70px;padding:7px 9px;border:1px solid #e3c94a;background:var(--yel);border-radius:6px;font:inherit}
+  #sheet{display:none}
+  @media print{
+    header,main{display:none}
+    #sheet{display:block;color:#000;font-size:12px}
+    #sheet h1{font-size:20px;text-align:center;margin:0 0 14px}
+    #sheet table{width:100%;border-collapse:collapse;margin:8px 0}
+    #sheet th,#sheet td{border:1px solid #000;padding:5px 7px;text-align:left}
+    #sheet .box{border:1px solid #000;padding:8px;min-height:50px;white-space:pre-wrap;margin-bottom:8px}
+    #sheet .sign{display:flex;gap:30px;margin-top:30px}
+    #sheet .sign div{flex:1;border-top:1px solid #000;padding-top:4px;text-align:center}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>검측 패키지 빌더</h1>
+  <span class="fake">프로토타입 · 모든 데이터는 가짜입니다 (실제 도면·기준값 아님)</span>
+</header>
+<main>
+
+<section class="card">
+  <h2>1. 검측 요청 (한 번만 입력)</h2>
+  <div class="row">
+    <label class="f">검측 부위<input type="text" id="part" value="지하1층 B구역 슬래브 상부 철근"></label>
+    <label class="f">검측 요청일<input type="date" id="date" value="2026-12-18"></label>
+    <div class="f">공종
+      <div class="chips" id="trades">
+        <label><input type="checkbox" value="철근" checked>철근</label>
+        <label><input type="checkbox" value="설비" checked>설비</label>
+        <label><input type="checkbox" value="전기" checked>전기</label>
+      </div>
+    </div>
+  </div>
+  <div class="scen">
+    <span class="hint">테스트 시나리오 불러오기:</span>
+    <button onclick="loadScenario(1)">① REQ-001 (구버전 + 전기 누락)</button>
+    <button onclick="loadScenario(2)">② 정상 요청</button>
+    <button onclick="loadScenario(3)">③ 공종 간 수치 충돌</button>
+  </div>
+</section>
+
+<div class="cols">
+  <section class="card">
+    <h2>2. 근거 도면 <span class="hint">(병목 단계: 후보 추림 → 사람이 선택)</span></h2>
+    <div class="hint">추천 순서는 부위 문구와 도면명의 단어 일치로 정한 임시 규칙입니다. 사용할 도면은 사람이 체크합니다.</div>
+    <table id="dtable">
+      <thead><tr><th></th><th>도면번호</th><th>도면명</th><th>공종</th><th>개정판</th><th>상태</th><th>보관</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>3. 체크리스트 <span class="hint">(노란 칸은 사람이 수정 가능)</span></h2>
+    <table id="ctable">
+      <thead><tr><th>공종</th><th>점검항목</th><th>기준값</th><th>근거 도면</th><th>출처</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+</div>
+
+<section class="card">
+  <h2>4. 기타사항 <span class="hint">(제출 양식의 '기타사항' 란)</span></h2>
+  <div style="margin-bottom:14px">
+    <b>공사 중 변경 기록</b>
+    <div class="hint">설계변경, 현장 협의 등 변경이 생기면 그때 적어 두세요. 체크한 항목이 아래 변경이력 초안에 들어갑니다. 에이전트는 이런 변경을 알 수 없어서 사람이 적은 것만 씁니다. <span id="storeNote"></span></div>
+    <div class="row">
+      <label class="f">변경일<input type="date" id="chgDate"></label>
+      <label class="f">변경 내용<input type="text" id="chgText" style="min-width:300px" placeholder="예: 지하1층 B구역 슬리브 위치 조정"></label>
+      <label class="f">근거(선택)<input type="text" id="chgBasis" placeholder="예: 현장 협의, 지시서 번호 등"></label>
+      <button id="chgAdd">기록 추가</button>
+    </div>
+    <table id="chgTable" style="margin-top:8px"><thead><tr><th>포함</th><th>변경일</th><th>변경 내용</th><th>근거</th><th></th></tr></thead><tbody></tbody></table>
+    <div style="margin-top:6px">
+      <button id="chgSave">변경 기록 파일로 저장 (JSON)</button>
+      <button id="chgLoadBtn">변경 기록 불러오기</button><input type="file" id="chgLoad" accept=".json" style="display:none">
+      <button id="chgRedo">변경이력 초안 다시 만들기</button>
+    </div>
+  </div>
+  <label class="f" style="margin-bottom:10px">변경이력 — 도면목록의 개정판 정보로 만든 초안입니다. 사람이 확인하고 고치세요.
+    <textarea id="changelog"></textarea></label>
+  <label class="f">특이사항 — 현장 상황은 에이전트가 쓸 수 없으므로 사람이 직접 입력합니다.
+    <textarea id="special" placeholder="예: 작업 조건, 현장 특이 상황 등 (직접 입력)"></textarea></label>
+</section>
+
+<section class="card">
+  <h2>5. 제출 전 점검</h2>
+  <div id="warns"></div>
+  <div class="confirms">
+    <h3 style="font-size:14px;margin:12px 0 4px">사람 확인 (3개 모두 체크해야 내보내기 가능)</h3>
+    <label><input type="checkbox" class="hc"> 선택한 도면이 해당 부위가 맞고, 전자 파일·종이 도면의 도면번호와 개정판을 원본과 맞춰 봤다</label>
+    <label><input type="checkbox" class="hc"> 기준값을 시방서·상세도 원본과 대조했다</label>
+    <label><input type="checkbox" class="hc"> 현장 상태와 서류 내용이 일치함을 검측으로 확인했다</label>
+  </div>
+  <div style="margin-top:10px">
+    <button class="primary" id="export" disabled>제출용 PDF로 저장 (인쇄 창에서 'PDF로 저장' 선택)</button>
+    <span class="hint" id="exportHint"></span>
+  </div>
+  <p class="foot">이 도구는 감리단에 자동 제출하지 않습니다. 저장한 PDF는 사람이 확인한 뒤 직접 제출하세요. 양식의 '기타사항' 외 필수 항목은 미확인이라, 지금 PDF는 임시 양식입니다.</p>
+</section>
+
+</main>
+<div id="sheet"></div>
+
+<script>
+// ===== 가짜 데이터 (샘플_입력.xlsx 와 동일) =====
+const DRAWINGS = [
+  {no:"A-201", name:"지하1층 평면도",        trade:"건축", rev:"Rev.C", status:"최신",   keep:"전자",       val:null},
+  {no:"A-201", name:"지하1층 평면도",        trade:"건축", rev:"Rev.B", status:"구버전", keep:"종이 서랍3", val:null},
+  {no:"S-305", name:"슬래브 배근 상세도",    trade:"구조", rev:"Rev.B", status:"최신",   keep:"전자",       val:null},
+  {no:"M-112", name:"지하1층 덕트 배치도",   trade:"설비", rev:"Rev.A", status:"최신",   keep:"전자",       val:1200}, // 슬리브 위치 X(mm, 가짜)
+  {no:"E-118", name:"지하1층 전선관 배치도", trade:"전기", rev:"Rev.A", status:"최신",   keep:"종이 서랍5", val:null},
+  {no:"S-309", name:"슬리브 상세도",         trade:"구조", rev:"Rev.A", status:"최신",   keep:"전자",       val:1230}  // 슬리브 위치 X(mm, 가짜)
+];
+const MASTER = [
+  {trade:"철근", item:"주근 간격",       std:"150mm 이내",       src:"구조 상세도",         dtrade:"구조"},
+  {trade:"철근", item:"피복 두께",       std:"40mm 이상",        src:"시방서 3.2절(가상)",  dtrade:"구조"},
+  {trade:"철근", item:"이음 길이",       std:"40d 이상",         src:"구조 상세도",         dtrade:"구조"},
+  {trade:"설비", item:"슬리브 위치",     std:"도면 대비 ±20mm",  src:"설비 배치도",         dtrade:"설비"},
+  {trade:"전기", item:"전선관 매립 깊이", std:"슬래브 중앙부",    src:"전기 배치도",         dtrade:"전기"}
+];
+const SLEEVE_TOL = 5; // 공종 간 수치 허용 오차 5mm (사용자 답변). 근거 문서와 다른 항목 적용 여부는 미확인
+const SLEEVE_PAIR = ["M-112","S-309"];
+
+const SCENARIOS = {
+  1:{part:"지하1층 B구역 슬래브 상부 철근", trades:["철근","설비","전기"], used:["A-201|Rev.B","S-305|Rev.B","M-112|Rev.A"]},
+  2:{part:"지하1층 B구역 슬래브 상부 철근", trades:["철근","설비","전기"], used:["A-201|Rev.C","S-305|Rev.B","M-112|Rev.A","E-118|Rev.A"]},
+  3:{part:"지하1층 B구역 슬래브 상부 철근", trades:["철근","설비","전기"], used:["A-201|Rev.C","S-305|Rev.B","M-112|Rev.A","E-118|Rev.A","S-309|Rev.A"]}
+};
+
+const $ = s => document.querySelector(s);
+const key = d => d.no+"|"+d.rev;
+let used = new Set();
+const edited = {}; // 체크리스트 수정값
+
+function selectedTrades(){ return [...document.querySelectorAll('#trades input:checked')].map(i=>i.value); }
+function usedDrawings(){ return DRAWINGS.filter(d=>used.has(key(d))); }
+
+function score(d){
+  const words = $('#part').value.split(/\s+/).filter(w=>w.length>1);
+  let s=0; words.forEach(w=>{ if(d.name.includes(w)) s+=2; });
+  if(d.status==="최신") s+=1;
+  const tradeMap={철근:"구조",설비:"설비",전기:"전기"};
+  if(selectedTrades().some(t=>tradeMap[t]===d.trade)) s+=3;
+  return s;
+}
+
+function renderDrawings(){
+  const tb = $('#dtable tbody'); tb.innerHTML="";
+  [...DRAWINGS].sort((a,b)=>score(b)-score(a)).forEach(d=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><input type="checkbox" ${used.has(key(d))?"checked":""}></td>
+      <td>${d.no}</td><td>${d.name}</td><td>${d.trade}</td><td>${d.rev}</td>
+      <td><span class="badge ${d.status==="최신"?"new":"old"}">${d.status}</span></td><td>${d.keep}</td>`;
+    tr.querySelector('input').onchange=e=>{ e.target.checked?used.add(key(d)):used.delete(key(d)); refresh(); };
+    tb.appendChild(tr);
+  });
+}
+
+function basisFor(dtrade){
+  // 같은 도면번호에 구버전·최신이 같이 선택되어도 그대로 보여 줌 (조용히 바꾸지 않음)
+  return usedDrawings().filter(d=>d.trade===dtrade);
+}
+
+function renderChecklist(){
+  const tb=$('#ctable tbody'); tb.innerHTML="";
+  const trades=selectedTrades();
+  MASTER.filter(m=>trades.includes(m.trade)).forEach((m,i)=>{
+    const id=m.trade+"|"+m.item;
+    const basis=basisFor(m.dtrade);
+    const basisTxt = basis.length ? basis.map(d=>`${d.no} ${d.rev}${d.status==="구버전"?" (구버전)":""}`).join(", ") : `<span class="missing">미확인 — 근거 도면 없음</span>`;
+    const val = edited[id]!==undefined ? edited[id] : m.std;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${m.trade}</td><td>${m.item}</td>
+      <td class="edit"><input type="text" value="${val}" class="${edited[id]!==undefined&&edited[id]!==m.std?'changed':''}"></td>
+      <td>${basisTxt}</td><td>${m.src}</td>`;
+    tr.querySelector('input').onchange=e=>{ edited[id]=e.target.value; refresh(); };
+    tb.appendChild(tr);
+  });
+}
+
+function computeWarnings(){
+  const w=[];
+  const ud=usedDrawings();
+  // 규칙 1: 구버전 사용
+  ud.filter(d=>d.status==="구버전").forEach(d=>{
+    const latest=DRAWINGS.find(x=>x.no===d.no && x.status==="최신");
+    w.push(`<b>구버전 도면 사용:</b> ${d.no} ${d.rev}은(는) 구버전입니다.${latest?` 최신은 ${latest.rev}입니다. 자동으로 바꾸지 않았으니 사람이 선택하세요.`:""}`);
+  });
+  // 규칙 2: 공종별 근거 도면 누락
+  const tradeMap={철근:"구조",설비:"설비",전기:"전기"};
+  selectedTrades().forEach(t=>{
+    if(!ud.some(d=>d.trade===tradeMap[t])) w.push(`<b>근거 도면 누락:</b> '${t}' 공종을 선택했지만 ${tradeMap[t]} 도면이 선택되지 않았습니다.`);
+  });
+  // 규칙 3: 공종 간 수치 충돌 (슬리브 위치)
+  const a=ud.find(d=>d.no===SLEEVE_PAIR[0]), b=ud.find(d=>d.no===SLEEVE_PAIR[1]);
+  if(a&&b&&a.val!=null&&b.val!=null){
+    const diff=Math.abs(a.val-b.val);
+    if(diff>SLEEVE_TOL) w.push(`<b>공종 간 수치 충돌:</b> 슬리브 위치가 ${a.no}(설비) ${a.val}mm, ${b.no}(구조) ${b.val}mm로 ${diff}mm 어긋납니다. 허용 오차 ${SLEEVE_TOL}mm(사용자 답변) 초과.`);
+  }
+  // 기준값 수정 알림 (기준값은 필수 일치 항목)
+  Object.keys(edited).forEach(id=>{
+    const m=MASTER.find(x=>x.trade+"|"+x.item===id);
+    if(m && selectedTrades().includes(m.trade) && edited[id]!==m.std)
+      w.push(`<b>기준값 수정됨:</b> ${m.trade} '${m.item}' 마스터 ${m.std} → ${edited[id]}. 시방서 원본과 맞는지 확인하세요. (경고가 아니라 확인 안내이며 내보내기를 막지는 않습니다)`);
+  });
+  return w;
+}
+
+function refresh(){
+  renderChecklist();
+  updateChangelog();
+  const w=computeWarnings();
+  const hard=w.filter(x=>!x.startsWith("<b>기준값 수정됨"));
+  $('#warns').innerHTML = w.length ? w.map(x=>`<div class="warn">${x}</div>`).join("") : `<div class="ok">경고 없음</div>`;
+  const allChecked=[...document.querySelectorAll('.hc')].every(c=>c.checked);
+  const ok = hard.length===0 && allChecked && usedDrawings().length>0;
+  $('#export').disabled=!ok;
+  $('#exportHint').textContent = ok ? "" : (hard.length? "경고를 해결해야 내보낼 수 있습니다." : (usedDrawings().length===0?"사용할 도면을 선택하세요.":"사람 확인 3개를 모두 체크하세요."));
+}
+
+let clEdited=false;
+// ===== 공사 중 변경 기록 (사람이 입력, 이 브라우저에 저장) =====
+let changes=[]; let canStore=true;
+try{ changes=JSON.parse(localStorage.getItem("geomchuk_changes")||"[]"); }catch(e){ canStore=false; changes=[]; }
+function saveChanges(){ if(!canStore) return; try{ localStorage.setItem("geomchuk_changes",JSON.stringify(changes)); }catch(e){ canStore=false; } }
+function renderChanges(){
+  $('#storeNote').textContent = canStore ? "(이 브라우저에 저장됩니다)" : "(이 환경에서는 자동 저장이 안 됩니다. 아래 'JSON 저장'을 사용하세요)";
+  const tb=$('#chgTable tbody'); tb.innerHTML="";
+  if(!changes.length){ tb.innerHTML='<tr><td colspan="5" class="hint">기록 없음</td></tr>'; return; }
+  changes.forEach((c,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><input type="checkbox" ${c.inc?"checked":""}></td><td>${esc(c.date||"")}</td><td>${esc(c.text)}</td><td>${esc(c.basis||"")}</td><td><button>삭제</button></td>`;
+    tr.querySelector('input').onchange=e=>{c.inc=e.target.checked;saveChanges();refresh();};
+    tr.querySelector('button').onclick=()=>{changes.splice(i,1);saveChanges();renderChanges();refresh();};
+    tb.appendChild(tr);
+  });
+}
+function changelogDraft(){
+  // 규칙: 사용 도면(최신) 중 도면목록에 이전 개정판이 있는 것만 '개정' 항목으로 추출
+  const lines=[];
+  usedDrawings().filter(d=>d.status==="최신").forEach(d=>{
+    const old=DRAWINGS.filter(x=>x.no===d.no && x.status==="구버전").map(x=>x.rev);
+    if(old.length) lines.push(`도면 ${d.no}: ${old.join(", ")} → ${d.rev} 개정 반영`);
+  });
+  changes.filter(c=>c.inc).forEach(c=>lines.push(`${c.date||"날짜 미입력"} 변경: ${c.text}${c.basis?` (근거: ${c.basis})`:""}`));
+  return lines.join("\n");
+}
+function updateChangelog(){ if(!clEdited) $('#changelog').value=changelogDraft(); }
+const esc=t=>String(t).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function buildSheet(){
+  const trades=selectedTrades();
+  const rows=MASTER.filter(m=>trades.includes(m.trade)).map(m=>{
+    const id=m.trade+"|"+m.item;
+    const b=basisFor(m.dtrade).map(d=>`${d.no} ${d.rev}`).join(", ")||"미확인";
+    return `<tr><td>${m.trade}</td><td>${m.item}</td><td>${esc(edited[id]!==undefined?edited[id]:m.std)}</td><td>${b}</td><td>${m.src}</td></tr>`;
+  }).join("");
+  $('#sheet').innerHTML=`<h1>검측 요청서 (임시 양식 · 가짜 데이터)</h1>
+    <table><tr><th>검측 부위</th><td>${esc($('#part').value)}</td><th>요청일</th><td>${esc($('#date').value)}</td></tr></table>
+    <table><tr><th>공종</th><th>점검항목</th><th>기준값</th><th>근거 도면</th><th>출처</th></tr>${rows}</table>
+    <b>기타사항</b>
+    <div class="box"><b>변경이력</b>\n${esc($('#changelog').value)}</div>
+    <div class="box"><b>특이사항</b>\n${esc($('#special').value)}</div>
+    <div class="sign"><div>작성자 서명</div><div>확인자 서명</div></div>`;
+}
+
+function loadScenario(n){
+  const s=SCENARIOS[n];
+  $('#part').value=s.part;
+  document.querySelectorAll('#trades input').forEach(i=>i.checked=s.trades.includes(i.value));
+  used=new Set(s.used); clEdited=false; $('#special').value="";
+  for(const k in edited) delete edited[k];
+  document.querySelectorAll('.hc').forEach(c=>c.checked=false);
+  renderDrawings(); refresh();
+}
+
+$('#part').oninput=()=>{renderDrawings();refresh();};
+document.querySelectorAll('#trades input').forEach(i=>i.onchange=()=>{renderDrawings();refresh();});
+document.querySelectorAll('.hc').forEach(c=>c.onchange=refresh);
+$('#changelog').oninput=()=>{clEdited=true;};
+$('#chgAdd').onclick=()=>{
+  const text=$('#chgText').value.trim(); if(!text){ $('#chgText').focus(); return; }
+  changes.push({date:$('#chgDate').value,text,basis:$('#chgBasis').value.trim(),inc:true});
+  $('#chgDate').value=""; $('#chgText').value=""; $('#chgBasis').value=""; saveChanges(); renderChanges(); refresh();
+};
+$('#chgRedo').onclick=()=>{clEdited=false;refresh();};
+$('#chgSave').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(changes,null,1)],{type:"application/json"}));
+  a.download="변경기록_가짜데이터.json"; a.click();
+};
+$('#chgLoadBtn').onclick=()=>$('#chgLoad').click();
+$('#chgLoad').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ const d=JSON.parse(r.result);
+      if(!Array.isArray(d)||!d.every(c=>typeof c.text==="string")) throw 0;
+      changes=d.map(c=>({date:c.date||"",text:c.text,basis:c.basis||"",inc:c.inc!==false})); saveChanges(); renderChanges(); refresh();
+    }catch(x){ alert("변경 기록 형식이 올바르지 않습니다."); } };
+  r.readAsText(f); e.target.value="";
+};
+renderChanges();
+$('#export').onclick=()=>{buildSheet();window.print();};
+loadScenario(1);
+</script>
+</body>
+</html>
