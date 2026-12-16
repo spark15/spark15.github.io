@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>일일 품질안전공정회의 대시보드</title>
+<style>
+:root{--ink:#1b2733;--muted:#6b7785;--line:#dfe4ea;--bg:#f4f6f9;--card:#fff;--accent:#e8590c;--err:#d6336c;--warn:#e67700;--ok:#2f9e44;--info:#1c7ed6;--pink:#ffd6e4;--lav:#e0d4ff}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
+header{background:var(--ink);color:#fff;padding:16px 28px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+header h1{margin:0;font-size:20px}
+header .sub{color:#aab6c3;font-size:13px}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:#ffe8cc;color:#9c3d00}
+main{max-width:1280px;margin:0 auto;padding:20px 28px 60px;display:grid;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+h2{margin:0 0 4px;font-size:16px}
+.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
+.timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.step{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
+.step b{font-size:20px;display:block}
+.step small{color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi .n{font-size:30px;font-weight:800;line-height:1.1}
+.kpi .l{color:var(--muted);font-size:12px;margin-top:4px}
+.kpi.err .n{color:var(--err)}.kpi.warn .n{color:var(--warn)}.kpi.ok .n{color:var(--ok)}.kpi.info .n{color:var(--info)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.bar{display:flex;height:44px;border-radius:8px;overflow:hidden;margin:10px 0 6px}
+.bar div{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;white-space:nowrap}
+.bar .a{background:#5c7cfa}.bar .b{background:var(--accent)}.bar .c{background:#868e96}.bar .d{background:#20a4a4}
+.sub-bar{display:flex;height:26px;border-radius:6px;overflow:hidden;margin:4px 0}
+.sub-bar div{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;white-space:nowrap}
+.legend{font-size:12px;color:var(--muted)}
+.callout{border-left:4px solid var(--accent);background:#fff4e6;padding:12px 14px;border-radius:6px;margin-top:12px}
+.callout b{color:#9c3d00}
+ul.clean{margin:6px 0 0;padding-left:18px}
+ul.clean li{margin:3px 0}
+.col h3{margin:0 0 6px;font-size:14px}
+.col.ai h3{color:var(--info)}.col.human h3{color:var(--accent)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.tab{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-weight:700;color:var(--muted);cursor:pointer}
+.tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.z{border:1px solid #9aa5b1;background:#eef2f6;border-radius:6px;padding:6px 8px;min-height:62px;cursor:pointer;text-align:left;font:inherit}
+.z.f1{background:#ffe8cc}.z.f2{background:#ffc078;border-color:var(--accent)}
+.z.sel{outline:3px solid var(--ink)}
+.z .id{font-size:11px;font-weight:700;color:var(--muted)}
+.z .c{font-size:18px;font-weight:800}
+.core{grid-column:1/6;background:#d9dfe5;color:var(--muted);font-size:12px;text-align:center;padding:5px;border-radius:4px}
+.detail{margin-top:10px;padding:10px 12px;background:#f8f9fb;border-radius:8px;min-height:48px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--muted);font-weight:700;padding:6px 8px;border-bottom:2px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid #eef1f4;vertical-align:top}
+.b{display:inline-block;padding:1px 8px;border-radius:6px;font-size:12px;font-weight:700;color:#fff}
+.b.error{background:var(--err)}.b.warn{background:var(--warn)}.b.info{background:var(--info)}.b.ok{background:var(--ok)}
+.pill{display:inline-block;padding:1px 8px;border-radius:6px;font-size:12px;font-weight:700}
+.pill.pink{background:var(--pink)}.pill.lav{background:var(--lav)}.pill.gray{background:#e9edf1;color:var(--muted)}
+.rule{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.rule div{background:#f8f9fb;border-radius:8px;padding:10px 12px;font-size:13px}
+.cmp{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:8px}
+.cmp div{border:1px solid #b2e2bf;background:#ebfbee;border-radius:8px;padding:8px 10px;text-align:center}
+.cmp b{display:block;font-size:22px;color:var(--ok)}
+.q li{margin:6px 0}
+.fl{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;padding:16px 0;border-top:1px solid var(--line)}
+.fl:first-of-type{border-top:0}
+.fl h3{margin:0 0 8px;font-size:15px}
+.pg{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:auto 24px auto;gap:5px;border:2px solid var(--ink);padding:6px;background:#fff}
+.pz{border:1px solid #9aa5b1;background:#eef2f6;min-height:138px;padding:3px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.pz.ov{border:2px solid var(--accent)}
+.pz .zt{font-size:10px;font-weight:700;color:var(--muted)}
+.pz .vc{border-radius:3px;padding:2px 4px;font-size:11px;line-height:1.25;font-weight:700;overflow-wrap:anywhere}
+.pz .vw{display:block;font-weight:400;font-size:10.5px;color:#2b3640}
+.pc{grid-column:1/6;background:#d9dfe5;color:var(--muted);font-size:11px;display:flex;align-items:center;justify-content:center}
+.fl table td,.fl table th{padding:4px 6px}
+@media(max-width:980px){.fl{grid-template-columns:1fr}}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:10px}
+@media(max-width:980px){.kpis{grid-template-columns:repeat(3,1fr)}.two,.rule{grid-template-columns:1fr}.timeline{grid-template-columns:1fr 1fr}.cmp{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>일일 품질안전공정회의 대시보드</h1>
+  <span class="tag">가짜 샘플 데이터</span>
+  <span class="sub" id="hd"></span>
+</header>
+<main>
+
+<section class="card">
+  <h2>오늘의 흐름</h2>
+  <p class="lead">매일 같은 순서로 진행합니다. 자료 제출 마감 이후 독촉하고, 09:30 이후에 2차 자료를 다시 취합합니다.</p>
+  <div class="timeline">
+    <div class="step"><b>09:00</b>협력사 자료 제출 마감<br><small>1차 자료 작성, 미제출 협력사 명기·독촉</small></div>
+    <div class="step"><b>09:30</b>독촉 후 제출 마감<br><small>이후 2차 자료 재취합 (이후 접수는 연한 보라로 따로 표시)</small></div>
+    <div class="step"><b>09:45</b>비교 검증<br><small>원본 기준 정답과 작성 자료를 층별 비교</small></div>
+    <div class="step"><b>10:00</b>회의<br><small>사람이 원본과 맞춰 보고 승인한 자료만 배포</small></div>
+  </div>
+</section>
+
+<section class="kpis" id="kpis"></section>
+
+<section class="card">
+  <h2>PI 진단: 진짜 병목은 어디인가</h2>
+  <p class="lead">단계별 소요 시간은 인터뷰에서 들은 본인 추정치이며 실측이 아닙니다 (합계 60분, 매일 1시간 이상, 2명).</p>
+  <div class="bar" title="단계별 소요 시간(분)">
+    <div class="a" style="flex:15">① 취합 15분</div>
+    <div class="b" style="flex:30">② 종합 장표 30분 ▲</div>
+    <div class="c" style="flex:5">③ 5</div>
+    <div class="d" style="flex:10">④ 수정 10</div>
+  </div>
+  <div class="legend">② 종합 장표 30분의 내역</div>
+  <div class="sub-bar" style="width:50%;min-width:320px">
+    <div style="flex:10;background:#f08c00">위치 해석 10</div>
+    <div style="flex:15;background:#e8590c">도형·글박스 15</div>
+    <div style="flex:5;background:#c2255c">겹침 5</div>
+  </div>
+  <div class="callout">
+    <b>★ 진짜 병목: 협력사 입력 양식이 표준화되지 않은 것.</b><br>
+    ▲ 본인이 표시한 병목 ② 종합 장표는 그 증상입니다. 협력사가 평면도를 각자 캡처해 붙이는 탓에 크기·위치가 제각각이고, 그래서 도형 이동·겹침 정리가 수작업이 됩니다 (② 30분 중 약 20분).
+    평면도는 매일 같고 양식 배포가 가능하므로, 입력을 표준화하면 ①과 ②의 큰 부분이 함께 줄어듭니다.
+  </div>
+  <div class="two" style="margin-top:14px">
+    <div class="col ai">
+      <h3>규칙으로 처리 (도구)</h3>
+      <ul class="clean">
+        <li>도형 이름 <code>ZONE_{층}_{구역}</code>으로 층·구역·작업내용 읽기 (좌표 보정 없음)</li>
+        <li>접수·미접수, 양식 오류 표시, 층별 종합 장표 생성, 겹침 배지</li>
+        <li>공지 첨부 (안전팀 → 품질팀 → 공사팀 → 기타팀)</li>
+        <li>원본 날짜 폴더 보관, 매주 월요일 13:00 압축 메일, 09:45 비교</li>
+      </ul>
+    </div>
+    <div class="col human">
+      <h3>사람이 확인·결정</h3>
+      <ul class="clean">
+        <li>겹침 구역의 자동 배치 결과를 원본과 대조</li>
+        <li>안전 Risk 누락 확인 (AI는 문구를 고치거나 요약하지 않음)</li>
+        <li>양식 오류 협력사 재요청과 독촉 발송 (자동 발송 없음)</li>
+        <li>종합 PPT 최종 검토와 승인 (승인 전 배포 금지)</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="two">
+  <div class="card">
+    <h2>층별 작업 현황</h2>
+    <p class="lead">착공 범위는 지하 2층~지상 4층입니다. 구역을 누르면 협력사와 작업이 보입니다. 주황 칸은 한 구역에 여러 협력사가 겹친 곳입니다.</p>
+    <div class="tabs" id="ftabs"></div>
+    <div id="fgrid"></div>
+    <div class="detail" id="fdetail">구역을 눌러 보세요.</div>
+  </div>
+  <div class="card">
+    <h2>접수 현황</h2>
+    <p class="lead">등록 협력사 20곳 중 20곳이 접수되었습니다 (샘플). 미제출은 1차 자료의 "자료 취합 현황" 장표에 이름으로 명기됩니다.</p>
+    <table>
+      <tr><th>구분</th><th>표시</th><th>곳</th></tr>
+      <tr><td>접수</td><td><span class="b ok">정상</span></td><td>20</td></tr>
+      <tr><td>미제출 (독촉 대상)</td><td><span class="b error">미접수</span></td><td>0</td></tr>
+      <tr><td>독촉 후 제출 (09:30까지)</td><td><span class="pill pink">연한 핑크</span></td><td>0</td></tr>
+      <tr><td>09:30 이후 접수 (반영하되 따로 표시)</td><td><span class="pill lav">연한 보라</span></td><td>0</td></tr>
+      <tr><td>금일 작업 없음 (작업 X)</td><td><span class="pill gray">회색</span></td><td>0</td></tr>
+    </table>
+    <p class="lead" style="margin-top:10px">작업 X로 선택해도 자료가 접수되면 자동으로 작업 O로 바뀌고 확인 목록에 기록됩니다.</p>
+    <div class="rule">
+      <div><b>제출 마감</b><br>09:00</div>
+      <div><b>독촉 후 마감</b><br>09:30</div>
+      <div><b>협력사 한도</b><br>최대 60곳</div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>사람이 확인할 목록</h2>
+  <p class="lead">오류 2건, 경고 2건, 확인(겹침) 7건. 구역 후보는 참고용이며 확정은 사람이 합니다.</p>
+  <div class="tabs" id="ctabs"></div>
+  <table id="ctable"></table>
+</section>
+
+<section class="card">
+  <h2>09:45 비교 검증</h2>
+  <p class="lead">보관된 협력사 원본에서 규칙으로 뽑은 비교용 정답과 2차 자료의 층 종합 장표를 비교했습니다. 정답은 사람이 만든 값이 아닙니다.</p>
+  <div id="cmpOverall"></div>
+  <div class="cmp" id="cmp"></div>
+  <div class="rule" style="margin-top:12px">
+    <div><b>합격선 1</b><br>층 장표 1장당 차이 1건 이하</div>
+    <div><b>합격선 2</b><br>모든 장표 합격 + 오류 0건 장표 50% 이상 (홀수면 내림)</div>
+    <div><b>세는 차이</b><br>작업 내용, 안전 Risk 문구, 층에 붙은 확인 목록. 층이 없는 항목은 제외</div>
+  </div>
+  <p class="lead" style="margin-top:10px">정답과 2차 자료가 같은 원본에서 나와서, 양식 오류(구역 누락 등)가 있으면 둘이 같은 방향으로 틀려도 0건으로 나옵니다. 그래서 위 확인 목록을 따로 봅니다.</p>
+</section>
+
+<section class="card">
+  <h2>실행 구성: 에이전트와 스킬</h2>
+  <p class="lead">이 대시보드의 수치는 아래 에이전트가 가짜 샘플로 실제 실행한 결과입니다.</p>
+  <table>
+    <tr><th>구분</th><th>이름</th><th>하는 일</th></tr>
+    <tr><td>에이전트</td><td><b>취합담당</b></td><td>접수, 미접수 확인, 1차·2차 자료 생성, 확인 목록 보고</td></tr>
+    <tr><td>에이전트</td><td><b>양식점검담당</b></td><td>양식 오류 정리(읽기 전용), 구역 미기재 후보 제안</td></tr>
+    <tr><td>에이전트</td><td><b>비교검증담당</b></td><td>09:45 정답 생성, 층별 비교와 합격선 판정</td></tr>
+    <tr><td>스킬</td><td><b>일일회의자료</b></td><td>하루 일정, 양식 점검, 09:45 비교, 보관·주간 메일 절차를 한 스킬에 통합</td></tr>
+  </table>
+  <div class="callout" style="border-color:var(--err);background:#fff0f6"><b style="color:var(--err)">에이전트가 하지 않는 일</b>:
+    숫자·값 추측, 안전 Risk 문구 수정·요약, 협력사 독촉·재요청·회의자료의 자동 발송, 원본 수정·삭제.</div>
+</section>
+
+<section class="card">
+  <h2>아직 정해지지 않은 것</h2>
+  <ul class="clean q">
+    <li>협력사 PPT 파일 이름 규칙</li>
+    <li>안전 Risk 기록의 보존 의무와 기간 (안전팀·법무 확인 필요). 원본은 날짜 폴더에 삭제 없이 쌓이도록 해 둠</li>
+    <li>비교를 층 종합 장표만으로 충분히 볼지, 협력사 원본 장표도 포함할지</li>
+    <li>주간 메일의 담당자 메일과 메일 서버 (추후 화면에서 직접 입력, 입력 전에는 발송하지 않음)</li>
+  </ul>
+</section>
+
+<section class="card" id="allplans">
+  <h2>층별 평면도와 협력사별 작업구역 (지하층 → 지상층)</h2>
+  <p class="lead">구역 칸의 색은 협력사를 뜻합니다. 한 구역에 여러 협력사가 겹치면 칸을 나눠 보여 주고 주황 테두리를 둡니다. 평면도는 가상 연구소의 기준 평면도를 구역(Zone 1~Zone 10)으로 단순화한 그림입니다.</p>
+  <div id="plans"></div>
+</section>
+</main>
+<footer>가상 연구소(지하 2층~지상 10층) · 진행 층 지하 2층~지상 4층 · 모든 데이터는 가상 샘플이며 실제 현장명·협력사명을 쓰지 않았습니다.</footer>
+
+<script>
+const D={"date": "2026-12-16", "kpi": {"received": 20, "registered": 20, "errors": 2, "warns": 2, "overlaps": 7, "entries": 43, "slides": 61, "floors": 6, "zero": 6, "need": 3}, "floors": {"지하 2층": {"Z1": [{"v": "카타방수", "w": "방수 보호층 시공"}], "Z2": [{"v": "서어소방", "w": "소화배관 설치"}, {"v": "카타방수", "w": "방수 보호층 시공"}], "Z4": [{"v": "서어소방", "w": "소화배관 설치"}], "Z6": [{"v": "타파배수", "w": "배수펌프 설치"}], "Z8": [{"v": "갸냐토공", "w": "되메우기 및 다짐"}], "Z9": [{"v": "갸냐토공", "w": "되메우기 및 다짐"}]}, "지하 1층": {"Z3": [{"v": "사아설비", "w": "기계실 배관 설치"}, {"v": "자차전기", "w": "수배전반 설치"}, {"v": "카타방수", "w": "방수 시공"}], "Z6": [{"v": "타파배수", "w": "배수 배관 설치"}], "Z8": [{"v": "하가가설", "w": "가설 동력설비 설치"}], "Z9": [{"v": "하가가설", "w": "가설 동력설비 설치"}]}, "지상 1층": {"Z1": [{"v": "파하조적", "w": "조적 쌓기"}], "Z3": [{"v": "라마유리", "w": "창호 유리 설치"}], "Z4": [{"v": "라마유리", "w": "창호 유리 설치"}], "Z6": [{"v": "파하조적", "w": "조적 쌓기"}], "Z8": [{"v": "머버도장", "w": "내부 도장"}], "Z10": [{"v": "고노승강기", "w": "승강기 레일 설치"}, {"v": "머버도장", "w": "내부 도장"}]}, "지상 2층": {"Z1": [{"v": "하이미장", "w": "내부 미장"}], "Z2": [{"v": "하이미장", "w": "내부 미장"}], "Z4": [{"v": "거너공조", "w": "덕트 설치"}], "Z6": [{"v": "사아설비", "w": "급배수 배관 설치"}], "Z8": [{"v": "자차전기", "w": "전선관·케이블트레이 설치"}], "Z10": [{"v": "더러타일", "w": "화장실 타일 시공"}]}, "지상 3층": {"Z1": [{"v": "사아설비", "w": "배관 슬리브·행거 설치"}], "Z2": [{"v": "사아설비", "w": "배관 슬리브·행거 설치"}, {"v": "자차전기", "w": "전선관 매립"}], "Z4": [{"v": "다라형틀", "w": "거푸집 해체"}], "Z7": [{"v": "바사단열", "w": "벽체 단열재 시공"}], "Z8": [{"v": "바사단열", "w": "벽체 단열재 시공"}], "Z10": [{"v": "차카철골", "w": "철골 계단 설치"}]}, "지상 4층": {"Z1": [{"v": "가나철근", "w": "슬래브 철근 배근"}], "Z2": [{"v": "가나철근", "w": "슬래브 철근 배근"}, {"v": "다라형틀", "w": "거푸집 설치"}], "Z3": [{"v": "가나철근", "w": "슬래브 철근 배근"}, {"v": "다라형틀", "w": "거푸집 설치"}, {"v": "아자비계", "w": "외부 비계 설치"}], "Z7": [{"v": "마바콘크리트", "w": "콘크리트 타설"}], "Z8": [{"v": "마바콘크리트", "w": "콘크리트 타설"}], "Z10": [{"v": "아자비계", "w": "외부 비계 설치"}, {"v": "차카철골", "w": "철골 계단 설치"}]}}, "checks": [{"lv": "error", "type": "구역 누락", "who": "거너공조", "where": "3F", "text": "덕트 행거 설치가 구역 도형이 아닌 별도 텍스트박스에 적혀 있음", "todo": "구역을 협력사에 확인 후 확정(후보: Z3 1순위, Z2 2순위, 근거는 박스 위치뿐이라 신뢰도 낮음)"}, {"lv": "error", "type": "미착공 층", "who": "더러타일", "where": "6F", "text": "착공 범위(B2~4F) 밖 층의 작업", "todo": "오기재인지 실제 범위 밖 작업인지 확인. 종합 장표에는 올리지 않음"}, {"lv": "warn", "type": "안전 Risk 누락", "who": "머버도장", "where": "1F Z8", "text": "내부 도장의 Risk 칸이 비어 있음", "todo": "Risk 기재를 협력사에 요청(문구는 사람이 발송)"}, {"lv": "warn", "type": "안전 Risk 누락", "who": "머버도장", "where": "1F Z10", "text": "내부 도장의 Risk 칸이 비어 있음", "todo": "위와 같이 요청"}, {"lv": "info", "type": "겹침", "who": "서어소방, 카타방수", "where": "B2 Z2", "text": "한 구역에 여러 협력사", "todo": "자동 배치 결과를 원본과 대조"}, {"lv": "info", "type": "겹침", "who": "사아설비, 자차전기, 카타방수", "where": "B1 Z3", "text": "한 구역에 3개 협력사", "todo": "자동 배치 결과를 원본과 대조"}, {"lv": "info", "type": "겹침", "who": "고노승강기, 머버도장", "where": "1F Z10", "text": "한 구역에 여러 협력사", "todo": "자동 배치 결과를 원본과 대조"}, {"lv": "info", "type": "겹침", "who": "사아설비, 자차전기", "where": "3F Z2", "text": "한 구역에 여러 협력사", "todo": "자동 배치 결과를 원본과 대조"}, {"lv": "info", "type": "겹침", "who": "가나철근, 다라형틀", "where": "4F Z2", "text": "한 구역에 여러 협력사", "todo": "자동 배치 결과를 원본과 대조"}, {"lv": "info", "type": "겹침", "who": "가나철근, 다라형틀, 아자비계", "where": "4F Z3", "text": "한 구역에 3개 협력사", "todo": "자동 배치 결과를 원본과 대조"}, {"lv": "info", "type": "겹침", "who": "아자비계, 차카철골", "where": "4F Z10", "text": "한 구역에 여러 협력사", "todo": "자동 배치 결과를 원본과 대조"}], "compare": [["지하 2층", 0], ["지하 1층", 0], ["지상 1층", 0], ["지상 2층", 0], ["지상 3층", 0], ["지상 4층", 0]]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('hd').textContent=`${D.date} · 협력사 ${D.kpi.received}곳 접수 · 슬라이드 ${D.kpi.slides}장 생성`;
+
+const K=D.kpi;
+$('kpis').innerHTML=[
+ ['ok',`${K.received}/${K.registered}`,'접수 / 등록 협력사'],
+ ['',K.entries,'배치된 작업(건)'],
+ ['err',K.errors,'오류'],
+ ['warn',K.warns,'경고'],
+ ['info',K.overlaps,'겹침 구역(확인)'],
+ ['ok',`${K.zero}/${K.floors}`,'비교: 오류 0건 층 장표 (필요 '+K.need+' 이상)']
+].map(k=>`<div class="kpi ${k[0]}"><div class="n">${k[1]}</div><div class="l">${k[2]}</div></div>`).join('');
+
+// 층별 현황
+const names=Object.keys(D.floors); let curF=names[0];
+const zl=s=>String(s).replace(/Z(\d+)/g,'Zone $1');
+const zdir={Z1:'북서',Z2:'북서중',Z3:'북중',Z4:'북동중',Z5:'북동',Z6:'남서',Z7:'남서중',Z8:'남중',Z9:'남동중',Z10:'남동'};
+function drawFloor(){
+  $('ftabs').innerHTML=names.map(f=>{const n=Object.values(D.floors[f]).reduce((a,b)=>a+b.length,0);
+    return `<button class="tab ${f===curF?'on':''}" data-f="${f}">${f} · ${n}건</button>`}).join('');
+  const z=D.floors[curF];
+  const cell=id=>{const es=z[id]||[];const vs=new Set(es.map(e=>e.v));const cls=vs.size>1?'f2':es.length?'f1':'';
+    return `<button class="z ${cls}" data-z="${id}"><div class="id">${zl(id)} · ${zdir[id]}</div><div class="c">${es.length||'-'}</div></button>`};
+  const top=['Z1','Z2','Z3','Z4','Z5'].map(cell).join(''), bot=['Z6','Z7','Z8','Z9','Z10'].map(cell).join('');
+  $('fgrid').innerHTML=`<div class="grid">${top}<div class="core">복도 · 코어 (EV / 계단 / 샤프트)</div>${bot}</div>`;
+  $('fdetail').textContent='구역을 눌러 보세요.';
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-f]');if(t){curF=t.dataset.f;drawFloor();return}
+  const zz=e.target.closest('[data-z]');if(zz){
+    document.querySelectorAll('.z').forEach(x=>x.classList.remove('sel'));zz.classList.add('sel');
+    const es=D.floors[curF][zz.dataset.z]||[];
+    $('fdetail').innerHTML=es.length?`<b>${curF} ${zl(zz.dataset.z)} · ${zdir[zz.dataset.z]}</b>`+(new Set(es.map(x=>x.v)).size>1?' <span class="b warn">겹침</span>':'')+'<ul class="clean">'+es.map(x=>`<li><b>${esc(x.v)}</b> · ${esc(x.w)}</li>`).join('')+'</ul>':'이 구역에는 입력이 없습니다.';
+    return}
+  const c=e.target.closest('[data-c]');if(c){curC=c.dataset.c;drawChecks()}
+});
+drawFloor();
+
+// 층별 평면도 + 협력사별 작업구역 (지하층 → 지상층)
+const order=['지하 2층','지하 1층','지상 1층','지상 2층','지상 3층','지상 4층','지상 5층','지상 6층','지상 7층','지상 8층','지상 9층','지상 10층'];
+const vend=[...new Set(Object.values(D.floors).flatMap(z=>Object.values(z).flat().map(e=>e.v)))].sort();
+const vcol={};vend.forEach((v,i)=>{vcol[v]=`hsl(${Math.round(i*360/vend.length)},62%,${i%2?82:76}%)`});
+const zk=z=>+z.slice(1);
+function planHtml(f){
+  const z=D.floors[f];
+  const cell=id=>{const es=z[id]||[];const vs=[...new Set(es.map(e=>e.v))];
+    return `<div class="pz ${vs.length>1?'ov':''}"><span class="zt">${zl(id)}</span>${vs.map(v=>`<div class="vc" style="background:${vcol[v]}">${esc(v)}<span class="vw">${esc(es.filter(e=>e.v===v).map(e=>e.w).join(', '))}</span></div>`).join('')}</div>`};
+  const r=a=>a.map(i=>cell('Z'+i)).join('');
+  return `<div class="pg">${r([1,2,3,4,5])}<div class="pc">복도 · 코어 (EV / 계단 / 샤프트)</div>${r([6,7,8,9,10])}</div>`;
+}
+function vendTable(f){
+  const z=D.floors[f], m={};
+  Object.keys(z).sort((a,b)=>zk(a)-zk(b)).forEach(id=>z[id].forEach(e=>{(m[e.v]=m[e.v]||{zones:[],works:new Set()});m[e.v].zones.push(id);m[e.v].works.add(e.w)}));
+  const vs=Object.keys(m).sort();
+  return `<table><tr><th>협력사</th><th>작업 구역</th><th>작업 내용</th></tr>`+vs.map(v=>`<tr><td><span class="pill" style="background:${vcol[v]}">${esc(v)}</span></td><td>${[...new Set(m[v].zones)].map(zl).join(', ')}</td><td>${[...m[v].works].map(esc).join(', ')}</td></tr>`).join('')+'</table>';
+}
+$('plans').innerHTML=order.filter(f=>D.floors[f]).map(f=>{
+  const n=Object.values(D.floors[f]).reduce((a,b)=>a+b.length,0), ov=Object.values(D.floors[f]).filter(es=>new Set(es.map(e=>e.v)).size>1).length;
+  return `<div class="fl"><div><h3>${f} <span class="lead">작업 ${n}건${ov?` · 겹침 ${ov}곳`:''}</span></h3>${planHtml(f)}</div><div>${vendTable(f)}</div></div>`}).join('')+
+  '<p class="lead">지상 5층~10층은 아직 공정이 진행되지 않아 표시하지 않습니다.</p>';
+
+// 확인 목록
+let curC='all';
+const lab={error:'오류',warn:'경고',info:'확인'};
+function drawChecks(){
+  const cnt=k=>k==='all'?D.checks.length:D.checks.filter(c=>c.lv===k).length;
+  $('ctabs').innerHTML=[['all','전체'],['error','오류'],['warn','경고'],['info','확인(겹침)']].map(([k,l])=>`<button class="tab ${k===curC?'on':''}" data-c="${k}">${l} ${cnt(k)}</button>`).join('');
+  const rows=D.checks.filter(c=>curC==='all'||c.lv===curC);
+  $('ctable').innerHTML='<tr><th>구분</th><th>종류</th><th>협력사</th><th>층·구역</th><th>내용</th><th>사람이 할 일</th></tr>'+
+    rows.map(c=>`<tr><td><span class="b ${c.lv}">${lab[c.lv]}</span></td><td>${esc(c.type)}</td><td>${esc(c.who)}</td><td>${esc(zl(c.where))}</td><td>${esc(c.text)}</td><td>${esc(c.todo)}</td></tr>`).join('');
+}
+drawChecks();
+
+// 비교
+const allOk=D.compare.every(c=>c[1]<=1);
+$('cmpOverall').innerHTML=`<span class="b ${allOk?'ok':'error'}" style="font-size:14px;padding:3px 12px">${allOk?'전체 합격 (사람이 최종 판단)':'전체 불합격'}</span> <span class="lead">층 장표 ${D.compare.length}장 모두 1건 이하, 오류 0건 ${D.kpi.zero}장 (필요 ${D.kpi.need}장 이상)</span>`;
+$('cmp').innerHTML=D.compare.map(c=>`<div>${esc(c[0])}<b>${c[1]}건</b>${c[1]<=1?'합격':'불합격'}</div>`).join('');
+</script>
+</body>
+</html>
