@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>에이전트 기획서 대시보드</title>
+<style>
+:root{--page:#f9f9f7;--card:#fcfcfb;--ink:#0b0b0b;--sub:#52514e;--line:#e1e0d9;--accent:#2a78d6;--soft:#e8f1fc;--rest:#d4d3ca;--cover:#14325a}
+@media(prefers-color-scheme:dark){:root{--page:#0d0d0d;--card:#1a1a19;--ink:#fff;--sub:#c3c2b7;--line:#2c2c2a;--accent:#3987e5;--soft:#14263d;--rest:#45443f}}
+*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;background:var(--page);color:var(--ink);font-family:"Malgun Gothic",system-ui,sans-serif;font-size:14px;line-height:1.6}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+.cover{background:var(--cover);color:#fff;border-radius:16px;padding:64px 24px;text-align:center}
+.cover h1{margin:0;font-size:clamp(30px,6vw,42px);font-weight:900}
+.cover p{margin:12px 0 0;font-size:clamp(22px,4vw,28px)}
+h2{margin:0 0 14px;font-size:24px;font-weight:900}
+h3{margin:0 0 8px;font-size:15px}
+.no{display:inline-block;min-width:34px;text-align:center;background:var(--accent);color:#fff;border-radius:8px;margin-right:10px;font-size:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-top:16px;min-width:0}
+.grid{display:grid;gap:12px}
+.k2{grid-template-columns:1fr 1fr}
+.k4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:800px){.k2,.k4{grid-template-columns:1fr}}
+.box{border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.pick{border:2px solid var(--accent);background:var(--soft)}
+.toc{columns:2;padding:0;margin:0;list-style:none}
+@media(max-width:600px){.toc{columns:1}}
+.toc a{display:block;padding:6px 0;color:var(--ink);text-decoration:none;font-size:17px;font-weight:bold;break-inside:avoid}
+.big{font-size:30px;font-weight:900;color:var(--accent);line-height:1.3}
+.cells{display:flex;gap:4px;margin:8px 0}
+.cell{flex:1;border-radius:4px;padding:8px 0;text-align:center;font-size:12px;background:var(--rest);border:2px solid transparent}
+.need{background:var(--accent);color:#fff}
+.full{background:var(--soft);border-color:var(--accent);font-weight:bold}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.hot td{background:var(--soft)}
+.tag{display:inline-block;border-radius:99px;padding:0 9px;margin:1px 2px 1px 0;font-size:12px;white-space:nowrap;border:1px solid var(--line)}
+.ai{background:var(--accent);border-color:var(--accent);color:#fff}
+.man{border:2px solid var(--accent)}
+ul,ol{margin:0;padding-left:20px}
+a{color:var(--accent)}
+.note{color:var(--sub);font-size:13px}
+@media print{.cover,.index{break-after:page}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="cover">
+    <h1>에이전트 기획서</h1>
+    <p><b>설계 질의 회신 정리</b></p>  </header>
+
+  <nav class="card index">
+    <h2 style="text-align:center;margin-bottom:18px"><span style="display:inline-block;border-bottom:0.25em double currentColor;padding:0 0.1em 0.1em;line-height:1.3">목차</span></h2>
+    <ul class="toc">
+      <li><a href="#s1">1. Summary</a></li><li><a href="#s2">2. 사용자와 성공 기준</a></li><li><a href="#s3">3. 입력과 판단 기준</a></li><li><a href="#s4">4. 처리 순서와 출력</a></li>
+      <li><a href="#s5">5. 사람 확인</a></li><li><a href="#s6">6. 규칙과 AI 판단 구분</a></li><li><a href="#s7">7. 확인 필요 사항</a></li><li><a href="#s8">★ 추천 (제안)</a></li>
+    </ul>
+  </nav>
+
+  <section class="card" id="s1">
+    <h2><span class="no">1</span>Summary</h2>
+    <div class="grid k4">
+      <div class="box"><div class="note">도면 검토</div><div class="big">약 20분</div></div>
+      <div class="box"><div class="note">결정까지</div><div class="big">보통 3일</div></div>
+      <div class="box"><div class="note">비용·공기 답 대기</div><div class="big">평균 2일</div></div>
+      <div class="box"><div class="note">시험 샘플</div><div class="big">8건</div></div>
+    </div>
+  </section>
+
+  <section class="card" id="s2">
+    <h2><span class="no">2</span>사용자와 성공 기준</h2>
+    <div class="grid k2">
+      <div class="box"><h3>2.1 사용자</h3>설계기술 담당자</div>
+      <div class="box"><h3>2.2 성공 정의</h3>에이전트는 빠진 정보 표시와 근거가 달린 A·B안 비교, 회신 초안, 대장 행을 만들고, 사람은 대조·타당성·등급·설계변경을 확인하고 발송한다.</div>
+    </div>
+    <h3 style="margin-top:16px">2.3 합격선: 두 조건 모두 만족</h3>
+    <b>① 전체 8건 중 4건 이상 일치</b>
+    <div class="cells"><div class="cell need">✔</div><div class="cell need">✔</div><div class="cell need">✔</div><div class="cell need">✔</div><div class="cell">·</div><div class="cell">·</div><div class="cell">·</div><div class="cell">·</div></div>
+    <b>② 정보가 완전한 3건 중 2건 이상 일치</b>
+    <div class="cells"><div class="cell full">001</div><div class="cell full">002</div><div class="cell">003</div><div class="cell">004</div><div class="cell full">005</div><div class="cell">006</div><div class="cell">007</div><div class="cell">008</div></div>
+    <div class="note">테두리 칸이 완전한 3건 (Q-001, 002, 005)</div>
+    <h3 style="margin-top:16px">2.4 비교 항목 (제안, 확인 필요)</h3>
+    빠진 항목 · 도면번호·근거 옮겨 적기 · 대안 방향 <span class="note">(문장 표현은 비교하지 않음)</span>
+  </section>
+
+  <section class="card" id="s3">
+    <h2><span class="no">3</span>입력과 판단 기준</h2>
+    <div class="grid k2">
+      <div class="box"><h3>3.1 입력 파일</h3><a href="샘플_입력.xlsx">샘플_입력.xlsx</a> (시트 가상샘플, 가상 질의 8건)<br><span class="note">번호 · 접수일 · 위치 · 간섭 유형 · 질의 내용 · 상황·치수 · 도면번호 · 시방·근거 · 결정권자</span></div>
+      <div class="box"><h3>3.2 판단 기준</h3><ul><li>출처 없는 숫자는 <b>미확인</b></li><li>빈칸은 <b>미입력</b> + 확인 질문</li><li>필수 정보가 비면 회신 초안 미완성</li><li>원문 대조했다고 쓰지 않음</li><li>없는 새 치수는 <b>치수 미확인</b></li><li>등급은 사람이 넣은 값만</li></ul></div>
+    </div>
+  </section>
+
+  <section class="card" id="s4">
+    <h2><span class="no">4</span>처리 순서와 출력</h2>
+    <h3>4.1 처리 순서 (★ 병목)</h3>
+    <ol><li>질의 읽기</li><li>관련 도면 확인 <span class="note">(처음 표시한 병목)</span></li><li>시방 대조</li><li><b>★ A안·B안 작성</b></li><li><b>★ 비용·공기 등급, 설계변경 정리와 문의</b></li><li>답변 초안·팀장 결정 요청서</li><li>팀장 결정</li><li>대장 기록</li></ol>
+    <h3 style="margin-top:16px">4.2 출력 모양</h3>
+    <div class="grid k2">
+      <div class="box"><b>질의 1건당 문서</b><br>상황, 근거, A·B 비교표, 결정 요청서, 회신 초안, 문의문, 빠진 항목·미확인 목록</div>
+      <div class="box"><b>회신 대장 한 줄 (엑셀)</b><br>번호, 접수일, 위치, 간섭 내용, 도면번호, 결정권자, 선택안, 요청일, 결정일, 상태</div>
+    </div>
+  </section>
+
+  <section class="card" id="s5">
+    <h2><span class="no">5</span>사람 확인</h2>
+    <h3>5.1 확인 지점</h3>
+    <div class="grid k4">
+      <div class="box"><b>① 초안 대조·승인</b><br>설계기술 담당자</div>
+      <div class="box"><b>② 등급·설계변경</b><br>담당자 (필요시 견적·공정 부서)</div>
+      <div class="box"><b>③ 안 선택</b><br>공정별 팀장</div>
+      <div class="box"><b>④ 직접 발송</b><br>설계기술 담당자</div>
+    </div>
+    <h3 style="margin-top:16px">5.2 에이전트 금지 사항</h3>
+    <div>✕ 숫자 추측 &nbsp; ✕ 자동 발송 &nbsp; ✕ 안·설계변경 확정 &nbsp; ✕ 확인 안 한 자료를 확인했다고 쓰기 &nbsp; ✕ 원본 수정 &nbsp; ✕ 실명·협력사명·단가 기록</div>
+  </section>
+
+  <section class="card" id="s6">
+    <h2><span class="no">6</span>규칙과 AI 판단 구분</h2>
+    <table>
+      <tr><th>단계</th><th>구분</th><th>AI 판단이 필요한 이유 / 처리</th></tr>
+      <tr><td>1. 질의 읽기</td><td><span class="tag">규칙</span><span class="tag ai">AI 판단</span></td><td>표현이 사람마다 달라 단어 목록으로 구분하기 어려움</td></tr>
+      <tr><td>2. 도면 확인</td><td><span class="tag">규칙</span><span class="tag man">사람</span></td><td>도면번호 옮겨 적기, 최신본 확인</td></tr>
+      <tr><td>3. 시방 대조</td><td><span class="tag">규칙</span><span class="tag man">사람</span></td><td>근거 인용, 원문 대조</td></tr>
+      <tr class="hot"><td>★ 4. A·B안</td><td><span class="tag ai">AI 판단</span><span class="tag man">사람</span></td><td>간섭 조합이 다양해 정해 둔 문구로는 대안이 안 나옴</td></tr>
+      <tr class="hot"><td>★ 5. 비용·공기·설계변경</td><td><span class="tag">규칙</span><span class="tag man">사람</span></td><td>사람 값만 기록 (정산·클레임 근거)</td></tr>
+      <tr><td>6. 초안·요청서</td><td><span class="tag">규칙</span><span class="tag ai">AI 판단</span><span class="tag man">사람</span></td><td>건마다 설명 맥락이 달라 문장 다듬기 필요</td></tr>
+      <tr><td>7. 팀장 결정</td><td><span class="tag man">사람</span></td><td>안 선택</td></tr>
+      <tr><td>8. 대장 기록</td><td><span class="tag">규칙</span></td><td>정해진 열에 기록 (정산·클레임 근거)</td></tr>
+    </table>
+  </section>
+
+  <section class="card" id="s7">
+    <h2><span class="no">7</span>확인 필요 사항</h2>
+    <div class="grid k2">
+      <div class="box">⬜ <b>비용·공기 등급 기준</b><br>견적·공정 부서와 합의 전</div>
+      <div class="box">⬜ <b>사람 결과(정답)</b><br>샘플 8건을 담당자가 먼저 처리</div>
+    </div>
+  </section>
+
+  <section class="card pick" id="s8">
+    <h2><span class="no">★</span>추천 (제안)</h2>
+    <p><b>먼저 정답을 적고, 가짜 데이터로 시험한 뒤, 실자료로 넘어가세요.</b></p>
+    <ol>
+      <li><a href="샘플_정답_채점양식.xlsx">샘플_정답_채점양식.xlsx</a>의 노란 칸 작성 (에이전트 결과를 보기 전)</li>
+      <li>새 세션에서 <code>/design-query-reply</code> 실행</li>
+      <li>채점 후 틀린 원인을 규칙 문제와 AI 판단 문제로 나눠 수정</li>
+      <li>실자료 전 회사가 허용한 AI와 자료 범위 확인</li>
+      <li>견적·공정 부서와 소·중·대 기준 합의</li>
+    </ol>
+    <p class="note">이 추천은 기획서 본문에 없는 제안입니다.</p>
+  </section>
+</div>
+</body>
+</html>
