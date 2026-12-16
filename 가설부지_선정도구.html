@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>가설부지 선정도구</title>
+<style>
+  body{font-family:"Malgun Gothic",system-ui,sans-serif;max-width:1100px;margin:0 auto;padding:20px;color:#1d2730;line-height:1.5}
+  h1{font-size:22px;margin:0 0 6px} h2{font-size:17px;margin:28px 0 8px}
+  p.s{font-size:13px;margin:4px 0}
+  .note{background:#fff6da;border:1px solid #e8cf7a;border-radius:6px;padding:8px 12px;font-size:13px}
+  .scroll{overflow-x:auto}
+  table{border-collapse:collapse;font-size:13px;width:100%}
+  th,td{border:1px solid #cfd6dd;padding:4px 7px;text-align:center;white-space:nowrap}
+  th{background:#eef2f5}
+  input,select,textarea{font:inherit;border:1px solid #c3ccd4;border-radius:4px;padding:3px;box-sizing:border-box}
+  button{font:inherit;cursor:pointer;border:1px solid #9aa8b4;background:#fff;border-radius:4px;padding:4px 12px}
+  textarea{width:100%;font-size:13px}
+  .dash{display:grid;grid-template-columns:minmax(0,3fr) minmax(260px,2fr);gap:16px;align-items:start;margin-top:14px}
+  @media (max-width:760px){.dash{grid-template-columns:1fr}}
+  .dash aside{border:2px solid #37424c;border-radius:8px;padding:4px 14px}
+  .dash h3{font-size:14px;margin:14px 0 6px}
+  #kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+  #kpis button{text-align:left;padding:8px 10px;font-size:13px}
+  #kpis b{display:block;font-size:28px;line-height:1.2}
+  #kpis button[aria-expanded="true"]{box-shadow:0 0 0 2px #111}
+  #drill{margin-top:8px;max-height:320px;overflow:auto}
+  #todo{padding-left:20px;margin:8px 0;font-size:13px} #todo li{margin-bottom:10px}
+  #todo li.done{color:#8a939c;text-decoration:line-through}
+  #todo li.now{background:#fff6da}
+  .plan{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  @media (max-width:760px){.plan{grid-template-columns:1fr}}
+  .plan h3{font-size:14px;margin:4px 0}
+  .plan svg{width:100%;border:1px solid #cfd6dd;border-radius:6px;background:#f6f8f4}
+  #plan3d{cursor:grab;touch-action:none}
+  form{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;font-size:13px}
+  form input,form select{width:100%}
+  .g0{background:#d9f0dc} .g1{background:#fdecc0} .g2{background:#e3ddf5} .g3{background:#f8d0cd}
+  td.pick{text-align:left;min-width:190px} td.pick label{display:block;cursor:pointer}
+  .chip{display:inline-block;border-radius:10px;padding:1px 8px;margin:2px 3px 0 0;border:1px solid #37424c;font-weight:bold}
+  .dot{display:inline-block;width:13px;height:13px;border-radius:50%;border:1px solid #37424c;vertical-align:-2px;margin-right:3px}
+  .mapwrap{display:grid;grid-template-columns:minmax(0,3fr) minmax(240px,2fr);gap:12px;align-items:start}
+  @media (max-width:760px){.mapwrap{grid-template-columns:1fr}}
+  #map{width:100%;border:1px solid #cfd6dd;border-radius:6px;background:#fbfcfd}
+  #map g.pt{cursor:pointer} #map .m{stroke:#37424c;stroke-width:1}
+  #cards{max-height:600px;overflow-y:auto;font-size:13px}
+  .card{display:block;width:100%;text-align:left;margin:0 0 6px;padding:6px 10px}
+  .card.sel{border-color:#111;box-shadow:0 0 0 2px #111}
+  #detail,#added{border:1px solid #cfd6dd;border-radius:6px;padding:8px 12px;margin-top:10px;font-size:13px}
+</style>
+</head>
+<body>
+<h1>가설부지 선정도구</h1>
+<p class="s">실공사부지: 용인시 처인구 남사읍 창리 368-17</p>
+<div class="note"><b>처음 30곳(V01~V30)은 모두 가상이며</b>, 점수 배점과 판정 기준도 현장거리를 빼면 테스트용이다.
+<b>개발행위허가 제한·토지거래허가·산단 편입 여부는 판별에 반영되지 않는다.</b> 실제 부지는 따로 확인해야 한다.</div>
+
+<div class="dash">
+  <section>
+    <h2 style="margin-top:8px">대시보드 <a href="#input" style="font-size:13px;font-weight:normal">+ 부지 추가</a></h2>
+    <div id="kpis"></div>
+    <div id="drill" hidden></div>
+    <h3>지금 추천하는 부지 (시설별 1순위)</h3>
+    <div class="scroll"><table id="first"></table></div>
+  </section>
+  <aside>
+    <h2 style="margin-top:8px">다음 업무</h2>
+    <p class="s" id="progress"></p>
+    <ol id="todo"></ol>
+  </aside>
+</div>
+
+<section id="plan" hidden>
+  <h2>가설배치 계획안 <button id="planClose" style="font-size:13px">닫기</button></h2>
+  <p id="planInfo" class="s"></p>
+  <div class="plan">
+    <div><h3>배치도 (평면)</h3><svg id="plan2d" role="img" aria-label="가설시설 평면 배치도"></svg></div>
+    <div><h3>3D 보기</h3><svg id="plan3d" viewBox="0 0 600 440" role="img" aria-label="가설시설 3D 모형"></svg>
+      <p class="s">회전 <input type="range" id="yaw" min="-180" max="180" value="-30" aria-label="회전"> 높이 <input type="range" id="pitch" min="15" max="85" value="38" aria-label="보는 높이"> (그림을 끌어도 돌아간다)</p></div>
+  </div>
+  <p class="s" id="planNote"></p>
+</section>
+
+<h2 id="input">① 추가부지 입력</h2>
+<p class="s">면적과 현장거리는 필수이다. 모르는 값은 비워 두면 '추가검토 필요'가 된다. 같은 번호를 다시 입력하면 수정된다.</p>
+<form id="form" novalidate></form>
+<p><button type="submit" form="form">입력하고 판별</button> <span id="msg" role="status"></span></p>
+<div id="added">아직 입력한 부지가 없다.</div>
+
+<h2>② 추천부지 3곳 <small>(시설마다 하나를 선정)</small></h2>
+<div class="scroll"><table id="top"></table></div>
+<p class="s">괄호는 점수(100점). '5개 통합'은 모든 시설(5,600㎡)을 한 곳에 두는 경우이며 현장 1km 이내 기준이다. 부지를 누르면 점수 내역이 나온다.</p>
+<div id="detail">부지를 누르면 점수 내역이 여기에 나온다.</div>
+
+<h2>③ 상세 결정 요청</h2>
+<div id="warn"></div>
+<textarea id="out" readonly rows="8" aria-label="선정 결과"></textarea>
+<p><button id="copy">선정 결과 복사</button> <span id="copied"></span></p>
+
+<h2>④ 위치도 (개략)</h2>
+<p class="s">거리만 입력값을 따른다. <b>방향은 임의 배치이며 실제 지도가 아니다.</b> ★ 실공사부지</p>
+<p class="s">보기: <select id="mapfac" aria-label="시설 선택"></select>　<span id="legend"></span></p>
+<div class="mapwrap">
+  <svg id="map" viewBox="0 0 600 600" role="img" aria-label="현장 중심 후보부지 개략 위치도"></svg>
+  <div id="cards"></div>
+</div>
+
+<h2>⑤ 전체 부지 판별표</h2>
+<p class="s" id="counts"></p>
+<div class="scroll"><table id="all"></table></div>
+
+<h2>⑥ 판별 기준</h2>
+<p class="s">중요도순 배점: 거리 30 → 용도지역 25 → 지목 18 → 형태 12 → 진입로 9 → 잔여 6 (면적 여유·경사·주거지 각 2)</p>
+<div class="scroll"><table>
+<tr><th>항목</th><th>만점</th><th>점수</th></tr>
+<tr><th>거리 (시설별 한도 대비)</th><td>30</td><td>절반 이내 30 / 4분의 3 이내 24 / 한도 이내 18 / 초과 시 불가</td></tr>
+<tr><th>용도지역</th><td>25</td><td>계획관리 25 / 생산·자연녹지 15 / 생산관리 10 / 보전관리·농림·미확인 5</td></tr>
+<tr><th>지목</th><td>18</td><td>대·잡종지 18 / 전·답·과수원 9 / 임야 5 / 그 밖·미확인 0</td></tr>
+<tr><th>형태</th><td>12</td><td>정형 12 / 부정형 6 / 세장형 2 / 미확인 0</td></tr>
+<tr><th>진입로</th><td>9</td><td>8m↑ 9 / 6m↑ 6 / 4m↑ 3 / 그 밖·미확인 0</td></tr>
+<tr><th>잔여</th><td>6</td><td>면적 필요의 1.5배↑ 2 (이상 1) / 경사 7° 이하 2 / 주거지 500m↑ 2 (200m↑ 1)</td></tr>
+</table></div>
+<p class="s">불가(점수와 무관): 거리 초과, 면적 부족, 배처플랜트의 진입로 6m 미만·주거지 200m 미만·세장형</p>
+<p class="s">적극검토 <input id="cutA" type="number" style="width:60px">점 이상 /
+조건부 검토 <input id="cutB" type="number" style="width:60px">점 이상 / 그 미만은 추가검토 필요.
+값이 비었거나 용도지역이 생산관리·보전관리·농림·미확인이면 점수와 관계없이 '추가검토 필요', 농지·임야는 최고 '조건부 검토'.</p>
+
+<h2>⑦ 추가부지 보관</h2>
+<p class="s">입력한 부지는 이 브라우저에 저장된다. 아래 글을 복사해 두면 백업이 되고, 같은 형식으로 여러 줄을 붙여 넣어 한 번에 입력할 수 있다.<br>
+순서: 번호|리|용도지역|지목|형태|면적|경사|진입로|주거지|현장거리</p>
+<textarea id="bulk" rows="4" aria-label="추가부지 일괄 입력"></textarea>
+<p><button id="bulkAdd">붙여넣은 줄 입력</button></p>
+
+<script>
+const BASE = `
+V01|창리|계획관리|답|정형|9000|2|8|250|0.4
+V02|창리|계획관리|잡종지|부정형|4500|3|6|150|0.8
+V03|봉명리|계획관리|잡종지|정형|7200|4|8|420|0.9
+V04|완장리|자연녹지|임야|정형|6500|6|6|600|0.9
+V05|진목리|계획관리|대|정형|3000|2|10|300|1.6
+V06|통삼리|생산관리|전|정형|8000|3|7|500|1.8
+V07|원암리|계획관리|잡종지|정형|12000|1|12|700|2.4
+V08|아곡리|자연녹지|전|부정형|5000|5|4|300|2.8
+V09|봉무리|계획관리|잡종지|정형|10000|2|8|500|3.6
+V10|북리|보전관리|임야|세장형|15000|12|5|900|4.5
+V11|창리|계획관리|대|정형|450|1|6|80|0.3
+V12|창리|자연녹지|전|부정형|1800|4|5|120|0.6
+V13|봉명리|계획관리|잡종지|정형|3400|3|8|520|0.7
+V14|봉명리|생산녹지|답|정형|5200|1|6|350|1.0
+V15|완장리|계획관리|잡종지|부정형|3800|5|7|280|0.8
+V16|완장리|농림|답|정형|11000|2|6|400|1.2
+V17|진목리|계획관리|잡종지|정형|900|3|8|200|1.3
+V18|진목리|자연녹지|임야|부정형|2600|11|4|450|1.9
+V19|통삼리|계획관리|대|정형|700|2|9|90|1.5
+V20|통삼리|계획관리|잡종지|정형|2200|4|8|330|2.0
+V21|원암리|계획관리|잡종지|세장형|2400|2|6|380|2.1
+V22|원암리|생산녹지|전|정형|6000|3|7|260|2.7
+V23|아곡리|계획관리|잡종지|정형|1700|6|8|640|2.5
+V24|방아리|계획관리|잡종지|정형|4800|3|9|550|2.9
+V25|방아리|자연녹지|임야|정형|8500|9|6|700|3.2
+V26|전궁리|계획관리|전|정형|5600|2|7|310|3.4
+V27|전궁리|생산관리|답|부정형|1200|1|5|230|3.9
+V28|봉무리|계획관리|대|정형|350|2|8|150|2.2
+V29|북리|계획관리|잡종지|정형|7000|3|10|600|4.2
+V30|창리|계획관리|잡종지|정형|1500|2|8|310|0.5`;
+
+const KEYS = ["id","ri","zone","land","shape","area","slope","road","home","dist"];
+const LABELS = ["번호","리(위치)","용도지역","지목","형태","면적(㎡)*","경사(°)","진입로(m)","주거지(m)","현장거리(km)*"];
+const CHOICES = { zone:["계획관리","생산녹지","자연녹지","생산관리","보전관리","농림"], land:["대","잡종지","전","답","과수원","임야"], shape:["정형","부정형","세장형"] };
+// key, 이름, 필요면적, 거리한도, 색, 배처플랜트 조건 적용
+const FACS = [["office","가설사무실",300,1,"#e53935"],["park","주차장",600,2,"#1e63d6"],["yard","야적장",1500,3,"#f57c00"],["bp","배처플랜트",3000,1,"#ffd600",true],["food","식당",200,2,"#2e9e44"]];
+const ALL = ["all","5개 통합",5600,1,"#37424c",true];
+const GRADES = ["적극검토","조건부 검토","추가검토 필요","불가"];
+const STORE = "temp-site-picker-v1";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const parse = line => Object.fromEntries(line.split("|").map((v,i)=>[KEYS[i], v.trim()]));
+const base = BASE.trim().split("\n").map(parse);
+let added = [], cuts = {A:80, B:60}, picks = {}, focus = null, lastId = null;
+try { const d = JSON.parse(localStorage.getItem(STORE)); if (d) { added = d.added || []; cuts = d.cuts || cuts; } } catch(e) {}
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify({added, cuts})); return true; } catch(e) { return false; } };
+const sites = () => base.filter(b => !added.some(a => a.id === b.id)).concat(added);
+const find = id => sites().find(s => s.id === id);
+const num = v => v === undefined || String(v).trim() === "" || !isFinite(Number(v)) ? null : Number(v);
+
+function evaluate(s, f){
+  const [,, need, maxKm,, plant] = f;
+  const area = num(s.area), dist = num(s.dist), road = num(s.road), home = num(s.home), slope = num(s.slope);
+  const no = [], check = [], parts = [];
+  if (dist > maxKm) no.push("거리 " + dist + "km (" + maxKm + "km 초과)");
+  if (area < need) no.push("면적 " + area + "㎡ (필요 " + need + "㎡)");
+  if (plant && road !== null && road < 6) no.push("진입로 " + road + "m (6m 미만)");
+  if (plant && home !== null && home < 200) no.push("주거지 " + home + "m (200m 미만)");
+  if (plant && s.shape === "세장형") no.push("세장형");
+
+  const r = dist / maxKm;
+  parts.push(["거리", r <= .5 ? 30 : r <= .75 ? 24 : r <= 1 ? 18 : 0, 30]);
+  parts.push(["용도지역", ({"계획관리":25,"생산녹지":15,"자연녹지":15,"생산관리":10})[s.zone] || 5, 25]);
+  parts.push(["지목", ({"대":18,"잡종지":18,"전":9,"답":9,"과수원":9,"임야":5})[s.land] || 0, 18]);
+  parts.push(["형태", ({"정형":12,"부정형":6,"세장형":2})[s.shape] || 0, 12]);
+  parts.push(["진입로", road === null ? 0 : road >= 8 ? 9 : road >= 6 ? 6 : road >= 4 ? 3 : 0, 9]);
+  parts.push(["잔여", (area >= need*1.5 ? 2 : area >= need ? 1 : 0) + (slope !== null && slope <= 7 ? 2 : 0) + (home === null ? 0 : home >= 500 ? 2 : home >= 200 ? 1 : 0), 6]);
+  const score = parts.reduce((t,p) => t + p[1], 0);
+
+  if (!CHOICES.zone.includes(s.zone)) check.push("용도지역 미확인");
+  else if (["생산관리","보전관리","농림"].includes(s.zone)) check.push(s.zone + " 조례 확인");
+  [["land","지목"],["shape","형태"]].forEach(([k,l]) => { if (!s[k]) check.push(l + " 미확인"); });
+  if (road === null) check.push("진입로 미확인");
+  if (slope === null) check.push("경사 미확인");
+  if (home === null) check.push("주거지 거리 미확인");
+
+  const farm = ["전","답","과수원","임야"].includes(s.land);
+  let grade = no.length ? 3 : check.length ? 2 : score >= cuts.A ? 0 : score >= cuts.B ? 1 : 2;
+  if (grade === 0 && farm) grade = 1;
+  if (farm) check.push(s.land === "임야" ? "산지 일시사용 확인" : "농지 일시사용 확인");
+  return { score, grade, parts, no, check };
+}
+
+const ranked = f => sites().map(s => ({s, e: evaluate(s,f)})).filter(c => c.e.grade < 3)
+  .sort((a,b) => a.e.grade-b.e.grade || b.e.score-a.e.score || num(a.s.dist)-num(b.s.dist));
+const topIds = f => ranked(f).slice(0,3).map(c => c.s.id);
+const chip = (f, text) => "<span class='chip' style='background:"+f[4]+";color:"+(f[0]==="bp"||f[0]==="yard"?"#111":"#fff")+"'>"+esc(text)+"</span>";
+
+function renderTop(){
+  const rows = FACS.concat([ALL]);
+  rows.forEach(f => { if (picks[f[0]] && !topIds(f).includes(picks[f[0]])) delete picks[f[0]]; });
+  $("top").innerHTML = "<tr><th>시설</th><th>1순위</th><th>2순위</th><th>3순위</th></tr>" + rows.map(f => {
+    const list = ranked(f).slice(0,3);
+    return "<tr><th>"+chip(f,f[1])+"</th>" + [0,1,2].map(i => {
+      const c = list[i];
+      if (!c) return "<td>해당 없음</td>";
+      return "<td class='pick g"+c.e.grade+"'><label><input type='radio' name='"+f[0]+"' value='"+esc(c.s.id)+"' data-pick"+(picks[f[0]]===c.s.id?" checked":"")+"> <b>"+esc(c.s.id+" "+c.s.ri)+"</b> ("+c.e.score+")<br>"+GRADES[c.e.grade]+" · "+esc(c.s.dist)+"km · "+Number(c.s.area).toLocaleString()+"㎡</label></td>";
+    }).join("") + "</tr>";
+  }).join("");
+}
+
+function renderOut(){
+  const lines = [], used = {};
+  FACS.concat([ALL]).forEach(f => {
+    const id = picks[f[0]];
+    if (!id) { if (f[0] !== "all") lines.push(f[1] + ": 미선정"); return; }
+    const s = find(id), e = evaluate(s,f);
+    lines.push(f[1] + ": " + id + " " + s.ri + " (" + e.score + "점, " + GRADES[e.grade] + ", 용도지역 " + (s.zone||"미확인") + ", 지목 " + (s.land||"미확인") + ", 형태 " + (s.shape||"미확인") + ", 면적 " + s.area + "㎡, 현장 " + s.dist + "km, 경사 " + (s.slope||"미확인") + ", 진입로 " + (s.road||"미확인") + ", 주거지 " + (s.home||"미확인") + ")");
+    if (f[0] !== "all") (used[id] = used[id] || []).push(f);
+  });
+  $("warn").innerHTML = Object.entries(used).filter(([,fs]) => fs.length > 1).map(([id,fs]) => {
+    const need = fs.reduce((t,f) => t+f[2], 0), area = num(find(id).area);
+    return "<p class='s "+(need>area?"g3":"g0")+"'>"+esc(id)+"에 "+fs.map(f=>f[1]).join("·")+" 함께 배치: 필요 "+need+"㎡ / 부지 "+area+"㎡ → "+(need>area?"면적 부족":"면적 충족 (통로 면적 별도 검토)")+"</p>";
+  }).join("");
+  $("out").value = "아래 부지로 상세 검토를 해줘.\n" + lines.join("\n");
+}
+
+function renderDetail(){
+  const s = focus && find(focus);
+  if (!s) { $("detail").textContent = "부지를 누르면 점수 내역이 여기에 나온다."; return; }
+  $("detail").innerHTML = "<b>"+esc(s.id+" "+s.ri)+" 점수 내역</b><div class='scroll'><table><tr><th>시설</th>" + evaluate(s,FACS[0]).parts.map(p=>"<th>"+p[0]+"<br>/"+p[2]+"</th>").join("") + "<th>합계</th><th>판별</th><th>불가 사유·확인할 일</th></tr>" +
+    FACS.concat([ALL]).map(f => { const e = evaluate(s,f);
+      return "<tr><th>"+f[1]+"</th>" + e.parts.map(p=>"<td>"+p[1]+"</td>").join("") + "<td><b>"+e.score+"</b></td><td class='g"+e.grade+"'>"+GRADES[e.grade]+"</td><td style='text-align:left'>"+esc(e.no.concat(e.check).join(", ") || "-")+"</td></tr>"; }).join("") + "</table></div>";
+}
+
+function renderAdded(){
+  if (!added.length) { $("added").textContent = "아직 입력한 부지가 없다."; return; }
+  $("added").innerHTML = "<b>입력한 부지의 판별</b><div class='scroll'><table><tr><th>부지</th>" + FACS.concat([ALL]).map(f=>"<th>"+f[1]+"</th>").join("") + "<th></th></tr>" +
+    added.slice().reverse().map(s => "<tr><th><button data-id='"+esc(s.id)+"'>"+esc(s.id+" "+s.ri)+"</button>"+(s.id===lastId?" (방금)":"")+"</th>" +
+      FACS.concat([ALL]).map(f => { const e = evaluate(s,f), r = topIds(f).indexOf(s.id);
+        return "<td class='g"+e.grade+"'>"+GRADES[e.grade]+(e.grade<3?" "+e.score:"")+(r>=0?"<br><b>추천 "+(r+1)+"순위</b>":"")+"</td>"; }).join("") +
+      "<td><button data-del='"+esc(s.id)+"'>삭제</button></td></tr>").join("") + "</table></div>";
+}
+
+const usesOf = (s, key) => FACS.filter(f => !key || f[0]===key).map(f => ({f, e: evaluate(s,f), rank: topIds(f).indexOf(s.id)}));
+function marker(x, y, top, usable){
+  const r = 11;
+  if (!top.length) return "<circle class='m' cx='"+x+"' cy='"+y+"' r='6' style='fill:"+(usable?"#fff":"#c3c9cf")+"'/>";
+  if (top.length === 1) return "<circle class='m' cx='"+x+"' cy='"+y+"' r='"+r+"' style='fill:"+top[0].f[4]+"'/>";
+  const at = i => { const a = 2*Math.PI*i/top.length - Math.PI/2; return (x+r*Math.cos(a))+" "+(y+r*Math.sin(a)); };
+  return top.map((t,i) => "<path class='m' style='fill:"+t.f[4]+"' d='M"+x+" "+y+" L"+at(i)+" A"+r+" "+r+" 0 0 1 "+at(i+1)+" Z'/>").join("");
+}
+
+function renderMap(){
+  const key = $("mapfac").value, C = 300, R = 270;
+  const list = sites().map((s,i) => { const u = usesOf(s,key); return {s, i, u, top: u.filter(x=>x.rank>=0), ok: u.filter(x=>x.e.grade<3)}; });
+  const max = Math.max(5, ...list.map(c => num(c.s.dist)));
+  const radius = km => Math.sqrt(km/max)*R;
+  // 번호 순서가 바뀌어도 방향이 유지되도록 번호에서 각도를 만든다
+  const angle = c => { const n = /^V(\d+)$/.exec(c.s.id); const k = n ? Number(n[1])-1 : [...c.s.id].reduce((t,ch)=>t*31+ch.charCodeAt(0),7)%997; return k*137.508*Math.PI/180; };
+  $("map").innerHTML = [1,2,3,5].map(km => "<circle cx='300' cy='300' r='"+radius(km)+"' fill='none' stroke='#b9c3cc' stroke-dasharray='4 4'/><text x='300' y='"+(C-radius(km)-3)+"' text-anchor='middle' font-size='12' fill='#6b7783'>"+km+"km</text>").join("") +
+    "<text x='300' y='309' text-anchor='middle' font-size='28'>★</text><text x='300' y='324' text-anchor='middle' font-size='12' font-weight='bold'>현장</text>" +
+    list.map(c => { const a = angle(c), x = C+radius(num(c.s.dist))*Math.cos(a), y = C+radius(num(c.s.dist))*Math.sin(a);
+      return "<g class='pt' data-id='"+esc(c.s.id)+"'>"+marker(x,y,c.top,c.ok.length)+(focus===c.s.id?"<circle cx='"+x+"' cy='"+y+"' r='14' fill='none' stroke='#111' stroke-width='3'/>":"")+"<text x='"+x+"' y='"+(y-14)+"' text-anchor='middle' font-size='11'>"+esc(c.s.id)+"</text></g>"; }).join("");
+  $("cards").innerHTML = list.slice().sort((a,b) => !a.top.length - !b.top.length || !a.ok.length - !b.ok.length || num(a.s.dist)-num(b.s.dist)).map(c =>
+    "<button class='card"+(focus===c.s.id?" sel":"")+"' data-id='"+esc(c.s.id)+"'><b>"+esc(c.s.id+" "+c.s.ri)+"</b><br>거리 "+esc(c.s.dist)+"km · 면적 "+Number(c.s.area).toLocaleString()+"㎡<br>" +
+    c.top.map(t => chip(t.f, t.f[1]+" "+(t.rank+1)+"순위")).join("") +
+    (c.ok.some(x=>x.rank<0) ? "<br>"+c.ok.filter(x=>x.rank<0).map(x=>x.f[1]+" "+GRADES[x.e.grade]).join(", ") : "") +
+    (c.ok.length ? "" : "불가") + "</button>").join("");
+}
+
+function renderAll(){
+  const rows = sites();
+  $("all").innerHTML = "<tr><th>부지</th><th>용도지역</th><th>지목</th><th>형태</th><th>면적(㎡)</th><th>현장(km)</th>" + FACS.map(f=>"<th>"+f[1]+"</th>").join("") + "</tr>" +
+    rows.map(s => "<tr><th><button data-id='"+esc(s.id)+"'>"+esc(s.id+" "+s.ri)+"</button></th><td>"+esc(s.zone||"미확인")+"</td><td>"+esc(s.land||"미확인")+"</td><td>"+esc(s.shape||"미확인")+"</td><td>"+Number(s.area).toLocaleString()+"</td><td>"+esc(s.dist)+"</td>" +
+      FACS.map(f => { const e = evaluate(s,f); return "<td class='g"+e.grade+"'>"+GRADES[e.grade]+(e.grade<3?" "+e.score:"")+"</td>"; }).join("") + "</tr>").join("");
+  const n = rows.filter(s => FACS.every(f => evaluate(s,f).grade === 3)).length;
+  $("counts").textContent = "전체 " + rows.length + "곳 중 모든 시설 불가 " + n + "곳, 검토 대상 " + (rows.length-n) + "곳";
+}
+
+// ── 대시보드
+let drill = null, done = {};
+const DONE_STORE = "temp-site-picker-done-v1";
+try { done = JSON.parse(localStorage.getItem(DONE_STORE)) || {}; } catch(e) {}
+
+function recommended(){
+  const out = {};
+  FACS.concat([ALL]).forEach(f => ranked(f).slice(0,3).forEach((c,i) => (out[c.s.id] = out[c.s.id] || []).push({f, rank:i})));
+  return out;
+}
+const bestGrade = s => Math.min(...FACS.map(f => evaluate(s,f).grade));
+const KPIS = [
+  ["rec", "추천부지", s => !!recommended()[s.id]],
+  ["cond", "조건부 검토 이상", s => bestGrade(s) <= 1],
+  ["more", "추가검토 필요", s => bestGrade(s) === 2],
+  ["no", "불가", s => bestGrade(s) === 3],
+  ["all", "전체 부지", () => true]
+];
+
+function renderDash(){
+  const rec = recommended(), rows = sites();
+  $("kpis").innerHTML = KPIS.map(([k,label,fn]) => "<button data-kpi='"+k+"' aria-expanded='"+(drill===k)+"'>"+label+"<b>"+rows.filter(fn).length+"</b>곳 보기</button>").join("");
+  $("drill").hidden = !drill;
+  if (drill) {
+    const [, label, fn] = KPIS.find(k => k[0] === drill);
+    const list = rows.filter(fn).sort((a,b) => bestGrade(a)-bestGrade(b) || num(a.dist)-num(b.dist));
+    $("drill").innerHTML = "<table><tr><th>"+label+" "+list.length+"곳</th><th>거리(km)</th><th>용도지역</th><th>지목</th><th>형태</th><th>면적(㎡)</th><th>경사(°)</th><th>진입로(m)</th><th>주거지(m)</th><th>최고 판별</th><th>추천 시설</th></tr>" +
+      list.map(s => "<tr><th><button data-id='"+esc(s.id)+"'>"+esc(s.id+" "+s.ri)+"</button></th>" + [s.dist, s.zone, s.land, s.shape, s.area, s.slope, s.road, s.home].map(v => "<td>"+esc(v || "미확인")+"</td>").join("") +
+        "<td class='g"+bestGrade(s)+"'>"+GRADES[bestGrade(s)]+"</td><td>"+(rec[s.id] || []).map(u => chip(u.f, u.f[1]+" "+(u.rank+1))).join("")+"</td></tr>").join("") + "</table>";
+  }
+  $("first").innerHTML = "<tr><th>시설</th><th>부지</th><th>거리</th><th>판별</th><th>확인할 일</th><th>가설배치 계획안</th></tr>" + FACS.concat([ALL]).map(f => {
+    const c = ranked(f)[0];
+    if (!c) return "<tr><th>"+chip(f,f[1])+"</th><td colspan='5'>해당 없음</td></tr>";
+    return "<tr><th>"+chip(f,f[1])+"</th><td><button data-id='"+esc(c.s.id)+"'>"+esc(c.s.id+" "+c.s.ri)+"</button></td><td>"+esc(c.s.dist)+"km</td><td class='g"+c.e.grade+"'>"+GRADES[c.e.grade]+" "+c.e.score+"</td><td>"+esc(c.e.check.join(", ") || "조례·현장 확인")+"</td><td><button data-plan='"+f[0]+"' aria-label='"+f[1]+" 가설배치 계획안 보기'>배치도·3D 보기</button></td></tr>";
+  }).join("");
+  renderTodo(rec);
+  if (typeof renderPlan === "function") renderPlan();
+}
+
+function tasks(rec){
+  const ids = Object.keys(rec).sort();
+  const name = id => id + " " + find(id).ri;
+  const pick = fn => ids.filter(id => fn(find(id)));
+  const farm = pick(s => ["전","답","과수원"].includes(s.land)), forest = pick(s => s.land === "임야");
+  const blank = pick(s => KEYS.some(k => s[k] === ""));
+  const unpicked = FACS.filter(f => !picks[f[0]]).map(f => f[1]);
+  const list = [
+    ["law", "개발 제한 확인", "실공사부지(창리 368-17)와 추천부지의 산단 편입·개발행위허가 제한·토지거래허가 여부를 토지이음과 용인시에서 확인", ids],
+    ["zone", "용도지역 조례 확인", "시설별 설치 가능 여부와 가설건축물 신고 대상을 확인하고 확인일·출처 기록", ids],
+  ];
+  if (blank.length) list.push(["blank", "빈 값 채우기", blank.map(name).join(", ") + "의 미확인 항목", blank]);
+  if (farm.length) list.push(["farm", "농지 일시사용 절차", farm.map(name).join(", "), farm]);
+  if (forest.length) list.push(["forest", "산지 일시사용 절차", forest.map(name).join(", "), forest]);
+  if (ids.some(id => rec[id].some(u => u.f[0]==="bp" || u.f[0]==="all"))) list.push(["bp", "배처플랜트 사전 협의", "신고·허가 대상, 비산먼지·소음·폐수, 주민 민원 확인", ids.filter(id => rec[id].some(u => u.f[0]==="bp"))]);
+  list.push(["visit", "현장 답사", "배수, 지하매설물, 진입로, 전기·용수 확인", ids]);
+  list.push(["pick", "시설별 부지 선정", unpicked.length ? "② 추천부지에서 선정: " + unpicked.join(", ") : "선정 완료. ③에서 상세 검토 요청", FACS.map(f => picks[f[0]] || "")]);
+  list.push(["plan", "토지주 협의와 배치계획", "임차 기간(공사 지연 포함) 협의 후 배치계획 작성", FACS.map(f => picks[f[0]] || "")]);
+  list.push(["report", "보고", "판정 결과와 확인 내용을 정리해 의사결정권자에게 보고", ids]);
+  return list;
+}
+
+function renderTodo(rec){
+  const list = tasks(rec);
+  // 대상 부지가 바뀌면 완료 표시가 풀리도록 대상 목록을 함께 비교한다
+  const isDone = t => done[t[0]] === t[3].join(",");
+  const now = list.find(t => !isDone(t));
+  $("progress").textContent = "완료 " + list.filter(isDone).length + " / " + list.length + (now ? " · 지금 할 일: " + now[1] : " · 모두 완료");
+  $("todo").innerHTML = list.map(t => "<li class='"+(isDone(t)?"done":t===now?"now":"")+"'><label><input type='checkbox' data-task='"+t[0]+"' data-sig='"+esc(t[3].join(","))+"'"+(isDone(t)?" checked":"")+"> <b>"+t[1]+"</b></label><br>"+esc(t[2])+"</li>").join("");
+}
+
+document.addEventListener("click", e => {
+  const k = e.target.closest("[data-kpi]");
+  if (k) { drill = drill === k.dataset.kpi ? null : k.dataset.kpi; renderDash(); }
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.dataset.task) {
+    if (t.checked) done[t.dataset.task] = t.dataset.sig; else delete done[t.dataset.task];
+    try { localStorage.setItem(DONE_STORE, JSON.stringify(done)); } catch(err) {}
+    renderDash();
+  } else if (t.hasAttribute("data-pick")) renderDash();
+});
+
+function render(){
+  renderDash(); renderTop();renderOut(); renderDetail(); renderAdded(); renderMap(); renderAll();
+  $("bulk").value = added.map(s => KEYS.map(k => s[k]).join("|")).join("\n");
+}
+
+function check(s){
+  if (!s.id) return "번호가 필요하다";
+  if (s.id.includes("|") || s.ri.includes("|")) return "번호와 위치에 | 는 쓸 수 없다";
+  if (!(num(s.area) > 0)) return "면적을 숫자로 입력해야 한다";
+  if (num(s.dist) === null || num(s.dist) < 0) return "현장거리를 숫자로 입력해야 한다";
+  for (const k of ["slope","road","home"]) if (s[k] !== "" && !(num(s[k]) >= 0)) return LABELS[KEYS.indexOf(k)] + " 값이 숫자가 아니다";
+  for (const k of ["zone","land","shape"]) if (s[k] !== "" && !CHOICES[k].includes(s[k])) return LABELS[KEYS.indexOf(k)] + " '" + s[k] + "'은 목록에 없다";
+  return "";
+}
+
+function put(list){
+  const before = Object.fromEntries(FACS.concat([ALL]).map(f => [f[0], topIds(f).join(",")]));
+  list.forEach(s => { added = added.filter(a => a.id !== s.id).concat([s]); });
+  lastId = list[list.length-1].id; focus = lastId;
+  const stored = save(); render();
+  const changed = FACS.concat([ALL]).filter(f => before[f[0]] !== topIds(f).join(",")).map(f => f[1]);
+  $("msg").textContent = list.length + "곳 입력. " + (changed.length ? "추천 3곳이 바뀐 시설: " + changed.join(", ") : "추천 3곳은 그대로이다.") + (stored ? "" : " (이 창에서는 저장되지 않음: ⑦에서 복사해 보관)");
+}
+
+const nextId = () => "N" + String(1 + Math.max(0, ...added.map(a => Number((/^N(\d+)$/.exec(a.id)||[])[1]) || 0))).padStart(2,"0");
+function resetForm(){
+  $("form").innerHTML = KEYS.map((k,i) => "<label>"+LABELS[i]+(CHOICES[k]
+    ? "<select name='"+k+"'><option value=''>미확인</option>"+CHOICES[k].map(v=>"<option>"+v+"</option>").join("")+"</select>"
+    : "<input name='"+k+"'"+(k==="id"?" value='"+nextId()+"'":"")+">")+"</label>").join("");
+}
+
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const data = new FormData(e.target);
+  const s = Object.fromEntries(KEYS.map(k => [k, String(data.get(k)).trim()]));
+  const err = check(s);
+  if (err) { $("msg").textContent = err; return; }
+  if (find(s.id) && !confirm(s.id + " 부지가 이미 있다. 새 값으로 바꿀까?")) return;
+  put([s]); resetForm();
+});
+$("bulkAdd").addEventListener("click", () => {
+  const list = $("bulk").value.split("\n").map(l=>l.trim()).filter(Boolean).map(l => { const s = parse(l); KEYS.forEach(k => s[k] = s[k] || ""); return s; });
+  if (!list.length) return;
+  const bad = list.map((s,i) => [i, check(s)]).find(x => x[1]);
+  if (bad) { alert((bad[0]+1) + "번째 줄: " + bad[1]); return; }
+  put(list); resetForm();
+});
+document.addEventListener("click", e => {
+  const del = e.target.closest("[data-del]"), hit = e.target.closest("[data-id]");
+  if (del) {
+    const id = del.dataset.del;
+    if (!confirm(id + " 부지를 삭제할까?")) return;
+    added = added.filter(a => a.id !== id); if (focus === id) focus = null;
+    save(); render();
+  } else if (hit) { focus = hit.dataset.id; renderDetail(); renderMap(); }
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.hasAttribute("data-pick")) { picks[t.name] = t.value; focus = t.value; renderOut(); renderDetail(); renderMap(); }
+  else if (t.id === "mapfac") renderMap();
+  else if (t.id === "cutA" || t.id === "cutB") { const v = num(t.value); if (v !== null) cuts[t.id.slice(-1)] = v; save(); render(); }
+});
+$("copy").addEventListener("click", () => { $("out").select(); $("copied").textContent = document.execCommand("copy") ? "복사했습니다." : "Ctrl+C로 복사하세요."; });
+
+$("mapfac").innerHTML = "<option value=''>전체 시설</option>" + FACS.map(f => "<option value='"+f[0]+"'>"+f[1]+"</option>").join("");
+$("legend").innerHTML = FACS.map(f => "<span class='dot' style='background:"+f[4]+"'></span>"+f[1]).join("　") + "　<span class='dot' style='background:#fff'></span>추천 외　<span class='dot' style='background:#c3c9cf'></span>불가";
+$("cutA").value = cuts.A; $("cutB").value = cuts.B;
+resetForm(); render();
+</script>
+<script>
+// ── 가설배치 계획안 (개략). 부지 모양은 직사각형으로 가정한다.
+var planKey = null;
+const ROAD = 6;
+const PEOPLE = ["office","food","park"], WORK = ["yard","bp"];
+const RATIO = {"정형":1.3, "부정형":1.3, "세장형":3};
+
+function buildPlan(key){
+  const f = FACS.concat([ALL]).find(x => x[0] === key), c = ranked(f)[0];
+  if (!c) return null;
+  const site = c.s, area = num(site.area);
+  const D = Math.sqrt(area / (RATIO[site.shape] || 1.3)), W = area / D;
+  const limit = D * (W - ROAD);
+  const order = (key === "all" ? [] : [f]).concat(FACS.filter(x => x[0] !== key));
+  const inside = [], out = [];
+  let used = 0;
+  order.forEach(x => {
+    if (evaluate(site, x).grade === 3) out.push(x[1] + " (이 부지에서 불가)");
+    else if (used + x[2] > limit) out.push(x[1] + " (면적 부족)");
+    else { inside.push(x); used += x[2]; }
+  });
+  const sum = keys => inside.filter(x => keys.includes(x[0])).reduce((t,x) => t+x[2], 0);
+  const left = sum(PEOPLE), right = sum(WORK);
+  const wl = (W - ROAD) * left / (left + right || 1), wr = W - ROAD - wl;
+  const blocks = [];
+  // 왼쪽: 사람 공간(입구 쪽부터 사무실·식당·주차장), 오른쪽: 작업 공간(배처플랜트·야적장)
+  [[PEOPLE, 0, wl], [["bp","yard"], wl + ROAD, wr]].forEach(([keys, x, w]) => {
+    let y = 0;
+    keys.forEach(k => { const x1 = inside.find(v => v[0] === k); if (!x1) return; const h = x1[2] / w; blocks.push({k, name:x1[1], color:x1[4], area:x1[2], x, y, w, h}); y += h; });
+  });
+  return { f, c, site, W, D, road:{x:wl, w:ROAD}, blocks, out, used };
+}
+
+const fmt = n => Math.round(n * 10) / 10;
+
+function draw2d(p){
+  const pad = Math.max(p.W, p.D) * .1, font = p.W / 34;
+  const Y = (y,h) => p.D - y - h;
+  $("plan2d").setAttribute("viewBox", [-pad, -pad, p.W + pad*2, p.D + pad*2].join(" "));
+  const text = (x,y,t,size) => "<text x='"+x+"' y='"+y+"' text-anchor='middle' font-size='"+(size||font)+"' style='paint-order:stroke;stroke:#fff;stroke-width:"+font/4+"'>"+t+"</text>";
+  $("plan2d").innerHTML = "<rect width='"+p.W+"' height='"+p.D+"' fill='#e9eee2' stroke='#37424c' stroke-width='"+p.W/200+"'/>" +
+    "<rect x='"+p.road.x+"' width='"+ROAD+"' height='"+p.D+"' fill='#b9bec4'/>" +
+    p.blocks.map(b => "<rect x='"+b.x+"' y='"+Y(b.y,b.h)+"' width='"+b.w+"' height='"+b.h+"' fill='"+b.color+"' fill-opacity='.55' stroke='#37424c' stroke-width='"+p.W/400+"'/>" +
+      text(b.x+b.w/2, Y(b.y,b.h)+b.h/2, b.name) + text(b.x+b.w/2, Y(b.y,b.h)+b.h/2+font*1.2, fmt(b.w)+"×"+fmt(b.h)+"m", font*.8)).join("") +
+    text(p.road.x+ROAD/2, p.D+font*1.3, "▲ 출입구") + text(p.W/2, -font*.6, fmt(p.W)+"m × "+fmt(p.D)+"m (직사각형 가정)") +
+    text(p.road.x+ROAD/2, font*1.4, "통로 "+ROAD+"m", font*.8);
+}
+
+// 상자(입체)와 바닥 면을 만든다. 좌표는 m.
+function solids(p){
+  const list = [];
+  const box = (x,y,w,d,h,color,z) => list.push({x,y,w,d,h,color,z:z||0});
+  p.blocks.forEach(b => {
+    const m = Math.min(2, b.w*.08, b.h*.08), x = b.x+m, y = b.y+m, w = b.w-m*2, d = b.h-m*2;
+    if (b.k === "office"){ box(x,y,w,d*.7,3,"#f3b4b2"); box(x,y,w,d*.7,3,"#e53935",3); }
+    else if (b.k === "food"){ box(x,y,w,d*.75,3.5,"#8fd19b"); box(x-.3,y-.3,w+.6,d*.75+.6,.6,"#2e9e44",3.5); }
+    else if (b.k === "park"){ for (let py=y+1; py+4.5 <= y+d; py+=7) for (let px=x+1; px+2 <= x+w; px+=3.2) box(px,py,2,4.5,1.5,"#5b8fe0"); }
+    else if (b.k === "yard"){ for (let py=y+2; py+3 <= y+d-1; py+=6) for (let px=x+2; px+6 <= x+w-1; px+=9) box(px,py,6,3,1+((px+py)|0)%3*.7,"#f8a04a"); }
+    else {
+      const u = Math.min(w, d);
+      box(x+w*.12, y+d*.55, u*.14, u*.14, 16, "#dfe3e8"); box(x+w*.32, y+d*.55, u*.14, u*.14, 16, "#dfe3e8");
+      box(x+w*.55, y+d*.5, u*.22, u*.22, 12, "#ffd600");
+      [0,1,2].forEach(i => box(x+w*(.1+i*.28), y+d*.08, w*.22, d*.22, 2.5, "#b8a27a"));
+    }
+  });
+  return list;
+}
+
+function shade(hex, k){
+  const n = parseInt(hex.slice(1),16);
+  return "rgb(" + [n>>16, (n>>8)&255, n&255].map(v => Math.round(v*k)).join(",") + ")";
+}
+
+function draw3d(p){
+  const yaw = $("yaw").value * Math.PI/180, pit = $("pitch").value * Math.PI/180;
+  const scale = 500 / Math.hypot(p.W, p.D);
+  const pr = (x,y,z) => {
+    const dx = x - p.W/2, dy = y - p.D/2;
+    const rx = dx*Math.cos(yaw) - dy*Math.sin(yaw), ry = dx*Math.sin(yaw) + dy*Math.cos(yaw);
+    return [300 + rx*scale, 240 - (ry*Math.sin(pit) + z*Math.cos(pit))*scale, ry*Math.cos(pit) - z*Math.sin(pit)];
+  };
+  const poly = (pts, fill, extra) => "<polygon points='"+pts.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join(" ")+"' fill='"+fill+"' stroke='#37424c' stroke-width='.6' "+(extra||"")+"/>";
+  const flat = (x,y,w,d,fill,extra) => poly([pr(x,y,0),pr(x+w,y,0),pr(x+w,y+d,0),pr(x,y+d,0)], fill, extra);
+  let html = flat(0,0,p.W,p.D,"#dfe6d3") + flat(p.road.x,0,ROAD,p.D,"#b9bec4") +
+    p.blocks.map(b => flat(b.x,b.y,b.w,b.h,b.color,"fill-opacity='.3'")).join("");
+  const faces = [];
+  solids(p).forEach(s => {
+    const {x,y,w,d,h,z} = s, top = z+h;
+    const c = [[x,y],[x+w,y],[x+w,y+d],[x,y+d]];
+    const depth = pr(x+w/2, y+d/2, z+h/2)[2];
+    const add = (pts, k, part) => faces.push({depth, part, svg: poly(pts, shade(s.color,k))});
+    // 보는 쪽을 향한 옆면만 그린다
+    [[0,0,-1,.72],[1,1,0,.86],[2,0,1,.72],[3,-1,0,.6]].forEach(([i,nx,ny,k]) => {
+      if (nx*Math.sin(yaw) + ny*Math.cos(yaw) >= 0) return;
+      const a = c[i], b = c[(i+1)%4];
+      add([pr(a[0],a[1],z), pr(b[0],b[1],z), pr(b[0],b[1],top), pr(a[0],a[1],top)], k, 0);
+    });
+    add(c.map(q => pr(q[0],q[1],top)), 1, 1);
+  });
+  faces.sort((a,b) => b.depth - a.depth || a.part - b.part);
+  html += faces.map(f => f.svg).join("");
+  html += p.blocks.map(b => { const q = pr(b.x+b.w/2, b.y+b.h/2, b.k === "bp" ? 20 : 9);
+    return "<text x='"+q[0]+"' y='"+q[1]+"' text-anchor='middle' font-size='14' font-weight='bold' style='paint-order:stroke;stroke:#fff;stroke-width:4'>"+b.name+"</text>"; }).join("");
+  $("plan3d").innerHTML = html;
+}
+
+function renderPlan(){
+  if (!planKey) return;
+  const p = buildPlan(planKey);
+  $("plan").hidden = !p;
+  if (!p) return;
+  $("planInfo").innerHTML = "<b>"+esc(p.site.id+" "+p.site.ri)+"</b> ("+p.f[1]+" 1순위) · "+Number(p.site.area).toLocaleString()+"㎡ · "+GRADES[p.c.e.grade]+" · 배치 "+p.blocks.length+"개 시설 "+p.used.toLocaleString()+"㎡";
+  $("planNote").innerHTML = (p.out.length ? "<b>배치하지 못한 시설:</b> "+esc(p.out.join(", "))+"<br>" : "") +
+    "가상 부지를 직사각형으로 가정한 개략안이다. 출입구 위치, 시설 높이와 모양은 임의로 정했으며 설계도면이 아니다. 주거지 방향, 배수, 차량 회전반경, 소방 이격거리는 반영하지 않았다.";
+  draw2d(p); draw3d(p);
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-plan]");
+  if (b) { planKey = b.dataset.plan; renderPlan(); $("plan").scrollIntoView({behavior:"smooth"}); }
+  else if (e.target.id === "planClose") { planKey = null; $("plan").hidden = true; }
+});
+["yaw","pitch"].forEach(id => $(id).addEventListener("input", () => { const p = planKey && buildPlan(planKey); if (p) draw3d(p); }));
+let dragX = null;
+$("plan3d").addEventListener("pointerdown", e => { dragX = e.clientX; $("plan3d").setPointerCapture(e.pointerId); });
+$("plan3d").addEventListener("pointerup", () => dragX = null);
+$("plan3d").addEventListener("pointermove", e => {
+  if (dragX === null) return;
+  let v = Number($("yaw").value) + (e.clientX - dragX) / 2; dragX = e.clientX;
+  $("yaw").value = ((v + 540) % 360) - 180;
+  $("yaw").dispatchEvent(new Event("input"));
+});
+</script>
+</body>
+</html>
