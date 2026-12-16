@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자재 발주·입고 현황 대시보드 (가짜 샘플)</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mut:#667085;--line:#e4e7ec;--acc:#1f6feb;--ok:#12805c;--mid:#b54708;--bad:#b42318}
+*{box-sizing:border-box}body{margin:0;font-family:"Pretendard","Malgun Gothic",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+body>header{background:#14213d;color:#fff;padding:28px 32px}body>header h1{margin:0 0 6px;font-size:22px}body>header p{margin:0;color:#c8d0e0;font-size:13px}
+body>nav{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:10px 32px;display:flex;gap:18px;flex-wrap:wrap;z-index:5}body>nav a{color:var(--ink);text-decoration:none;font-size:14px}body>nav a:hover{color:var(--acc)}
+main{max-width:1180px;margin:0 auto;padding:24px 20px 60px}section{margin-top:34px}h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:18px 0 8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}.kpi b{display:block;font-size:24px}.kpi span{font-size:12px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(480px,1fr));gap:16px;margin-top:14px}.grid>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;min-height:260px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+table{border-collapse:collapse;width:100%;font-size:13px;background:var(--card)}th,td{border-bottom:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}th{background:#eef2f7;font-weight:600}td.n{text-align:right;font-variant-numeric:tabular-nums}
+.ok{color:var(--ok);font-weight:600}.mid{color:var(--mid);font-weight:600}.bad{color:var(--bad);font-weight:600}
+.tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;border:1px solid;white-space:nowrap}.t-r{color:#0b5cad;border-color:#9ec5f0;background:#eaf3fe}.t-a{color:#7a3e00;border-color:#f3c98b;background:#fff4e0}.t-h{color:#7a1e8c;border-color:#d9a6e3;background:#f8ecfb}
+.g{background:#e6f4ea}.y{background:#fff8d6}.rd{background:#fde4e1}
+ul{margin:6px 0 6px 18px;padding:0}li{margin:3px 0}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+.note{font-size:12px;color:var(--mut)}.warn{background:#fff4e0;border:1px solid #f3c98b;border-radius:10px;padding:10px 14px;font-size:13px}
+</style></head><body>
+<header><h1>자재 발주·입고 현황 대시보드</h1><p>발주서 현황 관리 및 자재 이관증 현황 정리 · 평택현장 공무 · 모든 값은 가짜 샘플입니다 (실제 현장명·협력사명·단가 없음)</p></header>
+<nav><a href="#dash">현황</a><a href="#goal">성공 정의</a><a href="#input">입력 자산·기준</a><a href="#flow">처리 절차·규칙/AI</a><a href="#gate">사람 확인(Gate)</a><a href="#cases">정답 사례</a><a href="#rules">결과물</a></nav>
+<main>
+<section id="dash"><h2>1. 품목별 발주·입고 현황</h2>
+<div class="kpis">
+<div class="kpi"><b>16</b><span>발주 줄 수 (볼밸브 1줄 포함, 표준 품목 아님)</span></div>
+<div class="kpi"><b>12</b><span>표준 품목 수</span></div>
+<div class="kpi"><b>4 / 12</b><span>입고율 100% 품목</span></div>
+<div class="kpi"><b>25%</b><span>최저 입고율 · 스파이럴 덕트 Φ300</span></div>
+<div class="kpi"><b>6,962,000</b><span>총 발주금액 (원)</span></div></div>
+<div class="grid">
+<div><div data-ztd-chart data-theme="light">
+{
+ "type": "bar",
+ "data": [
+  {
+   "item": "배관용 탄소강관(SGP, 백관) 50A",
+   "rate": 92
+  },
+  {
+   "item": "배관용 탄소강관(SGP, 백관) 65A",
+   "rate": 100
+  },
+  {
+   "item": "스테인리스강관(STS304) 40A SCH10S",
+   "rate": 100
+  },
+  {
+   "item": "엘보 90° (SGP) 50A",
+   "rate": 60
+  },
+  {
+   "item": "티 (SGP) 50A",
+   "rate": 80
+  },
+  {
+   "item": "레듀서 (SGP) 65A x 50A",
+   "rate": 40
+  },
+  {
+   "item": "플랜지 (KS 10K) 50A",
+   "rate": 75
+  },
+  {
+   "item": "게이트밸브 (10K) 50A",
+   "rate": 100
+  },
+  {
+   "item": "아연도 각형 덕트 400x300 t0.8",
+   "rate": 47
+  },
+  {
+   "item": "스파이럴 덕트 Φ300",
+   "rate": 25
+  },
+  {
+   "item": "플렉시블 덕트 Φ200",
+   "rate": 100
+  },
+  {
+   "item": "덕트 엘보 90° 400x300",
+   "rate": 50
+  }
+ ],
+ "encoding": {
+  "x": "item",
+  "y": "rate"
+ },
+ "options": {
+  "locale": "ko-KR",
+  "orientation": "horizontal",
+  "sort": true,
+  "highlight": "스파이럴 덕트 Φ300"
+ },
+ "card": {
+  "title": "품목별 입고율",
+  "subtitle": "입고합계 ÷ 발주합계 (%) · 가짜 샘플",
+  "takeaway": "스파이럴 덕트 Φ300 입고율이 25%로 가장 낮아요 · 12개 중 4개는 100% 입고"
+ }
+}
+</div></div>
+<div><div data-ztd-chart data-theme="light">
+{
+ "type": "donut",
+ "data": [
+  {
+   "협력사": "가상협력사A",
+   "금액": 6112000
+  },
+  {
+   "협력사": "가상협력사B",
+   "금액": 850000
+  }
+ ],
+ "encoding": {
+  "label": "협력사",
+  "value": "금액"
+ },
+ "options": {
+  "locale": "ko-KR",
+  "centerLabel": "총 발주금액(원)",
+  "highlight": "가상협력사A"
+ },
+ "card": {
+  "title": "외주협력사별 발주금액",
+  "subtitle": "수급업체별 계약단가 × 발주물량 · 가짜 단가",
+  "takeaway": "가상협력사A가 전체 발주금액의 88%예요",
+  "legend": "auto"
+ }
+}
+</div></div></div>
+<div class="grid"><div style="grid-column:1/-1"><div data-ztd-chart data-theme="light">
+{
+ "type": "bar",
+ "data": [
+  {
+   "item": "배관용 탄소강관(SGP, 백관) 50A",
+   "구분": "발주",
+   "물량": 65
+  },
+  {
+   "item": "배관용 탄소강관(SGP, 백관) 50A",
+   "구분": "입고",
+   "물량": 60
+  },
+  {
+   "item": "배관용 탄소강관(SGP, 백관) 65A",
+   "구분": "발주",
+   "물량": 30
+  },
+  {
+   "item": "배관용 탄소강관(SGP, 백관) 65A",
+   "구분": "입고",
+   "물량": 30
+  },
+  {
+   "item": "스테인리스강관(STS304) 40A SCH10S",
+   "구분": "발주",
+   "물량": 12
+  },
+  {
+   "item": "스테인리스강관(STS304) 40A SCH10S",
+   "구분": "입고",
+   "물량": 12
+  },
+  {
+   "item": "엘보 90° (SGP) 50A",
+   "구분": "발주",
+   "물량": 50
+  },
+  {
+   "item": "엘보 90° (SGP) 50A",
+   "구분": "입고",
+   "물량": 30
+  },
+  {
+   "item": "티 (SGP) 50A",
+   "구분": "발주",
+   "물량": 25
+  },
+  {
+   "item": "티 (SGP) 50A",
+   "구분": "입고",
+   "물량": 20
+  },
+  {
+   "item": "레듀서 (SGP) 65A x 50A",
+   "구분": "발주",
+   "물량": 10
+  },
+  {
+   "item": "레듀서 (SGP) 65A x 50A",
+   "구분": "입고",
+   "물량": 4
+  },
+  {
+   "item": "플랜지 (KS 10K) 50A",
+   "구분": "발주",
+   "물량": 20
+  },
+  {
+   "item": "플랜지 (KS 10K) 50A",
+   "구분": "입고",
+   "물량": 15
+  },
+  {
+   "item": "게이트밸브 (10K) 50A",
+   "구분": "발주",
+   "물량": 8
+  },
+  {
+   "item": "게이트밸브 (10K) 50A",
+   "구분": "입고",
+   "물량": 8
+  },
+  {
+   "item": "아연도 각형 덕트 400x300 t0.8",
+   "구분": "발주",
+   "물량": 85
+  },
+  {
+   "item": "아연도 각형 덕트 400x300 t0.8",
+   "구분": "입고",
+   "물량": 40
+  },
+  {
+   "item": "스파이럴 덕트 Φ300",
+   "구분": "발주",
+   "물량": 40
+  },
+  {
+   "item": "스파이럴 덕트 Φ300",
+   "구분": "입고",
+   "물량": 10
+  },
+  {
+   "item": "플렉시블 덕트 Φ200",
+   "구분": "발주",
+   "물량": 50
+  },
+  {
+   "item": "플렉시블 덕트 Φ200",
+   "구분": "입고",
+   "물량": 50
+  },
+  {
+   "item": "덕트 엘보 90° 400x300",
+   "구분": "발주",
+   "물량": 12
+  },
+  {
+   "item": "덕트 엘보 90° 400x300",
+   "구분": "입고",
+   "물량": 6
+  }
+ ],
+ "encoding": {
+  "x": "item",
+  "y": "물량",
+  "series": "구분"
+ },
+ "options": {
+  "locale": "ko-KR",
+  "layout": "grouped"
+ },
+ "card": {
+  "title": "품목별 발주 vs 입고",
+  "subtitle": "물량 (단위는 품목마다 다름: 본, EA, ㎡, M)",
+  "takeaway": "품목 간 크기 비교는 입고율 차트를 보세요",
+  "legend": "auto"
+ }
+}
+</div></div></div>
+<h3>품목별 표 (모든 외주협력사 합산)</h3>
+<table><tr><th>품목</th><th>단위</th><th>발주합계</th><th>입고합계</th><th>미입고</th><th>입고율</th></tr><tr><td>배관용 탄소강관(SGP, 백관) 50A</td><td>본</td><td class="n">65</td><td class="n">60</td><td class="n">5</td><td class="n mid">92%</td></tr><tr><td>배관용 탄소강관(SGP, 백관) 65A</td><td>본</td><td class="n">30</td><td class="n">30</td><td class="n">0</td><td class="n ok">100%</td></tr><tr><td>스테인리스강관(STS304) 40A SCH10S</td><td>본</td><td class="n">12</td><td class="n">12</td><td class="n">0</td><td class="n ok">100%</td></tr><tr><td>엘보 90° (SGP) 50A</td><td>EA</td><td class="n">50</td><td class="n">30</td><td class="n">20</td><td class="n mid">60%</td></tr><tr><td>티 (SGP) 50A</td><td>EA</td><td class="n">25</td><td class="n">20</td><td class="n">5</td><td class="n mid">80%</td></tr><tr><td>레듀서 (SGP) 65A x 50A</td><td>EA</td><td class="n">10</td><td class="n">4</td><td class="n">6</td><td class="n bad">40%</td></tr><tr><td>플랜지 (KS 10K) 50A</td><td>EA</td><td class="n">20</td><td class="n">15</td><td class="n">5</td><td class="n mid">75%</td></tr><tr><td>게이트밸브 (10K) 50A</td><td>EA</td><td class="n">8</td><td class="n">8</td><td class="n">0</td><td class="n ok">100%</td></tr><tr><td>아연도 각형 덕트 400x300 t0.8</td><td>㎡</td><td class="n">85</td><td class="n">40</td><td class="n">45</td><td class="n bad">47%</td></tr><tr><td>스파이럴 덕트 Φ300</td><td>M</td><td class="n">40</td><td class="n">10</td><td class="n">30</td><td class="n bad">25%</td></tr><tr><td>플렉시블 덕트 Φ200</td><td>M</td><td class="n">50</td><td class="n">50</td><td class="n">0</td><td class="n ok">100%</td></tr><tr><td>덕트 엘보 90° 400x300</td><td>EA</td><td class="n">12</td><td class="n">6</td><td class="n">6</td><td class="n mid">50%</td></tr></table>
+<p class="note">입고율 = 입고합계 ÷ 발주합계. 단위가 달라 품목 간 합계는 만들지 않습니다. 같은 값이 엑셀 <code>갑지</code> 시트에 표와 차트로 있습니다.</p>
+<div class="two" style="margin-top:12px"><div><h3>외주협력사별 총 발주금액 (원)</h3><table><tr><th>외주협력사</th><th>금액</th></tr><tr><td>가상협력사A</td><td class="n">6,112,000</td></tr><tr><td>가상협력사B</td><td class="n">850,000</td></tr></table></div>
+<div><h3>자재수급업체별 총 발주금액 (원)</h3><table><tr><th>자재수급업체</th><th>금액</th></tr><tr><td>가상수급업체A</td><td class="n">6,534,000</td></tr><tr><td>가상수급업체B</td><td class="n">428,000</td></tr></table></div></div>
+<p class="note">금액은 수급업체별 계약단가 × 발주물량입니다. 계약단가가 없는 자재(볼밸브)는 금액을 만들지 않고 "계약단가 없음"으로 표시합니다.</p></section>
+
+<section id="goal"><h2>2. 사용자와 성공 정의</h2><div class="two">
+<div class="box"><b>사용자</b><p>평택현장 공무 담당자 본인. 주 10건 이상 발주서를 접수하고(밀리면 몰아서 처리), 최종 서명도 본인이 합니다.</p>
+<b>성공 기준</b><p>에이전트는 스캔본 발주서·이관증을 읽어 표준 품규단으로 정리하고 확인이 필요한 칸에 표시를 달며, 사람은 표시된 칸과 물량 숫자를 원본과 맞춰 보고 승인합니다.</p>
+<b>합격선</b><ul><li>가짜 샘플 <b>전부</b> 정답과 같아야 합격 (한 칸이라도 다르면 불합격)</li><li>단위·규격이 기준표와 다르면 맞히려 하지 않고 "사람 확인 요청"으로 표시해야 통과</li><li>기준표에 없는 자재에 새 이름을 만들거나, 읽을 수 없는 칸을 추측하면 불합격</li></ul></div>
+<div class="box"><b>병목 진단 (인터뷰)</b><p>회당 약 15분: 읽기 20초 · 품규단 입력 5분 · 나머지 항목 입력 4분 · 확인 연락 3분 · 대조·검토 약 2~3분</p>
+<ul><li><b>진짜 병목:</b> 스캔본 발주서의 품규단을 대장 기준 표기에 맞춰 옮기고 검증하는 일</li><li><b>이유:</b> 협력사마다 표기가 달라 읽고, 바꾸고, 헷갈리면 연락해야 함. 가장 곤란한 실수는 같은 자재의 중복 관리</li><li><b>앞 단계 원인:</b> 협력사가 스캔본으로 발송, 엑셀 원본 요청은 30분 이상 → 엑셀 양식 송부 규칙을 병행 요청 (도구와 별개)</li><li><b>검토(2~3분)</b>는 병목이 아니며 사람 확인으로 유지</li></ul>
+<p class="note">절감 효과 수치는 시험 후 확정 [미확인]</p></div></div></section>
+
+<section id="input"><h2>3. 입력 자산과 판단 기준</h2>
+<table><tr><th>자산</th><th>내용</th></tr>
+<tr><td>발주서 PDF</td><td>스캔본, 공통 양식, 품목 1줄~20줄 이상</td></tr>
+<tr><td>표준 품규단 기준표</td><td>자재관리대장의 품명/규격/단위. 모든 표기의 기준</td></tr>
+<tr><td>이관증 PDF</td><td>인수인계 양사 서명본. 인수인계일자, 인계·인수 협력사, 이관 품규단/물량, 3사 서명(인계 협력사 · 인수 협력사 · 물산 시공담당자). 품목 수는 그때그때 다름</td></tr>
+<tr><td>입고 현황</td><td>자재수급사가 작성. 협력사별·발주일자별 계약/발주/입고물량. 매월 중순 기성 시즌, 입고 때마다 업데이트해 주기도 함</td></tr>
+<tr><td>계약단가 목록</td><td>수급업체별 단가(같은 품목도 업체별로 다를 수 있음). 품규단 표기는 표준과 통일</td></tr>
+<tr><td>실사 기록</td><td>실사일자, 시공담당자명, 실재고. 입고 100% 완료 + 공사 마무리 후 샵장 방문 실사 (부분 실사 없음)</td></tr>
+<tr><td>관리 파일</td><td><code>자재현황_샘플.xlsx</code> 입력 시트(발주·입고·이관·실사·계약단가·표준품규단) 외 갑지·점검·현황·정산감액·발주금액은 전부 수식</td></tr></table>
+<div class="two"><div class="box"><b>표기·단위</b><ul><li>표준 표기는 기준표만 따름. 기준표에 없으면 새 이름을 만들지 않음</li><li>표기가 표준과 다르면 "확인필요" → 후보 1~3개 제안 → 사람이 최종 확인</li><li>값이 다른 단위·규격(개/본, 개/EA, 2"/50A)은 환산하지 않고 사람 확인</li><li>같은 단위인데 표기만 다른 경우(m²→㎡, SCH10→SCH10S)는 노랑 제안</li><li>흐려 못 읽으면 추측하지 않고 "재확인 필요"</li></ul></div>
+<div class="box"><b>재고·금액 산식</b><ul><li>장부재고 = 발주 + 인수 − 인계</li><li>분실물량 = 장부재고 − 실재고</li><li>잉여자재 = 발주 + 인수 − 인계 − 분실 = 실재고</li><li>분실금액 = 분실물량 × 같은 품규단의 수급업체 <b>단순 평균</b> 계약단가, <b>전액 감액</b></li><li>발주금액 = 발주물량 × (수급업체+품규단) 계약단가</li><li>미입고가 남으면 분실금액 계산 안 함 ("미입고 중 실사 확인")</li><li>발주번호 없음: 협력사 + 발주일자 + 품규단으로 연결</li></ul></div></div></section>
+
+<section id="flow"><h2>4. 처리 절차와 규칙/AI 구분</h2>
+<table><tr><th>단계</th><th>내용</th><th>구분</th></tr>
+<tr><td>1 접수</td><td>PDF를 도구에 올림</td><td><span class="tag t-h">사람</span></td></tr>
+<tr><td>2 판독</td><td>공통 정보·품목 표 읽기, 못 읽는 칸은 "재확인 필요"</td><td><span class="tag t-a">AI 판단</span></td></tr>
+<tr><td>3 데이터 구분</td><td>읽은 값을 출력 열에 배치</td><td><span class="tag t-r">규칙</span></td></tr>
+<tr><td>4-1 ★ 정확 일치</td><td>기준표와 글자까지 같으면 표준 표기 (초록)</td><td><span class="tag t-r">규칙</span></td></tr>
+<tr><td>4-2 ★ 유사 매칭</td><td>동의어·외래어·표기 차이를 후보로 제안 (노랑)</td><td><span class="tag t-a">AI 판단</span></td></tr>
+<tr><td>4-3 기준표에 없음</td><td>새 이름 없이 "신규 확인 필요" (빨강)</td><td><span class="tag t-r">규칙</span> <span class="tag t-h">사람</span></td></tr>
+<tr><td>4-4 확인필요 후보</td><td>후보 1~3개와 이유 제안, 최종 확정은 사람</td><td><span class="tag t-a">AI 판단</span> <span class="tag t-h">사람</span></td></tr>
+<tr><td>5 단위 불일치</td><td>환산하지 않고 "단위(규격) 확인 필요"</td><td><span class="tag t-r">규칙</span></td></tr>
+<tr><td>6 누락·이상 검사</td><td>빈 칸, 단위 없음, BIM 기준일 미기재</td><td><span class="tag t-r">규칙</span></td></tr>
+<tr><td>6-1 발주 등록</td><td>승인된 행 등록. 입고물량·미입고·입고율은 입고 시트에서 자동 연동</td><td><span class="tag t-r">규칙</span></td></tr>
+<tr><td>6-2 입고 반영</td><td>수급사 현황을 키로 연결. 불일치/미기재 표시</td><td><span class="tag t-r">규칙</span></td></tr>
+<tr><td>6-3 이관증 반영</td><td>판독·변환 후 3사 서명 모두 있을 때만 "완료" 반영</td><td><span class="tag t-a">AI 판단</span> <span class="tag t-r">규칙</span> <span class="tag t-h">사람</span></td></tr>
+<tr><td>6-4 분실·금액</td><td>사람이 실재고 입력 → 분실·단가·금액은 수식</td><td><span class="tag t-h">사람</span> <span class="tag t-r">규칙</span></td></tr>
+<tr><td>6-5 현황 집계</td><td>현황·정산감액·발주금액·점검·갑지</td><td><span class="tag t-r">규칙</span></td></tr>
+<tr><td>7 확인 연락 초안</td><td>문구 초안만 작성 (발송하지 않음)</td><td><span class="tag t-a">AI 판단</span></td></tr>
+<tr><td>8 검토·승인</td><td>원본과 맞춰 보고 노랑·빨강 확정</td><td><span class="tag t-h">사람</span></td></tr>
+<tr><td>9 엑셀 출력</td><td>승인된 행만 대장 열 순서로 저장</td><td><span class="tag t-r">규칙</span></td></tr></table>
+<p class="note">판별 기준: 정답이 하나로 정해져 계산되면 규칙 · 표기·글씨·문장이 제각각이면 AI 판단(제안만) · 정산·감액 근거면 규칙 또는 사람 (AI가 결정하지 않음)</p></section>
+
+<section id="gate"><h2>5. 사람 확인 지점 (Human Gate)</h2>
+<table><tr><th>Gate</th><th>확인 대상</th><th>통과 기준</th></tr>
+<tr><td>G1 접수</td><td>올린 파일이 맞는 발주서·이관증인지</td><td>파일과 협력사·발주일자가 맞음</td></tr>
+<tr><td>G2 판독·물량</td><td>발주·입고물량 숫자 전부와 공통 정보 (원본 대조)</td><td>원본과 같고 "재확인 필요"가 모두 처리됨</td></tr>
+<tr><td>G3 표기 확정</td><td>노랑·빨강·확인필요·단위(규격) 확인 필요</td><td>모든 칸이 초록으로 확정</td></tr>
+<tr><td>G4 발주 기준</td><td>BIM 데이터 기준일, 수급사 대조 "불일치 확인"</td><td>기준일이 있고 물량이 일치</td></tr>
+<tr><td>G5 이관 서명</td><td>3사 서명 (PDF 원본 대조)</td><td>3사 서명 모두 있음, 아니면 "미완료"로 반영 안 함</td></tr>
+<tr><td>G6 실사·금액</td><td>실재고·실사일자·시공담당자명, 계약단가, 분실금액</td><td>입력값과 단가가 맞고 "계약단가 없음" 0</td></tr>
+<tr><td>G7 최종 승인</td><td>점검 시트의 0이 아닌 항목, 발송 여부</td><td>모든 항목 처리 후 본인 서명</td></tr></table>
+<div class="warn" style="margin-top:10px"><b>에이전트가 하면 안 되는 일:</b> 숫자 추측·보정 · 기준표에 없는 품명 생성 · 단위·규격 임의 환산 · 자동 발송 · 서명 빠진 이관증 반영 · 실재고·단가·분실금액 임의 입력 · 원본 덮어쓰기</div></section>
+
+<section id="cases"><h2>6. 정답 사례 (가짜 데이터)</h2>
+<table><tr><th>#</th><th>원문 (품명 / 규격 / 단위 / 물량)</th><th>정답 결과</th><th>상태</th></tr>
+<tr class="rd"><td>1</td><td>백관 / 50A / 개 / 40</td><td>배관용 탄소강관(SGP, 백관) / 50A, 단위 "개"는 환산하지 않음</td><td>빨강 · 단위 확인 필요</td></tr>
+<tr class="rd"><td>2</td><td>SGP 강관 / 2" / 본 / 25</td><td>품명 후보 제안, 규격 2"는 환산하지 않음</td><td>빨강 · 규격 확인 필요</td></tr>
+<tr class="y"><td>3</td><td>스뎅관 STS304 / 40A SCH10 / 본 / 12</td><td>스테인리스강관(STS304) / 40A SCH10S / 본 제안</td><td>노랑</td></tr>
+<tr class="y"><td>4</td><td>엘보 90도 / 50A / EA / 30</td><td>엘보 90° (SGP) / 50A / EA 제안</td><td>노랑</td></tr>
+<tr class="rd"><td>5</td><td>이경소켓 / 65A*50A / 개 / 10</td><td>레듀서 (SGP) 후보 제안, 단위 환산 안 함</td><td>빨강 · 단위 확인 필요</td></tr>
+<tr class="rd"><td>6</td><td>후렌지 10K / 50A / 개 / 20</td><td>플랜지 (KS 10K) 후보 제안, 단위 환산 안 함</td><td>빨강 · 단위 확인 필요</td></tr>
+<tr class="y"><td>7</td><td>사각덕트 (아연도) / 400×300 0.8T / m² / 85</td><td>아연도 각형 덕트 / 400x300 t0.8 / ㎡ 제안</td><td>노랑</td></tr>
+<tr class="y"><td>8</td><td>후렉시블 덕트 / Φ200 / M / 50</td><td>플렉시블 덕트 / Φ200 / M 제안</td><td>노랑</td></tr>
+<tr class="rd"><td>9</td><td>볼밸브 / 50A / EA / 8</td><td>기준표에 없음, 새 이름 만들지 않음</td><td>빨강 · 신규 확인 필요</td></tr>
+<tr class="rd"><td>10</td><td>스파이럴덕트 / Φ300 / (단위 없음) / 40</td><td>단위를 채우지 않음</td><td>빨강 · 누락</td></tr></table>
+<p class="note">모든 줄의 물량은 원문과 같아야 합니다. 노랑 줄은 사람이 확정하기 전에는 대장에 반영되지 않습니다.</p>
+<div class="two"><div class="box"><b>이관증 사례</b><ul><li>3사 서명 모두 있음 → "완료", 인계·인수 반영</li><li>물산 시공담당자 서명 없음 → "미완료", 반영 안 함</li><li>물량 글씨 흐림 → "재확인 필요", 반영 안 함</li></ul></div>
+<div class="box"><b>분실 계산 사례 (가짜 단가)</b><ul><li>장부재고 45 − 실재고 44 = 분실 1</li><li>단가 12,000(수급업체A), 13,000(수급업체B) → 평균 12,500</li><li>분실금액 12,500원 전액 감액</li></ul></div></div></section>
+
+<section id="rules"><h2>7. 최종 결과물</h2><div class="box"><ul><li><b>에이전트_기획서.md</b> — 업무 기준 문서</li><li><b>CLAUDE.md</b> — 상시 규칙, 산식, 엑셀 작업 규칙</li><li><b>SKILL.md</b> — 발주서·이관증 → 표준 품규단 변환 절차</li><li><b>자재현황_샘플.xlsx</b> — 수식·갑지 차트 포함 관리 파일</li><li><b>이 HTML</b> — 위 내용과 품목별 발주·입고 현황 보기</li></ul>
+<p class="note">남은 미확인: 계약단가 목록 파일의 실제 열 구성 (첨부 시 확인)</p></div></section>
+</main>
+<script src="https://cdn.jsdelivr.net/gh/stanlee7/ztd-charts-html@main/dist/ztd-charts-html.js"></script>
+</body></html>
