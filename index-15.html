@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>전기공사 자재 단가산출표</title>
+<style>
+:root{
+  --bg:#fff; --soft:#f4f5f7; --ink:#111; --muted:#8a8f98; --line:#e8eaee;
+  --accent:#5560e8; --ok:#0f7b4d; --ok-bg:#e4f4ec; --calc:#3c4fd0; --calc-bg:#e9ecfd; --bad:#c42b1c; --bad-bg:#fdebe8;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 SpoqaHanSansNeo,"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+header{position:fixed;top:0;left:0;right:0;z-index:20;height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 40px;background:rgba(255,255,255,.88);backdrop-filter:blur(10px)}
+.brand{font-weight:800;font-size:17px;letter-spacing:-.02em}
+.brand small{font-weight:500;color:var(--muted);margin-left:8px;font-size:12.5px}
+nav{display:flex;gap:26px}
+nav a{color:#aaa;text-decoration:none;font-size:13px;font-weight:500}
+nav a:hover{color:var(--ink)}
+.tools{display:flex;gap:8px}
+button,.btn{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:7px 14px;border-radius:20px;cursor:pointer}
+button:hover,.btn:hover{border-color:var(--ink)}
+.hero{padding:130px 40px 40px;text-align:center}
+.hero h1{margin:0;font-size:clamp(34px,5vw,58px);font-weight:800;letter-spacing:-.035em;line-height:1.15}
+.hero .en{margin:12px 0 0;font-size:clamp(14px,1.6vw,19px);color:var(--muted);font-weight:500}
+.hero .meta{margin-top:10px;font-size:13px;color:var(--muted)}
+.stagger{display:flex;justify-content:center;gap:14px;padding:50px 40px 70px;max-width:1280px;margin:0 auto}
+.rk{flex:1;min-width:0;max-width:200px;height:400px;border-radius:26px;position:relative;overflow:hidden;color:#fff;cursor:pointer;transition:transform .25s,box-shadow .25s}
+.rk:nth-child(1){margin-top:0}.rk:nth-child(2){margin-top:28px}.rk:nth-child(3){margin-top:56px}
+.rk:nth-child(4){margin-top:28px}.rk:nth-child(5){margin-top:0}.rk:nth-child(6){margin-top:28px}
+.rk:hover{transform:translateY(-8px);box-shadow:0 18px 40px rgba(20,30,80,.18)}
+.rk.on{box-shadow:0 0 0 3px var(--ink)}
+.rk .t{position:absolute;top:26px;left:0;right:0;text-align:center;font-size:19px;font-weight:700;padding:0 8px}
+.rk .n{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:110px;font-weight:800;opacity:.16;line-height:1}
+.rk .c{position:absolute;left:0;right:0;bottom:26px;text-align:center}
+.rk .c b{display:block;font-size:42px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.rk .c span{font-size:13px;opacity:.85}
+.rk:nth-child(1){background:linear-gradient(170deg,#1c2a63,#3b55c9)}
+.rk:nth-child(2){background:linear-gradient(170deg,#24457a,#4f86c6)}
+.rk:nth-child(3){background:linear-gradient(170deg,#2f6a96,#63b3d0)}
+.rk:nth-child(4){background:linear-gradient(170deg,#3b6f8f,#7fc7c0)}
+.rk:nth-child(5){background:linear-gradient(170deg,#5b5fc7,#9b8ae6)}
+.rk:nth-child(6){background:linear-gradient(170deg,#7a5bc2,#c08be0)}
+.rk.zero{opacity:.35}
+section.blk{max-width:1280px;margin:0 auto;padding:60px 40px}
+section.blk>h2{margin:0 0 36px;text-align:center;font-size:clamp(28px,3.6vw,44px);font-weight:800;letter-spacing:-.03em}
+.banner{max-width:760px;margin:0 auto 40px;text-align:center;color:var(--muted);font-size:13.5px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.card{background:var(--soft);border-radius:24px;padding:26px 28px;cursor:pointer;transition:background .2s}
+.card:hover{background:#eceef2}
+.card.on{background:#fff;box-shadow:0 0 0 2px var(--ink) inset}
+.card .k{color:var(--muted);font-size:14px;font-weight:500}
+.card .v{font-size:40px;font-weight:800;letter-spacing:-.03em;margin-top:4px;font-variant-numeric:tabular-nums}
+.card .s{color:var(--muted);font-size:13.5px;font-variant-numeric:tabular-nums}
+.review{background:var(--soft);border-radius:24px;padding:30px 36px;max-width:980px;margin:0 auto}
+.review h3{margin:18px 0 6px;font-size:16px}
+.review h3:first-child{margin-top:0}
+.review ul,.review ol{margin:4px 0 8px;padding-left:22px}
+.review li{margin:3px 0}
+.review p{margin:4px 0;color:#444}
+.review table{min-width:0;margin:6px 0;background:#fff;border-radius:12px}
+.review table th{position:static;cursor:default}
+.badge-ai{display:inline-block;margin-bottom:12px;font-size:12px;color:var(--accent);background:var(--calc-bg);padding:2px 10px;border-radius:10px;font-weight:600}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+select,input[type=search]{font:inherit;font-size:14px;padding:9px 14px;border:1px solid var(--line);border-radius:20px;background:#fff;color:var(--ink)}
+input[type=search]{min-width:220px}
+.count{margin-left:auto;color:var(--muted);font-size:13px}
+.tablewrap{border:1px solid var(--line);border-radius:24px;overflow:auto;background:#fff}
+table{border-collapse:collapse;width:100%;min-width:1100px}
+th,td{padding:11px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#fff;font-weight:700;font-size:13px;color:var(--muted);position:sticky;top:0;white-space:nowrap;cursor:pointer;user-select:none}
+th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
+td.basis{color:var(--muted);font-size:12.5px;max-width:340px}
+tr.row{cursor:pointer}
+tr.row:hover{background:#fafbfc}
+tr.detail td{background:var(--soft);font-size:13px}
+tfoot td{font-weight:800;background:var(--soft);position:sticky;bottom:0;border-bottom:none}
+.chip{display:inline-block;padding:2px 12px;border-radius:12px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.chip.정상{background:var(--ok-bg);color:var(--ok)}
+.chip.산정{background:var(--calc-bg);color:var(--calc)}
+.chip.미확인{background:var(--bad-bg);color:var(--bad)}
+.rkc{display:inline-block;border:1px solid var(--line);border-radius:12px;font-size:12px;padding:1px 10px;background:#fff;white-space:nowrap}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+footer{padding:40px;text-align:center;color:var(--muted);font-size:12.5px}
+.sign{display:none}
+.sign table{min-width:0;width:auto}
+.sign td,.sign th{height:42px;min-width:120px}
+@media(max-width:900px){
+  nav{display:none} header{padding:0 20px}
+  .stagger{flex-wrap:wrap;padding:30px 20px}
+  .rk{flex:0 0 calc(33% - 10px);height:260px;margin-top:0!important}
+  .rk .n{font-size:70px}.rk .c b{font-size:30px}
+  section.blk{padding:40px 20px}
+}
+@media print{
+  body{font-size:11px}
+  header,.filters,.stagger,.banner,.hero .en,.tools{display:none}
+  .hero{padding:0 0 10px;text-align:left}.hero h1{font-size:20px}
+  section.blk{padding:10px 0}section.blk>h2{font-size:15px;text-align:left;margin-bottom:8px}
+  .card{break-inside:avoid;padding:10px 14px}.card .v{font-size:20px}
+  .tablewrap{overflow:visible;border:none}
+  table{min-width:0}th,tfoot td{position:static}
+  tr.detail{display:none}
+  .sign{display:block}
+  #reviewSec{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">단가산정<small>전기공사 자재</small></div>
+  <nav><a href="#sum">산정현황</a><a href="#reviewSec">검토의견</a><a href="#list">단가산출표</a></nav>
+  <div class="tools">
+    <button id="btnCsv">CSV</button>
+    <button id="btnPrint">인쇄</button>
+    <label class="btn">JSON 불러오기<input type="file" id="fileIn" accept=".json" hidden></label>
+  </div>
+</header>
+
+<div class="hero">
+  <h1>근거 있는 단가,<br>한눈에 확인합니다</h1>
+  <p class="en">Electrical Material Unit Price Estimation</p>
+  <div class="meta" id="meta"></div>
+</div>
+
+<div class="stagger" id="rankcards"></div>
+
+<section class="blk" id="sum">
+  <h2>산정 현황</h2>
+  <div class="banner">초안입니다. 적산 담당자의 원본 대조와 공사팀장의 최종 확정 전이며, 단가는 정해진 순위 순서대로 프로그램이 계산한 값입니다.</div>
+  <div class="cards" id="cards"></div>
+</section>
+
+<section class="blk" id="reviewSec" hidden>
+  <h2>검토의견</h2>
+  <div class="review"><span class="badge-ai">AI 작성 초안</span><div id="review"></div></div>
+</section>
+
+<section class="blk" id="list">
+  <h2>단가산출표</h2>
+  <div class="filters">
+    <select id="fStatus"><option value="">상태 전체</option><option>정상</option><option>산정</option><option>미확인</option></select>
+    <select id="fRank"><option value="">순위 전체</option></select>
+    <select id="fGroup"><option value="">공종 전체</option></select>
+    <input type="search" id="fText" placeholder="품명·규격 검색">
+    <button id="btnReset">초기화</button>
+    <span class="count" id="count"></span>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr id="thead"></tr></thead>
+      <tbody id="tbody"></tbody>
+      <tfoot id="tfoot"></tfoot>
+    </table>
+  </div>
+  <div class="sign" style="margin-top:20px">
+    <h3>검토·승인</h3>
+    <table><thead><tr><th>구분</th><th>직책</th><th>성명</th><th>서명</th><th>일자</th></tr></thead>
+    <tbody><tr><td>원본 대조</td><td>적산 담당자</td><td></td><td></td><td></td></tr>
+    <tr><td>최종 확정</td><td>공사팀장</td><td></td><td></td><td></td></tr></tbody></table>
+  </div>
+</section>
+
+<footer>초안 — 적산 담당자 대조, 공사팀장 확정 전 · 같은 입력이면 같은 결과가 나오는 규칙 기반 계산</footer>
+
+<script>
+window.__DATA__ = {"items": [{"no": 1, "공종": "전선공사", "규격": "2.5㎟", "근거": "01_계약내역서 계약단가", "금액": 5760000, "단위": "m", "비고": [], "상태": "정상", "수량": 12000, "순위": 1, "순위명": "계약단가", "적용단가": 480, "품명": "HFIX 전선"}, {"no": 2, "공종": "전선공사", "규격": "4㎟", "근거": "01_계약내역서 계약단가", "금액": 4500000, "단위": "m", "비고": [], "상태": "정상", "수량": 6000, "순위": 1, "순위명": "계약단가", "적용단가": 750, "품명": "HFIX 전선"}, {"no": 3, "공종": "전선공사", "규격": "6㎟", "근거": "보간 4㎟(계약 750) ~ 10㎟(계약 1,800) → 750+(6-4)/(10-4)×(1,800-750)", "금액": 3850000, "단위": "m", "비고": [], "상태": "산정", "수량": 3500, "순위": 3, "순위명": "보간법", "적용단가": 1100, "품명": "HFIX 전선"}, {"no": 4, "공종": "전선공사", "규격": "10㎟", "근거": "01_계약내역서 계약단가", "금액": 3600000, "단위": "m", "비고": [], "상태": "정상", "수량": 2000, "순위": 1, "순위명": "계약단가", "적용단가": 1800, "품명": "HFIX 전선"}, {"no": 5, "공종": "전선공사", "규격": "16㎟", "근거": "01_계약내역서 계약단가", "금액": 3480000, "단위": "m", "비고": [], "상태": "정상", "수량": 1200, "순위": 1, "순위명": "계약단가", "적용단가": 2900, "품명": "HFIX 전선"}, {"no": 6, "공종": "전선공사", "규격": "25㎟", "근거": "05_물가정보 2026-12 4,600 × 0.85", "금액": 3128000, "단위": "m", "비고": ["보간 불가(한쪽 규격만 있음)"], "상태": "산정", "수량": 800, "순위": 4, "순위명": "물가정보 85%", "적용단가": 3910, "품명": "HFIX 전선"}, {"no": 7, "공종": "전선공사", "규격": "16㎟", "근거": "01_계약내역서 계약단가", "금액": 5880000, "단위": "m", "비고": [], "상태": "정상", "수량": 600, "순위": 1, "순위명": "계약단가", "적용단가": 9800, "품명": "CV케이블 3C"}, {"no": 8, "공종": "전선공사", "규격": "25㎟", "근거": "02_표준단가표 일치", "금액": 7250000, "단위": "m", "비고": [], "상태": "정상", "수량": 500, "순위": 2, "순위명": "표준단가", "적용단가": 14500, "품명": "CV케이블 3C"}, {"no": 9, "공종": "전선공사", "규격": "35㎟", "근거": "보간 25㎟(표준 14,500) ~ 50㎟(계약 27,000) → 14,500+(35-25)/(50-25)×(27,000-14,500)", "금액": 7800000, "단위": "m", "비고": [], "상태": "산정", "수량": 400, "순위": 3, "순위명": "보간법", "적용단가": 19500, "품명": "CV케이블 3C"}, {"no": 10, "공종": "전선공사", "규격": "50㎟", "근거": "01_계약내역서 계약단가", "금액": 8100000, "단위": "m", "비고": [], "상태": "정상", "수량": 300, "순위": 1, "순위명": "계약단가", "적용단가": 27000, "품명": "CV케이블 3C"}, {"no": 11, "공종": "전선공사", "규격": "16㎟", "근거": "03_3사견적 유효견적 최저 B사 20,800/m (2026-11-21)", "금액": 5200000, "단위": "m", "비고": [], "상태": "산정", "수량": 250, "순위": 6, "순위명": "3사견적 최저가", "적용단가": 20800, "품명": "FR-8 내화케이블 3C"}, {"no": 12, "공종": "전선공사", "규격": "4P", "근거": "03_3사견적 유효견적 최저 B사 139,000/박스(305m) (2026-11-22) 박스→m 환산 ÷305", "금액": 2275000, "단위": "m", "비고": [], "상태": "산정", "수량": 5000, "순위": 6, "순위명": "3사견적 최저가", "적용단가": 455, "품명": "UTP CAT6 케이블"}, {"no": 13, "공종": "전선공사", "규격": "PG21", "근거": "04_세금계산서 2026-11-05 (가상)한빛전기자재 최근 1건", "금액": 405000, "단위": "개", "비고": [], "상태": "산정", "수량": 300, "순위": 5, "순위명": "실구매가", "적용단가": 1350, "품명": "케이블 글랜드"}, {"no": 14, "공종": "전선관공사", "규격": "16C", "근거": "01_계약내역서 계약단가", "금액": 3840000, "단위": "본", "비고": [], "상태": "정상", "수량": 800, "순위": 1, "순위명": "계약단가", "적용단가": 4800, "품명": "후강전선관"}, {"no": 15, "공종": "전선관공사", "규격": "22C", "근거": "01_계약내역서 계약단가", "금액": 4140000, "단위": "본", "비고": [], "상태": "정상", "수량": 600, "순위": 1, "순위명": "계약단가", "적용단가": 6900, "품명": "후강전선관"}, {"no": 16, "공종": "전선관공사", "규격": "28C", "근거": "02_표준단가표 일치", "금액": 3800000, "단위": "본", "비고": [], "상태": "정상", "수량": 400, "순위": 2, "순위명": "표준단가", "적용단가": 9500, "품명": "후강전선관"}, {"no": 17, "공종": "전선관공사", "규격": "36C", "근거": "01_계약내역서 계약단가", "금액": 4260000, "단위": "본", "비고": [], "상태": "정상", "수량": 300, "순위": 1, "순위명": "계약단가", "적용단가": 14200, "품명": "후강전선관"}, {"no": 18, "공종": "전선관공사", "규격": "42C", "근거": "보간 36C(계약 14,200) ~ 54C(계약 28,500) → 14,200+(42-36)/(54-36)×(28,500-14,200)", "금액": 3793200, "단위": "본", "비고": [], "상태": "산정", "수량": 200, "순위": 3, "순위명": "보간법", "적용단가": 18966, "품명": "후강전선관"}, {"no": 19, "공종": "전선관공사", "규격": "54C", "근거": "01_계약내역서 계약단가", "금액": 4275000, "단위": "본", "비고": [], "상태": "정상", "수량": 150, "순위": 1, "순위명": "계약단가", "적용단가": 28500, "품명": "후강전선관"}, {"no": 20, "공종": "전선관공사", "규격": "16mm", "근거": "01_계약내역서 계약단가", "금액": 1920000, "단위": "m", "비고": [], "상태": "정상", "수량": 4000, "순위": 1, "순위명": "계약단가", "적용단가": 480, "품명": "CD관"}, {"no": 21, "공종": "전선관공사", "규격": "22mm", "근거": "02_표준단가표 일치", "금액": 1750000, "단위": "m", "비고": [], "상태": "정상", "수량": 2500, "순위": 2, "순위명": "표준단가", "적용단가": 700, "품명": "CD관"}, {"no": 22, "공종": "전선관공사", "규격": "28C", "근거": "04_세금계산서 2026-10-28 (가상)대성전설 최근 1건", "금액": 1020000, "단위": "개", "비고": [], "상태": "산정", "수량": 1500, "순위": 5, "순위명": "실구매가", "적용단가": 680, "품명": "배관지지 클램프"}, {"no": 23, "공종": "트레이공사", "규격": "W300", "근거": "01_계약내역서 계약단가", "금액": 15200000, "단위": "m", "비고": [], "상태": "정상", "수량": 400, "순위": 1, "순위명": "계약단가", "적용단가": 38000, "품명": "케이블트레이(래더형)"}, {"no": 24, "공종": "트레이공사", "규격": "W450", "근거": "보간 W300(계약 38,000) ~ W600(계약 62,000) → 38,000+(450-300)/(600-300)×(62,000-38,000)", "금액": 12500000, "단위": "m", "비고": [], "상태": "산정", "수량": 250, "순위": 3, "순위명": "보간법", "적용단가": 50000, "품명": "케이블트레이(래더형)"}, {"no": 25, "공종": "트레이공사", "규격": "W600", "근거": "01_계약내역서 계약단가", "금액": 9300000, "단위": "m", "비고": [], "상태": "정상", "수량": 150, "순위": 1, "순위명": "계약단가", "적용단가": 62000, "품명": "케이블트레이(래더형)"}, {"no": 26, "공종": "분전반공사", "규격": "12회로", "근거": "02_표준단가표 일치", "금액": 6400000, "단위": "면", "비고": [], "상태": "정상", "수량": 20, "순위": 2, "순위명": "표준단가", "적용단가": 320000, "품명": "옥내분전반 철제"}, {"no": 27, "공종": "분전반공사", "규격": "24회로", "근거": "01_계약내역서 계약단가", "금액": 4480000, "단위": "면", "비고": [], "상태": "정상", "수량": 8, "순위": 1, "순위명": "계약단가", "적용단가": 560000, "품명": "옥내분전반 철제"}, {"no": 28, "공종": "분전반공사", "규격": "STS 400×500×200", "근거": "05_물가정보 2026-12 199,000 × 0.85", "금액": 2537250, "단위": "개", "비고": [], "상태": "산정", "수량": 15, "순위": 4, "순위명": "물가정보 85%", "적용단가": 169150, "품명": "단자함"}, {"no": 29, "공종": "분전반공사", "규격": "3kVA", "근거": "05_물가정보 2026-12 1,250,000 × 0.85", "금액": 2125000, "단위": "대", "비고": [], "상태": "산정", "수량": 2, "순위": 4, "순위명": "물가정보 85%", "적용단가": 1062500, "품명": "UPS"}, {"no": 30, "공종": "조명공사", "규격": "1200mm 20W", "근거": "01_계약내역서 계약단가", "금액": 19800000, "단위": "개", "비고": [], "상태": "정상", "수량": 900, "순위": 1, "순위명": "계약단가", "적용단가": 22000, "품명": "LED 직관등"}, {"no": 31, "공종": "조명공사", "규격": "6인치 20W", "근거": "05_물가정보 2026-12 15,800 × 0.85", "금액": 8058000, "단위": "개", "비고": [], "상태": "산정", "수량": 600, "순위": 4, "순위명": "물가정보 85%", "적용단가": 13430, "품명": "LED 매입등"}, {"no": 32, "공종": "조명공사", "규격": "40W", "근거": "05_물가정보 2026-12 185,000 × 0.85", "금액": 6290000, "단위": "개", "비고": [], "상태": "산정", "수량": 40, "순위": 4, "순위명": "물가정보 85%", "적용단가": 157250, "품명": "LED 방폭등"}, {"no": 33, "공종": "조명공사", "규격": "10W", "근거": "03_3사견적 유효견적 최저 B사 49,500/개 (2026-11-22)", "금액": 5940000, "단위": "개", "비고": ["만료 견적 제외: C사"], "상태": "산정", "수량": 120, "순위": 6, "순위명": "3사견적 최저가", "적용단가": 49500, "품명": "비상조명등 LED"}, {"no": 34, "공종": "배선기구공사", "규격": "15A", "근거": "01_계약내역서 계약단가", "금액": 1200000, "단위": "개", "비고": [], "상태": "정상", "수량": 500, "순위": 1, "순위명": "계약단가", "적용단가": 2400, "품명": "스위치 1구"}, {"no": 35, "공종": "배선기구공사", "규격": "15A", "근거": "01_계약내역서 계약단가", "금액": 2170000, "단위": "개", "비고": [], "상태": "정상", "수량": 700, "순위": 1, "순위명": "계약단가", "적용단가": 3100, "품명": "콘센트 2구 접지형"}, {"no": 36, "공종": "배선기구공사", "규격": "15A", "근거": "05_물가정보 2026-12 5,600 × 0.85", "금액": 380800, "단위": "개", "비고": [], "상태": "산정", "수량": 80, "순위": 4, "순위명": "물가정보 85%", "적용단가": 4760, "품명": "방수형 콘센트 2구"}, {"no": 37, "공종": "접지공사", "규격": "φ14×2400", "근거": "05_물가정보 2026-12 28,000 × 0.85", "금액": 1428000, "단위": "개", "비고": [], "상태": "산정", "수량": 60, "순위": 4, "순위명": "물가정보 85%", "적용단가": 23800, "품명": "접지동봉"}], "summary": {"기준일": "2026-12-18", "상태별건수": {"미확인": 0, "산정": 16, "정상": 21}, "순위별건수": {"3사견적 최저가": 3, "계약단가": 17, "물가정보 85%": 7, "보간법": 4, "실구매가": 2, "표준단가": 4}, "품목수": 37, "합계_산정": 66730250, "합계_전체(미확인 제외)": 187835250, "합계_정상": 121105000}};
+window.__REVIEW__ = "# 검토의견 (AI 작성 초안)\n\n## 요약\n1. 계약내역 37개 품목 중 21건은 계약단가·표준단가로 확정(정상)했고, 16건은 보간·물가정보·실구매가·3사견적 순위로 산정했으며 근거 없는 미확인 품목은 없습니다.\n2. 산정 16건의 내역은 보간 4건, 물가정보 85% 7건, 실구매가 2건, 3사견적 최저가 3건이며, 모두 정해진 순위 순서대로 적용했습니다.\n3. 전체 합계는 187,835,250원이며, 원 단위 버림 때문에 보간·85%·단위환산 품목의 단가를 우선 대조하면 됩니다.\n\n## 미확인 사유\n- 해당 없음 (모든 품목에 근거가 있음)\n\n## 대조 시 참고\n- 원 단위 버림 적용 품목: 보간(No.3 1,100, No.9 19,500, No.18 18,966, No.24 50,000), 물가정보 85%, UTP 케이블 단위 환산(No.12 455).\n- 단가 높낮이 비교와 편차 판정은 하지 않는 기준입니다.\n\n※ AI 작성 초안 — 적산 담당자·공사팀장 확인 필요\n";
+</script>
+<script>
+(function(){
+  var RANKS = ["계약단가","표준단가","보간법","물가정보 85%","실구매가","3사견적 최저가"];
+  var COLORS = ["#243b5a","#3d5f8a","#5a82b0","#7ba0c7","#9db9d6","#bcd0e4"];
+  var CIRC = ["","①","②","③","④","⑤","⑥"];
+  var COLS = [
+    ["no","No","num"],["공종","공종",""],["품명","품명",""],["규격","규격",""],["단위","단위",""],
+    ["수량","수량","num"],["적용단가","적용단가","num"],["금액","금액","num"],
+    ["순위","순위",""],["근거","근거","basis"],["상태","상태",""]
+  ];
+  var data = window.__DATA__, state = {status:"",rank:"",group:"",text:"",sort:"no",dir:1,open:{}};
+  var $ = function(id){return document.getElementById(id)};
+  var fmt = function(n){return n==null?"-":Number(n).toLocaleString("ko-KR")};
+  var esc = function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+
+  function filtered(){
+    var t = state.text.trim().toLowerCase();
+    var rows = data.items.filter(function(i){
+      if(state.status && i["상태"]!==state.status) return false;
+      if(state.rank && String(i["순위"])!==state.rank) return false;
+      if(state.group && i["공종"]!==state.group) return false;
+      if(t && (i["품명"]+" "+i["규격"]).toLowerCase().indexOf(t)<0) return false;
+      return true;
+    });
+    var k = state.sort, d = state.dir;
+    rows.sort(function(a,b){
+      var x=a[k], y=b[k];
+      if(x==null) x = -Infinity; if(y==null) y = -Infinity;
+      if(typeof x==="string") return x.localeCompare(y,"ko")*d;
+      return (x-y)*d;
+    });
+    return rows;
+  }
+
+  function renderCards(){
+    var s = data.summary, sc = s["상태별건수"];
+    var defs = [
+      ["전체 품목", s["품목수"]+"건", "금액 합계(미확인 제외) "+fmt(s["합계_전체(미확인 제외)"])+"원", ""],
+      ["정상 (①②)", sc["정상"]+"건", fmt(s["합계_정상"])+"원", "정상"],
+      ["산정 (③~⑥)", sc["산정"]+"건", fmt(s["합계_산정"])+"원", "산정"],
+      ["미확인", sc["미확인"]+"건", sc["미확인"]?"자료 보완 필요":"입력 누락 없음", "미확인"]
+    ];
+    $("cards").innerHTML = defs.map(function(c){
+      return '<div class="card clickable '+(state.status===c[3]&&c[3]?"on":"")+'" data-st="'+c[3]+'"><div class="k">'+c[0]+'</div><div class="v">'+c[1]+'</div><div class="s">'+c[2]+'</div></div>';
+    }).join("");
+    Array.prototype.forEach.call($("cards").children,function(el){
+      el.onclick=function(){var v=el.getAttribute("data-st"); state.status = (state.status===v?"":v); $("fStatus").value=state.status; render();};
+    });
+  }
+
+  function renderRank(){
+    var cnt = data.summary["순위별건수"];
+    $("rankcards").innerHTML = RANKS.map(function(n,idx){
+      var c = cnt[n]||0;
+      return '<div class="rk '+(c?"":"zero")+' '+(state.rank===String(idx+1)?"on":"")+'" data-r="'+(idx+1)+'"><div class="t">'+n+'</div><div class="n">'+(idx+1)+'</div><div class="c"><b>'+c+'</b><span>건 · '+CIRC[idx+1]+'순위</span></div></div>';
+    }).join("");
+    Array.prototype.forEach.call($("rankcards").children,function(el){
+      el.onclick=function(){var v=el.getAttribute("data-r"); state.rank=(state.rank===v?"":v); $("fRank").value=state.rank; render(); if(state.rank) $("list").scrollIntoView();};
+    });
+  }
+
+  function renderTable(){
+    $("thead").innerHTML = COLS.map(function(c){
+      var arrow = state.sort===c[0] ? (state.dir>0?" ▲":" ▼") : "";
+      return '<th class="'+(c[2]==="num"?"num":"")+'" data-k="'+c[0]+'">'+c[1]+arrow+'</th>';
+    }).join("");
+    Array.prototype.forEach.call($("thead").children,function(th){
+      th.onclick=function(){var k=th.getAttribute("data-k"); if(state.sort===k) state.dir*=-1; else {state.sort=k;state.dir=1;} renderTable();};
+    });
+    var rows = filtered(), sum = 0, miss = 0;
+    $("tbody").innerHTML = rows.length ? rows.map(function(i){
+      if(i["금액"]!=null) sum += i["금액"]; else miss++;
+      var rk = i["순위"]?'<span class="rkc">'+CIRC[i["순위"]]+' '+esc(i["순위명"])+'</span>':'<span class="rkc">-</span>';
+      var main = '<tr class="row" data-no="'+i.no+'">'+
+        '<td class="num">'+i.no+'</td><td>'+esc(i["공종"])+'</td><td>'+esc(i["품명"])+'</td><td>'+esc(i["규격"])+'</td><td>'+esc(i["단위"])+'</td>'+
+        '<td class="num">'+fmt(i["수량"])+'</td><td class="num">'+(i["적용단가"]==null?'<b style="color:var(--bad)">미확인</b>':fmt(i["적용단가"]))+'</td><td class="num">'+fmt(i["금액"])+'</td>'+
+        '<td>'+rk+'</td><td class="basis">'+esc(i["근거"])+'</td><td><span class="chip '+i["상태"]+'">'+i["상태"]+'</span></td></tr>';
+      if(state.open[i.no]){
+        var notes = (i["비고"]||[]).length ? "<br>비고: "+esc(i["비고"].join("; ")) : "";
+        main += '<tr class="detail"><td></td><td colspan="10"><b>근거 상세</b> · '+esc(i["근거"])+'<br>수량 '+fmt(i["수량"])+' × 적용단가 '+fmt(i["적용단가"])+' = 금액 '+fmt(i["금액"])+'원 (원 단위 버림)'+notes+'</td></tr>';
+      }
+      return main;
+    }).join("") : '<tr><td colspan="11" class="empty">조건에 맞는 품목이 없습니다.</td></tr>';
+    Array.prototype.forEach.call($("tbody").querySelectorAll("tr.row"),function(tr){
+      tr.onclick=function(){var n=tr.getAttribute("data-no"); state.open[n]=!state.open[n]; renderTable();};
+    });
+    $("tfoot").innerHTML = '<tr><td colspan="7" style="text-align:right">표시 품목 금액 합계'+(miss?' (단가 미확인 '+miss+'건 제외)':'')+'</td><td class="num">'+fmt(sum)+'</td><td colspan="3"></td></tr>';
+    $("count").textContent = rows.length+" / "+data.items.length+"건 표시 · 행을 누르면 근거 상세";
+  }
+
+  function mdToHtml(md){
+    var lines = md.split(/\r?\n/), out = [], list = null, tbl = [];
+    function endList(){ if(list){out.push("</"+list+">"); list=null;} }
+    function endTbl(){
+      if(!tbl.length) return;
+      var rows = tbl.filter(function(r){return !/^\|?[\s:|-]+\|?$/.test(r)}).map(function(r){return r.replace(/^\||\|$/g,"").split("|").map(function(c){return c.trim()})});
+      out.push("<table><thead><tr>"+rows[0].map(function(c){return "<th>"+inl(c)+"</th>"}).join("")+"</tr></thead><tbody>"+
+        rows.slice(1).map(function(r){return "<tr>"+r.map(function(c){return "<td>"+inl(c)+"</td>"}).join("")+"</tr>"}).join("")+"</tbody></table>");
+      tbl = [];
+    }
+    function inl(s){ return esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/`(.+?)`/g,"<code>$1</code>"); }
+    lines.forEach(function(l){
+      if(/^\s*\|/.test(l)){ endList(); tbl.push(l.trim()); return; } else endTbl();
+      var m;
+      if(/^# /.test(l)) return;
+      if((m=l.match(/^##+ (.*)/))){ endList(); out.push("<h3>"+inl(m[1])+"</h3>"); }
+      else if((m=l.match(/^\d+\. (.*)/))){ if(list!=="ol"){endList(); out.push("<ol>"); list="ol";} out.push("<li>"+inl(m[1])+"</li>"); }
+      else if((m=l.match(/^[-*] (.*)/))){ if(list!=="ul"){endList(); out.push("<ul>"); list="ul";} out.push("<li>"+inl(m[1])+"</li>"); }
+      else if(l.trim()===""){ endList(); }
+      else { endList(); out.push("<p>"+inl(l)+"</p>"); }
+    });
+    endList(); endTbl();
+    return out.join("");
+  }
+
+  function setupFilters(){
+    var ranks = $("fRank"), groups = $("fGroup");
+    ranks.innerHTML = '<option value="">순위 전체</option>'+RANKS.map(function(n,i){return '<option value="'+(i+1)+'">'+CIRC[i+1]+' '+n+'</option>'}).join("");
+    var gs = []; data.items.forEach(function(i){ if(gs.indexOf(i["공종"])<0) gs.push(i["공종"]); });
+    groups.innerHTML = '<option value="">공종 전체</option>'+gs.map(function(g){return '<option>'+esc(g)+'</option>'}).join("");
+    $("fStatus").onchange=function(){state.status=this.value;render()};
+    ranks.onchange=function(){state.rank=this.value;render()};
+    groups.onchange=function(){state.group=this.value;render()};
+    $("fText").oninput=function(){state.text=this.value;renderTable();$("count");};
+    $("btnReset").onclick=function(){state.status=state.rank=state.group=state.text="";$("fStatus").value=$("fRank").value=$("fGroup").value=$("fText").value="";render()};
+  }
+
+  function render(){ renderCards(); renderRank(); renderTable(); }
+
+  function csv(){
+    var head = ["No","공종","품명","규격","단위","수량","적용단가","금액","순위","근거","상태"];
+    var q = function(v){ v = v==null?"":String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+    var lines = [head.join(",")].concat(filtered().map(function(i){
+      return [i.no,i["공종"],i["품명"],i["규격"],i["단위"],i["수량"],i["적용단가"]==null?"미확인":i["적용단가"],i["금액"],i["순위"]?CIRC[i["순위"]]+i["순위명"]:"",i["근거"],i["상태"]].map(q).join(",");
+    }));
+    var blob = new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "단가산출표_"+data.summary["기준일"]+".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  function init(){
+    $("meta").textContent = "기준일 "+data.summary["기준일"]+" · 금액 단위 원 · 부가세 별도 · 원 단위 버림";
+    var rv = window.__REVIEW__;
+    if(rv && rv.trim()){ $("reviewSec").hidden=false; $("review").innerHTML = mdToHtml(rv); } else $("reviewSec").hidden=true;
+    setupFilters(); render();
+  }
+
+  $("btnCsv").onclick = csv;
+  $("btnPrint").onclick = function(){ window.print(); };
+  $("fileIn").onchange = function(){
+    var f = this.files[0]; if(!f) return;
+    var r = new FileReader();
+    r.onload = function(){
+      try{ var d = JSON.parse(r.result); if(!d.items||!d.summary) throw 0; data = d; window.__REVIEW__=""; state.open={}; init(); }
+      catch(e){ alert("단가산출표_초안.json 형식이 아닙니다."); }
+    };
+    r.readAsText(f,"utf-8");
+  };
+  init();
+})();
+</script>
+</body>
+</html>
