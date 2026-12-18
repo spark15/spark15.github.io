@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>기성 내역 검토</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--line:#dde1e8;--text:#1c2330;--sub:#667085;--accent:#1f5fbf;--bad:#b42318;--badbg:#fdecea;--warn:#8a5a00;--warnbg:#fff4d6;--ok:#1d6b3a;--head:#e9eef7}
+@media (prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1d222b;--line:#333a47;--text:#e8ebf1;--sub:#9aa4b5;--accent:#7fb0ff;--bad:#ff9d94;--badbg:#3a201f;--warn:#f0c46a;--warnbg:#38301a;--ok:#7fd49b;--head:#262d39}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "맑은 고딕",sans-serif}
+header,main{max-width:1400px;margin:0 auto;padding:12px 16px}
+h1{font-size:20px;margin:4px 0}h2{font-size:15px;margin:0 0 8px}
+.sub{color:var(--sub);font-size:13px}
+button,select,.file{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer;max-width:100%}
+button.on{background:var(--accent);border-color:var(--accent);color:var(--card);font-weight:700}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.tile b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.meter{position:relative;height:10px;background:var(--head);border-radius:5px;margin:4px 0 10px;overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--accent)}
+.meter i.prev{opacity:.45}
+.chip{display:inline-block;border-radius:4px;padding:0 6px;margin:1px 2px 1px 0;font-size:12px;background:var(--badbg);color:var(--bad);white-space:nowrap}
+.chip.warn{background:var(--warnbg);color:var(--warn)}
+.chip.ok{background:transparent;color:var(--ok)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+th{background:var(--head);white-space:nowrap}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td.hit{background:var(--badbg);color:var(--bad);font-weight:700}
+td.op{min-width:220px}
+.err{color:var(--bad);font-weight:700;white-space:pre-line}
+</style>
+</head>
+<body>
+<header>
+  <h1>기성 내역 검토 <span class="sub">요율·단가·누계·노무 증빙 확인 초안</span></h1>
+  <div class="sub">검토 초안입니다. 물량 확인은 시공팀, 금액 확정은 공무 담당자가 합니다. 이 화면은 인터넷에 연결하지 않으며, 올린 파일은 이 PC 밖으로 나가지 않습니다.</div>
+  <div class="bar" id="cases"></div>
+  <div class="bar">
+    <label class="file">새 자료 5개 올리기 <input type="file" id="upload" accept=".xlsx" multiple></label>
+    <button id="down">검토표 엑셀 받기</button>
+    <button id="downfix">확정 내용 저장(판단_확정.json)</button>
+  </div>
+  <div class="err" id="error"></div>
+</header>
+<main id="main"></main>
+<script>/* 외부 라이브러리 없는 xlsx 읽기/쓰기. Node와 브라우저에서 같이 쓴다. */
+(function (root) {
+  const enc = new TextEncoder(), dec = new TextDecoder();
+
+  async function inflate(data) {
+    const s = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return new Uint8Array(await new Response(s).arrayBuffer());
+  }
+
+  async function unzip(buf) {
+    const b = new Uint8Array(buf), v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    let e = b.length - 22;
+    while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error('엑셀(.xlsx) 파일이 아닙니다.');
+    const files = {};
+    let p = v.getUint32(e + 16, true);
+    for (let i = v.getUint16(e + 10, true); i > 0; i--) {
+      const method = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true);
+      const nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true);
+      const off = v.getUint32(p + 42, true);
+      const name = dec.decode(b.subarray(p + 46, p + 46 + nl));
+      const start = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true);
+      const data = b.subarray(start, start + size);
+      files[name] = dec.decode(method === 8 ? await inflate(data) : data);
+      p += 46 + nl + xl + cl;
+    }
+    return files;
+  }
+
+  const unesc = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&amp;/g, '&');
+  const textOf = x => [...x.replace(/<rPh[\s\S]*?<\/rPh>/g, '').matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map(m => unesc(m[1])).join('');
+  const colIndex = ref => [...ref.match(/[A-Z]+/)[0]].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
+  const attr = (s, k) => { const m = s.match(new RegExp('(?:^|\\s)' + k + '="([^"]*)"')); return m ? unesc(m[1]) : null; };
+
+  /* [{name, rows}] — rows[i][j] 는 엑셀 i+1행 j+1열 */
+  async function read(buf) {
+    const f = await unzip(buf);
+    const ss = [...(f['xl/sharedStrings.xml'] || '').matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m => textOf(m[1]));
+    const rels = {};
+    for (const m of f['xl/_rels/workbook.xml.rels'].matchAll(/<Relationship\s([^>]*?)\/?>/g)) rels[attr(m[1], 'Id')] = attr(m[1], 'Target');
+    return [...f['xl/workbook.xml'].matchAll(/<sheet\s([^>]*?)\/?>/g)].map(m => {
+      const target = rels[attr(m[1], 'r:id')].replace(/^\/?(xl\/)?/, 'xl/');
+      const rows = [];
+      for (const c of f[target].matchAll(/<c\s([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+        const ref = attr(c[1], 'r'), type = attr(c[1], 't'), body = c[2] || '';
+        const raw = (body.match(/<v>([\s\S]*?)<\/v>/) || [])[1];
+        let val;
+        if (type === 'inlineStr') val = textOf(body);
+        else if (raw === undefined) continue;
+        else if (type === 's') val = ss[+raw];
+        else if (type === 'str' || type === 'e') val = unesc(raw);
+        else val = Number(raw);
+        const r = +ref.match(/\d+/)[0] - 1;
+        (rows[r] || (rows[r] = []))[colIndex(ref)] = val;
+      }
+      for (let i = 0; i < rows.length; i++) rows[i] = rows[i] || [];
+      return { name: attr(m[1], 'name'), rows };
+    });
+  }
+
+  const crcTable = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+  const crc32 = d => { let c = 0xffffffff; for (let i = 0; i < d.length; i++) c = crcTable[(c ^ d[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+
+  function zip(files) {
+    const parts = [], central = [];
+    let offset = 0;
+    for (const [name, text] of Object.entries(files)) {
+      const n = enc.encode(name), d = enc.encode(text), crc = crc32(d);
+      const local = new DataView(new ArrayBuffer(30));
+      [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x800, 2], [12, 0x21, 2], [14, crc, 4], [18, d.length, 4], [22, d.length, 4], [26, n.length, 2]]
+        .forEach(([o, val, s]) => s === 4 ? local.setUint32(o, val, true) : local.setUint16(o, val, true));
+      const cen = new DataView(new ArrayBuffer(46));
+      [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x800, 2], [14, 0x21, 2], [16, crc, 4], [20, d.length, 4], [24, d.length, 4], [28, n.length, 2], [42, offset, 4]]
+        .forEach(([o, val, s]) => s === 4 ? cen.setUint32(o, val, true) : cen.setUint16(o, val, true));
+      parts.push(new Uint8Array(local.buffer), n, d);
+      central.push(new Uint8Array(cen.buffer), n);
+      offset += 30 + n.length + d.length;
+    }
+    const csize = central.reduce((s, a) => s + a.length, 0), count = central.length / 2;
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, count, true); end.setUint16(10, count, true);
+    end.setUint32(12, csize, true); end.setUint32(16, offset, true);
+    const all = [...parts, ...central, new Uint8Array(end.buffer)];
+    const out = new Uint8Array(all.reduce((s, a) => s + a.length, 0));
+    let p = 0;
+    for (const a of all) { out.set(a, p); p += a.length; }
+    return out;
+  }
+
+  const esc = s => String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const colName = i => (i >= 26 ? colName(Math.floor(i / 26) - 1) : '') + String.fromCharCode(65 + i % 26);
+
+  /* 스타일 번호: 1 제목, 2 머리글, 3 글자, 4 숫자, 5 입력칸(노랑), 6 줄바꿈, 7 경고 글자, 8 합계 숫자, 9 합계 글자 */
+  const STYLES = '<?xml version="1.0" encoding="UTF-8"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<fonts count="4"><font><sz val="10"/><name val="맑은 고딕"/></font><font><b/><sz val="14"/><name val="맑은 고딕"/></font><font><b/><sz val="10"/><name val="맑은 고딕"/></font><font><sz val="10"/><color rgb="FFC00000"/><name val="맑은 고딕"/></font></fonts>' +
+    '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9E1F2"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/></patternFill></fill></fills>' +
+    '<borders count="2"><border/><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/></border></borders>' +
+    '<cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="10">' +
+    [[0, 0, 0, 0], [0, 1, 0, 0], [0, 2, 2, 1, 'center'], [0, 0, 0, 1], [3, 0, 0, 1], [3, 0, 3, 1], [0, 0, 0, 1, 'left'], [0, 3, 0, 1, 'left'], [3, 2, 2, 1], [0, 2, 2, 1]]
+      .map(([num, font, fill, border, align]) => `<xf numFmtId="${num}" fontId="${font}" fillId="${fill}" borderId="${border}" xfId="0" applyNumberFormat="1"><alignment vertical="center"${align ? ` horizontal="${align}" wrapText="1"` : ''}/></xf>`).join('') +
+    '</cellXfs></styleSheet>';
+
+  /* sheets: [{name, cols:[폭], rows:[[값 | {v,s,f}]], merges:['A1:B1'], landscape}] */
+  function write(sheets) {
+    const files = {};
+    const sheetXml = sh => {
+      const data = sh.rows.map((row, r) => `<row r="${r + 1}">` + (row || []).map((c, i) => {
+        if (c === undefined || c === null) return '';
+        const o = typeof c === 'object' ? c : { v: c };
+        const ref = colName(i) + (r + 1), s = o.s ? ` s="${o.s}"` : '', f = o.f ? `<f>${esc(o.f)}</f>` : '';
+        if (typeof o.v === 'number') return `<c r="${ref}"${s}>${f}<v>${o.v}</v></c>`;
+        if (o.v === undefined || o.v === null || o.v === '') return `<c r="${ref}"${s}/>`;
+        return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${esc(o.v)}</t></is></c>`;
+      }).join('') + '</row>').join('');
+      return '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+        '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +
+        (sh.cols ? '<cols>' + sh.cols.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('') + '</cols>' : '') +
+        `<sheetData>${data}</sheetData>` +
+        (sh.merges && sh.merges.length ? `<mergeCells count="${sh.merges.length}">${sh.merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : '') +
+        '<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>' +
+        `<pageSetup paperSize="9" orientation="${sh.landscape ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+    };
+    const NS = 'http://schemas.openxmlformats.org';
+    files['[Content_Types].xml'] = `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>` +
+      sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') + '</Types>';
+    files['_rels/.rels'] = `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+    files['xl/workbook.xml'] = `<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="${NS}/spreadsheetml/2006/main" xmlns:r="${NS}/officeDocument/2006/relationships"><sheets>` +
+      sheets.map((s, i) => `<sheet name="${esc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') + '</sheets></workbook>';
+    files['xl/_rels/workbook.xml.rels'] = `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="${NS}/package/2006/relationships">` +
+      sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${NS}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') +
+      `<Relationship Id="rId${sheets.length + 1}" Type="${NS}/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+    files['xl/styles.xml'] = STYLES;
+    sheets.forEach((s, i) => files[`xl/worksheets/sheet${i + 1}.xml`] = sheetXml(s));
+    return zip(files);
+  }
+
+  const api = { read, write };
+  if (typeof module !== 'undefined') module.exports = api; else root.XLSXLite = api;
+})(this);
+</script>
+<script>/* 기성 대조·계산 규칙. scripts/run.js 와 web/ 이 같이 쓴다. */
+(function (root) {
+  const floor = x => Math.floor(x + 1e-6);
+  const norm = s => String(s ?? '').normalize('NFKC').toLowerCase().replace(/\s+/g, '').replace(/sq/g, 'mm2');
+  const key = o => [o.품명, o.규격, o.단위].map(norm).join('|');
+  const won = n => Math.round(n).toLocaleString('ko-KR');
+  const qty = n => Number(n.toFixed(3)).toLocaleString('ko-KR');
+  const pct = (a, b) => (b ? (a / b * 100).toFixed(1) + '%' : '-');
+  const sum = (list, f) => list.reduce((s, x) => s + (f(x) || 0), 0);
+
+  function num(v, where) {
+    if (v === undefined || v === '') return 0;
+    const n = typeof v === 'number' ? v : Number(String(v).replace(/,/g, ''));
+    if (!Number.isFinite(n)) throw new Error(`${where}: 숫자가 아닌 값 "${v}"`);
+    return n;
+  }
+
+  /* 머리글 행을 찾아 {열이름: 값, 행} 목록으로. 첫 번째 열이름이 빈 행은 버린다 */
+  function table(sheets, keyCol, columns, file, numeric = []) {
+    for (const sh of sheets) {
+      const h = sh.rows.findIndex(r => columns.every(k => [...r].some(c => norm(c) === norm(k))));
+      if (h < 0) continue;
+      const at = columns.map(k => [...sh.rows[h]].findIndex(c => norm(c) === norm(k)));
+      return sh.rows.slice(h + 1).map((r, i) => {
+        const o = { 행: h + i + 2 };
+        columns.forEach((k, j) => o[k] = r[at[j]]);
+        return o;
+      }).filter(o => String(o[keyCol] ?? '').trim() !== '').map(o => {
+        for (const k of numeric) o[k] = num(o[k], `${file} ${o.행}행 ${k}`);
+        return o;
+      });
+    }
+    throw new Error(`${file}: 머리글(${columns.join(', ')})을 찾지 못했습니다.`);
+  }
+
+  const FILES = { 계약: '01_계약내역서', 신청: '02_기성신청서', 전회: '03_전회기성내역', 요율: '04_요율기준', 출역: '05_출역일보' };
+  const PRICE = ['재료비 단가', '노무비 단가', '경비 단가'];
+
+  /* workbooks: { 계약: sheets, 신청, 전회, 요율, 출역 } */
+  const load = w => ({
+    계약: table(w.계약, '품명', ['번호', '공종', '품명', '규격', '단위', '계약수량', ...PRICE, '금액', '소모잡비대상'], FILES.계약, ['계약수량', ...PRICE, '금액']),
+    신청: table(w.신청, '품명', ['번호', '품명', '규격', '단위', '전회수량', '금회수량', '누계수량', ...PRICE, '금회금액', '누계금액', '요율(%)', '대상금액'], FILES.신청,
+      ['전회수량', '금회수량', '누계수량', ...PRICE, '금회금액', '누계금액', '요율(%)', '대상금액']),
+    투입: table(w.신청, '직종', ['직종', '투입공수', '노임', '금액'], FILES.신청 + ' 노무 투입', ['투입공수', '노임', '금액']),
+    전회: table(w.전회, '품명', ['번호', '품명', '규격', '단위', '누계수량', '누계금액'], FILES.전회, ['누계수량', '누계금액']),
+    요율: table(w.요율, '요율항목', ['요율항목', '산정 기준', '요율(%)'], FILES.요율, ['요율(%)']),
+    출역: table(w.출역, '직종', ['일자', '직종', '성명(가명)', '공수', '노임'], FILES.출역, ['공수', '노임']),
+  });
+
+  /* 같은 품명·규격·단위가 여러 번 나오면 순서대로 짝짓는다 */
+  const index = list => {
+    const seen = new Map();
+    return new Map(list.map(o => {
+      const k = key(o), n = (seen.get(k) || 0) + 1;
+      seen.set(k, n);
+      return [k + '#' + n, o];
+    }));
+  };
+  const price = o => o['재료비 단가'] + o['노무비 단가'] + o['경비 단가'];
+
+  /* judge: AI 판단(연결후보, 직종후보, 대상확인, 검토의견)과 사람 확정(확정연결, 확정직종). 숫자는 받지 않는다 */
+  function analyze(src, judge = {}) {
+    const warnings = [];
+    const rateNames = src.요율.map(r => norm(r.요율항목));
+    const isRate = o => rateNames.includes(norm(o.품명));
+    const contract = index(src.계약.filter(o => !isRate(o)));
+    const claim = index(src.신청.filter(o => !isRate(o)));
+    const prev = index(src.전회.filter(o => !isRate(o)));
+
+    /* 1. 항목 연결 */
+    const pairs = new Map(), used = new Set();
+    for (const [k, c] of contract) if (claim.has(k)) { pairs.set(k, claim.get(k)); used.add(k); }
+    for (const f of judge.확정연결 || []) {
+      const c = [...contract].find(([k, o]) => o.행 === f.계약행 && !pairs.has(k));
+      const a = [...claim].find(([k, o]) => o.행 === f.신청행 && !used.has(k));
+      if (c && a) { pairs.set(c[0], a[1]); used.add(a[0]); a[1].확정 = true; }
+      else warnings.push(`확정연결 무시: 계약 ${f.계약행}행 / 신청 ${f.신청행}행`);
+    }
+
+    function item(k, c, a) {
+      const p = k ? prev.get(k) : null, base = a || c, flags = [];
+      const 전회 = p ? p.누계수량 : 0, 금회 = a ? a.금회수량 : 0, 누계 = 전회 + 금회;
+      const 신청금액 = a ? a.금회금액 : 0;
+      const 재계산 = c ? floor(금회 * price(c)) : null;
+      if (!c) flags.push('계약에 없음');
+      if (!a && 전회 > 0) flags.push('신청서에 행 없음');
+      if (c && a) {
+        if (PRICE.some(n => c[n] !== a[n])) flags.push('계약 단가 불일치');
+        if (a.확정) flags.push('담당자 확정 연결');
+      }
+      if (c && 누계 > c.계약수량 + 1e-9) flags.push('누계 100% 초과');
+      if (a) {
+        /* 계약에 연결되지 않은 행은 전회 내역을 찾을 수 없으므로 전회 비교를 하지 않는다 */
+        if (c && Math.abs(a.전회수량 - 전회) > 1e-9) flags.push('전회 누계 불일치');
+        if (c && a.누계금액 - a.금회금액 !== (p ? p.누계금액 : 0)) flags.push('전회 금액 불일치');
+        if (Math.abs(a.누계수량 - a.전회수량 - a.금회수량) > 1e-9) flags.push('누계수량 오류');
+        if (a.금회금액 !== floor(a.금회수량 * price(a)) || a.누계금액 !== floor(a.누계수량 * price(a))) flags.push('금액 계산 오류');
+      }
+      return { id: a ? 'S' + a.행 : 'K' + c.행, 번호: base.번호, 공종: c ? c.공종 : '', 품명: base.품명, 규격: base.규격, 단위: base.단위,
+        계약: c ? { 행: c.행, 수량: c.계약수량, 단가: price(c), 금액: c.금액, 구성: PRICE.map(n => c[n]) } : null,
+        신청: a ? { 행: a.행, 전회수량: a.전회수량, 전회금액: a.누계금액 - a.금회금액, 누계수량: a.누계수량, 단가: price(a), 구성: PRICE.map(n => a[n]) } : null,
+        대상: !!c && String(c.소모잡비대상 ?? '').trim() !== '',
+        전회행: p?.행, 전회, 전회금액: p ? p.누계금액 : 0, 금회, 누계, 신청금액, 재계산, 차이: 재계산 === null ? null : 신청금액 - 재계산, 표시: flags };
+    }
+    const items = [];
+    for (const [k, c] of contract) items.push(item(k, c, pairs.get(k)));
+    for (const [k, a] of claim) if (!used.has(k)) items.push(item(null, null, a));
+
+    const links = [];
+    for (const l of judge.연결후보 || []) {
+      const c = items.find(i => i.계약?.행 === l.계약행), a = items.find(i => i.신청?.행 === l.신청행);
+      if (c && c === a) { links.push({ ...l, 확정: true }); continue; }
+      if (!c || c.신청 || !a || a.계약) { warnings.push(`연결후보 무시: 계약 ${l.계약행}행 / 신청 ${l.신청행}행`); continue; }
+      c.표시.push(`연결 후보: 신청 ${l.신청행}행`); a.표시.push(`연결 후보: 계약 ${l.계약행}행`);
+      a.대상 = c.대상;
+      links.push({ ...l, 계약항목: c, 신청항목: a });
+    }
+    for (const t of judge.대상확인 || []) {
+      const i = items.find(x => x.계약?.행 === t.계약행);
+      if (i) i.표시.push('소모잡비 대상 확인 필요');
+      else warnings.push(`대상확인 무시: 계약 ${t.계약행}행`);
+    }
+    for (const i of items) i.의견 = judge.검토의견?.[i.id] || '';
+
+    /* 2. 요율 */
+    const claimed = items.filter(i => i.신청), matched = items.filter(i => i.계약 && i.신청);
+    const 기준 = {
+      '직접노무비': { 계약: i => floor(i.금회 * i.계약.구성[1]), 신청: i => floor(i.금회 * i.신청.구성[1]) },
+      '대상 재료비': { 계약: i => (i.대상 ? floor(i.금회 * i.계약.구성[0]) : 0), 신청: i => (i.대상 ? floor(i.금회 * i.신청.구성[0]) : 0) },
+      '직접비': { 계약: i => i.재계산, 신청: i => floor(i.금회 * i.신청.단가) },
+    };
+    const unmatched = claimed.filter(i => !i.계약);
+    const rateRows = src.신청.filter(isRate);
+    const rates = src.요율.map(r => {
+      const name = norm(r.요율항목), f = 기준[r['산정 기준']];
+      if (!f) throw new Error(`04_요율기준 ${r.행}행: 산정 기준은 ${Object.keys(기준).join(', ')} 중 하나여야 합니다.`);
+      const c = src.계약.find(o => norm(o.품명) === name), a = rateRows.find(o => norm(o.품명) === name);
+      const p = src.전회.find(o => norm(o.품명) === name);
+      const 재계산대상 = sum(matched, f.계약), 신청내역대상 = sum(claimed, f.신청);
+      const 재계산 = floor(재계산대상 * r['요율(%)'] / 100), flags = [], notes = [];
+      const 신청액 = a ? a.금회금액 : 0, 전회금액 = p ? p.누계금액 : 0;
+      if (!a) flags.push('신청서에 행 없음');
+      else {
+        if (a['요율(%)'] !== r['요율(%)']) flags.push('요율 불일치');
+        if (a.대상금액 !== 신청내역대상) {
+          flags.push('대상금액 구성 불일치');
+          const gap = a.대상금액 - 신청내역대상;
+          const extra = r['산정 기준'] === '대상 재료비' && claimed.find(i => !i.대상 && floor(i.금회 * i.신청.구성[0]) === gap);
+          const others = sum(rateRows.filter(o => o !== a), o => o.금회금액);
+          notes.push(`신청 내역 합계 ${won(신청내역대상)}보다 ${won(gap)} 다름` +
+            (extra ? ` (비대상 ${extra.품명} 재료비와 같음)` : gap > 0 && gap === others ? ' (다른 요율항목 금액 합과 같음)' : ''));
+        }
+        if (재계산대상 !== 신청내역대상) notes.push('계약 단가 적용 시 대상금액이 달라짐(단가 차이·미확정 항목)');
+        if (신청액 !== floor(a.대상금액 * a['요율(%)'] / 100)) flags.push('금액 계산 오류');
+        if (a.누계금액 - a.금회금액 !== 전회금액) flags.push('전회 누계 불일치');
+        if (신청액 !== 재계산) flags.push('재계산액과 다름');
+      }
+      if (c && 전회금액 + 신청액 > c.금액) flags.push('누계 100% 초과');
+      if (unmatched.length) notes.push(`미확정 ${unmatched.map(i => i.품명).join(', ')} 는 재계산에서 제외`);
+      return { id: '요율:' + r.요율항목, 항목: r.요율항목, 기준: r['산정 기준'], 신청대상: a ? a.대상금액 : null, 재계산대상, 계약요율: r['요율(%)'], 신청요율: a ? a['요율(%)'] : null,
+        계약금액: c ? c.금액 : null, 전회금액, 신청액, 재계산, 차이: 신청액 - 재계산, 표시: flags, 참고: notes, 행: a?.행, 기준행: r.행, 의견: judge.검토의견?.['요율:' + r.요율항목] || '' };
+    });
+
+    /* 3. 노무비 증빙 */
+    const seen = new Map(), dups = [];
+    for (const o of src.출역) {
+      const k = [o.일자, o.직종, o['성명(가명)']].map(norm).join('|');
+      if (seen.has(k)) dups.push({ ...o, 첫행: seen.get(k) }); else seen.set(k, o.행);
+    }
+    const evidence = new Map();
+    for (const o of src.출역) {
+      const k = norm(o.직종);
+      if (!evidence.has(k)) evidence.set(k, { 직종: o.직종, 공수: 0, 금액: 0, 노임: new Set(), 행수: 0 });
+      const g = evidence.get(k);
+      g.공수 += o.공수; g.금액 += floor(o.공수 * o.노임); g.노임.add(o.노임); g.행수++;
+    }
+    const taken = new Set();
+    const labor = src.투입.map(t => {
+      const fixed = (judge.확정직종 || []).find(x => norm(x.신청직종) === norm(t.직종));
+      const k = norm(fixed ? fixed.증빙직종 : t.직종), g = evidence.get(k);
+      if (g) taken.add(k);
+      const flags = [];
+      if (fixed && g) flags.push('담당자 확정 연결');
+      if (!g) flags.push('증빙 없음');
+      else {
+        if (Math.abs(t.투입공수 - g.공수) > 1e-9) flags.push('공수 불일치');
+        if (g.노임.size !== 1 || !g.노임.has(t.노임)) flags.push('노임 불일치');
+        if (t.금액 !== g.금액) flags.push('금액 불일치');
+        if (dups.some(d => norm(d.직종) === k)) flags.push('출역 중복 의심');
+      }
+      if (t.금액 !== floor(t.투입공수 * t.노임)) flags.push('금액 계산 오류');
+      return { id: '직종:' + t.직종, 직종: t.직종, 신청공수: t.투입공수, 증빙공수: g ? g.공수 : null, 신청노임: t.노임, 증빙노임: g ? [...g.노임] : [], 신청액: t.금액, 증빙액: g ? g.금액 : null,
+        표시: flags, 행: t.행 };
+    });
+    for (const [k, g] of evidence) if (!taken.has(k))
+      labor.push({ id: '직종:' + g.직종, 직종: g.직종, 신청공수: null, 증빙공수: g.공수, 신청노임: null, 증빙노임: [...g.노임], 신청액: null, 증빙액: g.금액,
+        표시: ['신청 투입표에 없음', ...(dups.some(d => norm(d.직종) === k) ? ['출역 중복 의심'] : [])] });
+    const tradeLinks = [];
+    for (const l of judge.직종후보 || []) {
+      const a = labor.find(x => x.직종 === l.신청직종 && x.증빙공수 === null), b = labor.find(x => x.직종 === l.증빙직종 && x.신청공수 === null);
+      if (!a || !b) { if (!(judge.확정직종 || []).some(x => x.신청직종 === l.신청직종)) warnings.push(`직종후보 무시: ${l.신청직종} / ${l.증빙직종}`); continue; }
+      a.표시.push(`후보: ${b.직종}`); b.표시.push(`후보: ${a.직종}`);
+      tradeLinks.push(l);
+    }
+    for (const l of labor) l.의견 = judge.검토의견?.[l.id] || '';
+
+    /* 4. 요약·확인 목록 */
+    const 계약금액 = sum(src.계약, o => o.금액), 전회누계 = sum(src.전회, o => o.누계금액);
+    const 신청액 = sum(src.신청, o => o.금회금액);
+    const 재계산액 = sum(items, i => i.재계산) + sum(rates, r => r.재계산);
+    const summary = { 계약금액, 전회누계, 신청액, 재계산액, 차이: 신청액 - 재계산액, 미확정신청액: sum(unmatched, i => i.신청금액),
+      신청누계율: pct(전회누계 + 신청액, 계약금액), 재계산누계율: pct(전회누계 + 재계산액, 계약금액),
+      내역노무비: sum(matched, i => floor(i.금회 * i.계약.구성[1])), 투입노무비: sum(src.투입, t => t.금액), 증빙노무비: sum([...evidence.values()], g => g.금액) };
+
+    const checks = [];
+    const add = (유형, 항목, 내용, 위치) => checks.push({ 유형, 항목, 내용, 위치 });
+    for (const i of items) {
+      const name = `${i.품명} ${i.규격}`, where = [i.계약 && `계약 ${i.계약.행}행`, i.신청 && `신청 ${i.신청.행}행`, i.전회행 && `전회 ${i.전회행}행`].filter(Boolean).join(' / ');
+      for (const f of i.표시) {
+        if (f === '계약 단가 불일치') add(f, name, ['재료비', '노무비', '경비'].map((n, k) => i.계약.구성[k] !== i.신청.구성[k] && `${n} ${won(i.계약.구성[k])} → ${won(i.신청.구성[k])}`).filter(Boolean).join(', '), where);
+        else if (f === '누계 100% 초과') add(f, name, `누계 ${qty(i.누계)} / 계약 ${qty(i.계약.수량)} (${pct(i.누계, i.계약.수량)})`, where);
+        else if (f === '전회 누계 불일치') add(f, name, `신청 전회 ${qty(i.신청.전회수량)} / 전회 내역 ${qty(i.전회)}`, where);
+        else if (f === '전회 금액 불일치') add(f, name, `신청(누계−금회) ${won(i.신청.전회금액)} / 전회 내역 ${won(i.전회금액)}`, where);
+        else if (f === '누계수량 오류') add(f, name, `신청 누계 ${qty(i.신청.누계수량)} ≠ 전회 ${qty(i.신청.전회수량)} + 금회 ${qty(i.금회)}`, where);
+        else if (f === '금액 계산 오류') add(f, name, `신청 금회금액 ${won(i.신청금액)} / 수량×신청단가 ${won(floor(i.금회 * i.신청.단가))}`, where);
+        else if (f === '계약에 없음') add(f, name, `신청액 ${won(i.신청금액)} (재계산 미확인)` + (i.신청.전회수량 ? `, 신청 전회수량 ${qty(i.신청.전회수량)}` : ''), where);
+        else if (f === '신청서에 행 없음') add(f, name, `전회 누계 ${qty(i.전회)} 있음`, where);
+        else if (f === '소모잡비 대상 확인 필요') add(f, name, judge.대상확인.find(t => t.계약행 === i.계약.행).이유, where);
+      }
+    }
+    for (const l of links.filter(l => !l.확정)) add('같은 품목인지 확인', `${l.계약항목.품명} ${l.계약항목.규격} ↔ ${l.신청항목.품명} ${l.신청항목.규격}`, l.이유, `계약 ${l.계약행}행 / 신청 ${l.신청행}행`);
+    for (const r of rates) for (const f of r.표시) add(f, r.항목,
+      f === '요율 불일치' ? `계약 ${r.계약요율}% / 신청 ${r.신청요율}%` :
+      f === '대상금액 구성 불일치' ? r.참고[0] :
+      f === '재계산액과 다름' ? `신청 ${won(r.신청액)} / 재계산 ${won(r.재계산)}` :
+      f === '누계 100% 초과' ? `누계 ${won(r.전회금액 + r.신청액)} / 계약 ${won(r.계약금액)}` : f, `신청 ${r.행 ?? '-'}행 / 요율기준 ${r.기준행}행`);
+    for (const l of labor) for (const f of l.표시.filter(f => !f.startsWith('후보') && f !== '담당자 확정 연결' && f !== '출역 중복 의심')) add(f, l.직종,
+      f === '공수 불일치' ? `신청 ${qty(l.신청공수)} / 증빙 ${qty(l.증빙공수)}` :
+      f === '노임 불일치' ? `신청 ${won(l.신청노임)} / 증빙 ${l.증빙노임.map(won).join(', ')}` :
+      f === '금액 불일치' ? `신청 ${won(l.신청액)} / 증빙 ${won(l.증빙액)}` :
+      f === '증빙 없음' ? `${qty(l.신청공수)}공수 ${won(l.신청액)}원` :
+      f === '신청 투입표에 없음' ? `증빙 ${qty(l.증빙공수)}공수` : f, l.행 ? `노무 투입 ${l.행}행` : '출역일보');
+    for (const l of tradeLinks) add('같은 직종인지 확인', `${l.신청직종} ↔ ${l.증빙직종}`, l.이유, '노무 투입 / 출역일보');
+    for (const d of dups) add('출역 중복 의심', `${d.직종} ${d['성명(가명)']}`, `${d.일자} 두 번 기재 (합계에 포함됨)`, `출역일보 ${d.첫행}행 / ${d.행}행`);
+
+    const count = {};
+    for (const c of checks) count[c.유형] = (count[c.유형] || 0) + 1;
+    return { items, rates, labor, links, summary, checks, count, warnings };
+  }
+
+  function buildSheets(res, title) {
+    const H = v => ({ v, s: 2 }), T = v => ({ v: v ?? '', s: 6 }), W = v => ({ v: v ?? '', s: 7 });
+    const N = v => (v === null || v === undefined ? T('-') : Number.isInteger(v) ? { v, s: 4 } : T(String(Number(v.toFixed(3)))));
+    const s = res.summary;
+    const sign = [[], [H('구분'), H('담당'), H('성명'), H('확인일')], [T('물량 확인'), T('시공팀'), T(''), T('')], [T('공무 확인 (단가·요율·증빙·금액)'), T('공무 담당'), T(''), T('')]];
+    const head = (name, note) => [[{ v: `${title} ${name}`, s: 1 }], [note], []];
+
+    const summary = { name: '요약', cols: [28, 34, 60, 34], merges: ['A1:D1'], rows: [
+      ...head('기성 검토 요약 (초안)', '기성금액 확정 전의 초안입니다. 단위: 원'),
+      [H('항목'), H('값')],
+      [T('계약 금액'), N(s.계약금액)], [T('전회 누계 기성'), N(s.전회누계)], [T('금회 신청액'), N(s.신청액)], [T('금회 재계산액 (계약 단가·요율)'), N(s.재계산액)],
+      [T('신청 − 재계산'), N(s.차이)], [T('계약에 없는 항목 신청액(미확정)'), N(s.미확정신청액)],
+      [T('누계 기성율 (신청 기준)'), T(s.신청누계율)], [T('누계 기성율 (재계산 기준)'), T(s.재계산누계율)],
+      [T('참고: 금회 내역 노무비 (계약 단가)'), N(s.내역노무비)], [T('참고: 신청 노무 투입액'), N(s.투입노무비)], [T('참고: 출역일보 증빙액'), N(s.증빙노무비)],
+      [], [H('확인 필요 유형'), H('건수')], ...Object.entries(res.count).map(([k, v]) => [T(k), N(v)]), [{ v: '확인 필요 합계', s: 9 }, { v: res.checks.length, s: 8 }],
+      [], [H('확인 필요 유형'), H('항목'), H('내용'), H('위치')], ...res.checks.map(c => [T(c.유형), T(c.항목), T(c.내용), T(c.위치)]), ...sign,
+    ] };
+
+    const cols = ['No', '공종', '품명', '규격', '단위', '계약 수량', '계약 단가', '계약 금액', '전회 누계수량', '금회수량', '누계수량', '누계 기성율', '신청 금액', '재계산 금액', '차이', '판정', '검토의견 (AI 초안)', '시공팀 확인 물량', '출처(행)'];
+    const items = { name: '항목 검토', landscape: true, cols: [5, 11, 22, 17, 5, 9, 10, 13, 9, 9, 9, 8, 13, 13, 11, 24, 40, 11, 16], merges: ['A1:S1'], rows: [
+      ...head('항목 검토', '누계수량 = 전회 기성 내역 + 금회. 재계산 금액 = 금회수량 × 계약 단가. 단위: 원'),
+      cols.map(H),
+      ...res.items.map((i, n) => [N(n + 1), T(i.공종), T(i.품명), T(i.규격), T(i.단위), N(i.계약?.수량 ?? null), N(i.계약?.단가 ?? null), N(i.계약?.금액 ?? null),
+        N(i.전회), N(i.금회), N(i.누계), T(i.계약 ? pct(i.누계, i.계약.수량) : '-'), N(i.신청금액), i.재계산 === null ? W('미확인') : N(i.재계산), N(i.차이),
+        W(i.표시.join('\n')), T(i.의견), { v: '', s: 5 }, T([i.계약 && `계약 ${i.계약.행}`, i.신청 && `신청 ${i.신청.행}`, i.전회행 && `전회 ${i.전회행}`].filter(Boolean).join(' / '))]),
+      [{ v: '', s: 9 }, { v: '합계', s: 9 }, ...Array(5).fill({ v: '', s: 9 }), { v: sum(res.items, i => i.계약?.금액), s: 8 }, ...Array(4).fill({ v: '', s: 9 }),
+        { v: sum(res.items, i => i.신청금액), s: 8 }, { v: sum(res.items, i => i.재계산), s: 8 }, { v: sum(res.items, i => i.차이), s: 8 }, ...Array(4).fill({ v: '', s: 9 })],
+      ...sign,
+    ] };
+
+    const rates = { name: '요율 검토', landscape: true, cols: [12, 12, 14, 14, 9, 9, 13, 13, 11, 22, 46, 40], merges: ['A1:L1'], rows: [
+      ...head('요율 검토', '재계산액 = 재계산 대상금액 × 계약 요율 (원 미만 절사)'),
+      ['요율항목', '적용 대상', '신청 대상금액', '재계산 대상금액', '계약 요율(%)', '신청 요율(%)', '신청액', '재계산액', '차이', '판정', '참고', '검토의견 (AI 초안)'].map(H),
+      ...res.rates.map(r => [T(r.항목), T(r.기준), N(r.신청대상), N(r.재계산대상), N(r.계약요율), N(r.신청요율), N(r.신청액), N(r.재계산), N(r.차이), W(r.표시.join('\n')), T(r.참고.join('\n')), T(r.의견)]),
+      [{ v: '합계', s: 9 }, ...Array(5).fill({ v: '', s: 9 }), { v: sum(res.rates, r => r.신청액), s: 8 }, { v: sum(res.rates, r => r.재계산), s: 8 }, { v: sum(res.rates, r => r.차이), s: 8 }, ...Array(3).fill({ v: '', s: 9 })],
+      ...sign,
+    ] };
+
+    const labor = { name: '노무비 증빙', landscape: true, cols: [20, 10, 10, 9, 12, 16, 14, 14, 12, 24, 44], merges: ['A1:K1'], rows: [
+      ...head('노무비 증빙', '증빙 = 출역일보 집계 (금액 = 공수 × 노임). 증빙의 진위는 판단하지 않습니다.'),
+      ['직종', '신청 공수', '증빙 공수', '차이', '신청 노임', '증빙 노임', '신청액', '증빙액', '차이', '판정', '검토의견 (AI 초안)'].map(H),
+      ...res.labor.map(l => [T(l.직종), N(l.신청공수), N(l.증빙공수), N(l.신청공수 !== null && l.증빙공수 !== null ? l.신청공수 - l.증빙공수 : null),
+        N(l.신청노임), T(l.증빙노임.map(won).join(', ') || '-'), N(l.신청액), N(l.증빙액), N(l.신청액 !== null && l.증빙액 !== null ? l.신청액 - l.증빙액 : null), W(l.표시.join('\n')), T(l.의견)]),
+      ...sign,
+    ] };
+    return [summary, items, rates, labor];
+  }
+
+  const api = { FILES, load, analyze, buildSheets, norm };
+  if (typeof module !== 'undefined') module.exports = api; else root.Gisung = api;
+})(this);
+</script>
+<script>
+const DATA = [{"title":"건축","books":{"계약":[{"name":"계약내역서","rows":[["계약 내역서 — 공사명: OO 신축공사 / 협력사: OO / 공종: 수장공사"],[],[],["번호","공종","품명","규격","단위","계약수량","재료비 단가","노무비 단가","경비 단가","금액","소모잡비대상"],[1,"수장공사","경량철골 벽틀","65형","㎡",1800,7200,8900,200,29340000,"O"],[2,"수장공사","경량철골 천장틀","M-BAR","㎡",2400,6100,7800,150,33720000,"O"],[3,"수장공사","석고보드 붙임","9.5T 2겹","㎡",3200,5400,6300,100,37760000,"O"],[4,"수장공사","방화 석고보드 붙임","12.5T 2겹","㎡",950,8800,7100,120,15219000,"O"],[5,"수장공사","글라스울 단열재 충전","50T 24K","㎡",1750,4300,2600,50,12162500,"O"],[6,"수장공사","천장 흡음텍스","300×600×12T","㎡",2100,7600,5200,100,27090000,"O"],[7,"수장공사","점검구 설치","450×450","개",64,18500,12000,500,1984000],[8,"수장공사","커튼박스","W180×H150","m",420,11200,9600,200,8820000],[9,"수장공사","몰딩 설치","PVC 15mm","m",2600,900,1800,30,7098000],[10,"수장공사","걸레받이","PVC H100","m",1900,1500,2100,40,6916000],[11,"수장공사","PVC 타일 붙임","3T 450×450","㎡",1300,13800,6900,150,27105000],[12,"수장공사","이중바닥","H150 액세스플로어","㎡",380,42000,11500,600,20558000],[13,"수장공사","공구손료","직접노무비의 3%","식",1,"",3117750,"",3117750],[14,"수장공사","소모잡비","대상 재료비의 2%","식",1,1534500,"","",1534500],[15,"수장공사","공과잡비","직접비의 3%","식",1,6833175,"","",6833175]]}],"신청":[{"name":"기성신청서","rows":[["2026년 11월 기성 신청서 — 공사명: OO 신축공사 / 협력사: OO / 공종: 수장공사"],[],[],["번호","품명","규격","단위","전회수량","금회수량","누계수량","재료비 단가","노무비 단가","경비 단가","금회금액","누계금액","요율(%)","대상금액"],[1,"경량철골 벽틀","65형","㎡",900,420,1320,7200,8900,200,6846000,21516000],[2,"경량철골 천장틀","M-BAR","㎡",1100,560,1660,6100,7800,150,7868000,23323000],[3,"석고보드 설치","9.5T×2PLY","㎡",1400,780,2180,5400,6300,100,9204000,25724000],[4,"방화 석고보드 붙임","12.5T 2겹","㎡",400,310,710,8800,7100,120,4966200,11374200],[5,"글라스울 단열재 충전","50T 24K","㎡",800,450,1250,4300,2600,50,3127500,8687500],[6,"천장 흡음텍스","300×600×12T","㎡",850,640,1490,7600,5800,100,8640000,20115000],[7,"점검구 설치","450×450","개",24,44,68,18500,12000,500,1364000,2108000],[8,"커튼박스","W180×H150","m",180,140,320,11200,9600,200,2940000,6720000],[9,"몰딩 설치","PVC 15mm","m",1100,800,1900,900,1800,30,2184000,5187000],[10,"걸레받이","PVC H100","m",700,650,1350,1500,2100,40,2366000,4914000],[11,"PVC 타일 붙임","3T 450×450","㎡",500,420,920,13800,6900,150,8757000,19182000],[12,"이중바닥","H150 액세스플로어","㎡",200,120,320,42000,11500,600,6492000,17312000],[13,"공구손료","","식","","","","","","",1452900,2826480,5,29058000],[14,"소모잡비","","식","","","","","","",403580,1086980,2,20179000],[15,"공과잡비","","식","","","","","","",1942641,4961391,3,64754700]]},{"name":"노무 투입","rows":[["직종별 투입 공수 (2026년 11월)"],[],[],["직종","투입공수","노임","금액"],["내장공",68,245000,16660000],["보통인부",48,165000,7920000],["수장공",32,232000,7424000]]}],"전회":[{"name":"전회기성내역","rows":[["2026년 10월까지 누계 기성 — 공사명: OO 신축공사 / 협력사: OO / 공종: 수장공사"],[],[],["번호","품명","규격","단위","누계수량","누계금액"],[1,"경량철골 벽틀","65형","㎡",900,14670000],[2,"경량철골 천장틀","M-BAR","㎡",1100,15455000],[3,"석고보드 붙임","9.5T 2겹","㎡",1400,16520000],[4,"방화 석고보드 붙임","12.5T 2겹","㎡",400,6408000],[5,"글라스울 단열재 충전","50T 24K","㎡",800,5560000],[6,"천장 흡음텍스","300×600×12T","㎡",850,10965000],[7,"점검구 설치","450×450","개",24,744000],[8,"커튼박스","W180×H150","m",180,3780000],[9,"몰딩 설치","PVC 15mm","m",1000,2730000],[10,"걸레받이","PVC H100","m",700,2548000],[11,"PVC 타일 붙임","3T 450×450","㎡",500,10425000],[12,"이중바닥","H150 액세스플로어","㎡",200,10820000],[13,"공구손료","","식","",1373580],[14,"소모잡비","","식","",683400],[15,"공과잡비","","식","",3018750]]}],"요율":[{"name":"요율기준","rows":[["요율 기준 (가상값) — 수장공사"],[],[],["요율항목","산정 기준","요율(%)"],["공구손료","직접노무비",3],["소모잡비","대상 재료비",2],["공과잡비","직접비",3]]}],"출역":[{"name":"출역일보","rows":[["출역일보 2026년 11월 — 공사명: OO 신축공사 / 협력사: OO / 공종: 수장공사"],[],[],["일자","직종","성명(가명)","공수","노임"],["2026-11-02","내장공","작업자01",1,245000],["2026-11-02","내장공","작업자02",1,245000],["2026-11-02","내장공","작업자03",1,245000],["2026-11-02","보통인부","작업자05",1,165000],["2026-11-02","보통인부","작업자06",1,165000],["2026-11-02","보통인부","작업자07",1,165000],["2026-11-02","수장공","작업자08",1,232000],["2026-11-02","수장공","작업자09",1,232000],["2026-11-03","내장공","작업자01",1,245000],["2026-11-03","내장공","작업자02",1,245000],["2026-11-03","내장공","작업자04",1,245000],["2026-11-03","보통인부","작업자05",1,165000],["2026-11-03","보통인부","작업자06",1,165000],["2026-11-03","수장공","작업자08",1,232000],["2026-11-03","수장공","작업자09",1,232000],["2026-11-04","내장공","작업자01",1,245000],["2026-11-04","내장공","작업자03",1,245000],["2026-11-04","내장공","작업자04",0.5,245000],["2026-11-04","보통인부","작업자05",1,165000],["2026-11-04","보통인부","작업자07",1,165000],["2026-11-04","수장공","작업자08",1,232000],["2026-11-05","내장공","작업자02",1,245000],["2026-11-05","내장공","작업자03",0.5,245000],["2026-11-05","내장공","작업자04",1,245000],["2026-11-05","보통인부","작업자06",1,165000],["2026-11-05","보통인부","작업자07",0.5,165000],["2026-11-05","수장공","작업자09",1,232000],["2026-11-06","내장공","작업자01",1,245000],["2026-11-06","내장공","작업자02",0.5,245000],["2026-11-06","내장공","작업자03",1,245000],["2026-11-06","내장공","작업자04",1,245000],["2026-11-06","보통인부","작업자05",1,165000],["2026-11-06","보통인부","작업자06",0.5,165000],["2026-11-06","보통인부","작업자07",1,165000],["2026-11-06","수장공","작업자08",1,232000],["2026-11-06","수장공","작업자09",0.5,232000],["2026-11-09","내장공","작업자01",0.5,245000],["2026-11-09","내장공","작업자02",1,245000],["2026-11-09","내장공","작업자03",1,245000],["2026-11-09","내장공","작업자04",1,245000],["2026-11-09","보통인부","작업자05",0.5,165000],["2026-11-09","보통인부","작업자06",1,165000],["2026-11-09","보통인부","작업자07",1,165000],["2026-11-09","수장공","작업자08",0.5,232000],["2026-11-09","수장공","작업자09",1,232000],["2026-11-10","내장공","작업자01",1,245000],["2026-11-10","내장공","작업자02",1,245000],["2026-11-10","내장공","작업자03",1,245000],["2026-11-10","내장공","작업자04",1,245000],["2026-11-10","보통인부","작업자05",1,165000],["2026-11-10","보통인부","작업자06",1,165000],["2026-11-10","보통인부","작업자07",1,165000],["2026-11-10","수장공","작업자08",1,232000],["2026-11-10","수장공","작업자09",1,232000],["2026-11-11","내장공","작업자01",1,245000],["2026-11-11","내장공","작업자02",1,245000],["2026-11-11","내장공","작업자03",1,245000],["2026-11-11","보통인부","작업자05",1,165000],["2026-11-11","보통인부","작업자06",1,165000],["2026-11-11","보통인부","작업자07",1,165000],["2026-11-11","수장공","작업자08",1,232000],["2026-11-11","수장공","작업자09",1,232000],["2026-11-12","내장공","작업자01",1,245000],["2026-11-12","내장공","작업자02",1,245000],["2026-11-12","내장공","작업자04",1,245000],["2026-11-12","보통인부","작업자05",1,165000],["2026-11-12","보통인부","작업자06",1,165000],["2026-11-12","수장공","작업자08",1,232000],["2026-11-12","수장공","작업자09",1,232000],["2026-11-13","내장공","작업자01",1,245000],["2026-11-13","내장공","작업자03",1,245000],["2026-11-13","내장공","작업자04",1,245000],["2026-11-13","보통인부","작업자05",1,165000],["2026-11-13","보통인부","작업자07",1,165000],["2026-11-13","수장공","작업자08",1,232000],["2026-11-16","내장공","작업자02",1,245000],["2026-11-16","내장공","작업자03",1,245000],["2026-11-16","내장공","작업자04",1,245000],["2026-11-16","보통인부","작업자06",1,165000],["2026-11-16","보통인부","작업자07",1,165000],["2026-11-16","수장공","작업자09",1,232000],["2026-11-17","내장공","작업자01",1,245000],["2026-11-17","내장공","작업자02",1,245000],["2026-11-17","내장공","작업자03",1,245000],["2026-11-17","내장공","작업자04",0.5,245000],["2026-11-17","보통인부","작업자05",1,165000],["2026-11-17","보통인부","작업자06",1,165000],["2026-11-17","보통인부","작업자07",1,165000],["2026-11-17","수장공","작업자08",1,232000],["2026-11-17","수장공","작업자09",1,232000],["2026-11-18","내장공","작업자01",1,245000],["2026-11-18","내장공","작업자02",1,245000],["2026-11-18","내장공","작업자03",0.5,245000],["2026-11-18","내장공","작업자04",1,245000],["2026-11-18","보통인부","작업자05",1,165000],["2026-11-18","보통인부","작업자06",1,165000],["2026-11-18","보통인부","작업자07",0.5,165000],["2026-11-18","수장공","작업자08",1,232000],["2026-11-18","수장공","작업자09",1,232000],["2026-11-19","내장공","작업자01",1,245000],["2026-11-19","내장공","작업자02",0.5,245000],["2026-11-19","내장공","작업자03",1,245000],["2026-11-19","내장공","작업자04",1,245000],["2026-11-19","보통인부","작업자05",1,165000],["2026-11-19","보통인부","작업자06",0.5,165000],["2026-11-19","보통인부","작업자07",1,165000],["2026-11-19","수장공","작업자08",1,232000],["2026-11-19","수장공","작업자09",0.5,232000],["2026-11-20","내장공","작업자01",0.5,245000],["2026-11-20","내장공","작업자02",1,245000],["2026-11-20","내장공","작업자03",1,245000],["2026-11-20","보통인부","작업자05",0.5,165000],["2026-11-20","보통인부","작업자06",1,165000],["2026-11-20","보통인부","작업자07",1,165000],["2026-11-20","수장공","작업자08",0.5,232000],["2026-11-20","수장공","작업자09",1,232000],["2026-11-23","내장공","작업자01",1,245000],["2026-11-23","내장공","작업자02",1,245000],["2026-11-23","내장공","작업자04",1,245000],["2026-11-23","보통인부","작업자05",1,165000],["2026-11-23","보통인부","작업자06",1,165000],["2026-11-23","수장공","작업자08",1,232000],["2026-11-23","수장공","작업자09",1,232000],["2026-11-24","내장공","작업자01",1,245000],["2026-11-24","내장공","작업자03",1,245000],["2026-11-24","내장공","작업자04",1,245000],["2026-11-24","보통인부","작업자05",1,165000],["2026-11-24","보통인부","작업자07",1,165000],["2026-11-24","수장공","작업자08",1,232000],["2026-11-25","내장공","작업자02",1,245000],["2026-11-25","내장공","작업자03",1,245000],["2026-11-25","내장공","작업자04",1,245000],["2026-11-25","보통인부","작업자06",1,165000],["2026-11-25","보통인부","작업자07",1,165000],["2026-11-25","수장공","작업자09",1,232000],["2026-11-26","내장공","작업자01",1,245000],["2026-11-26","내장공","작업자02",1,245000],["2026-11-26","내장공","작업자03",1,245000],["2026-11-26","내장공","작업자04",1,245000],["2026-11-26","보통인부","작업자05",1,165000],["2026-11-26","보통인부","작업자06",1,165000],["2026-11-26","보통인부","작업자07",1,165000],["2026-11-26","수장공","작업자08",1,232000],["2026-11-26","수장공","작업자09",1,232000],["2026-11-27","내장공","작업자01",1,245000],["2026-11-27","내장공","작업자02",1,245000],["2026-11-27","내장공","작업자03",1,245000],["2026-11-27","내장공","작업자04",1,245000],["2026-11-27","보통인부","작업자05",1,165000],["2026-11-27","보통인부","작업자06",1,165000],["2026-11-27","보통인부","작업자07",1,165000],["2026-11-27","수장공","작업자08",1,232000],["2026-11-27","수장공","작업자09",1,232000]]}]},"judge":{"연결후보":[{"계약행":7,"신청행":7,"이유":"품명 표현(붙임/설치)과 규격 표기(2겹/×2PLY)만 다르고, 단위와 재료비·노무비·경비 단가가 같으며 신청서의 전회수량이 이 계약 항목의 전회 누계와 일치합니다."}],"검토의견":{"K7":"신청서에 같은 이름의 행이 없으므로 신청행 7(석고보드 설치)이 이 계약 항목을 가리키는지 담당자 확인이 필요합니다.","S7":"계약행 7(석고보드 붙임)과 같은 품목인지 확인하고, 맞으면 연결을 확정한 뒤 전회 누계와 재계산액을 다시 확인해 주세요.","S10":"신청서의 노무비 단가가 계약 단가와 다르므로 변경 합의 등 근거가 있는지 확인해 주세요.","S11":"누계수량이 계약수량을 넘으므로 시공팀의 실제 설치 수량과 설계변경 여부를 확인해 주세요.","S13":"신청서의 전회수량이 전회 기성 내역의 누계와 다르므로 어느 쪽이 맞는지 협력사에 확인해 주세요.","요율:공구손료":"신청 요율이 요율기준과 다르고 재계산액과도 차이가 있음. 적용 요율과 대상 노무비 산정 근거를 협력사에 확인 바람.","요율:소모잡비":"재계산액에는 연결 미확정인 석고보드 설치분이 빠져 있음. 계약 항목과의 연결을 확정한 뒤 차이를 다시 확인 바람.","요율:공과잡비":"재계산액에는 연결 미확정 항목이 빠져 있음. 연결 확정과 단가 확인 후 차이를 다시 확인 바람.","직종:내장공":"신청 공수와 금액이 출역일보 집계와 다름. 추가 증빙 또는 신청 수정 여부를 확인 바람."},"직종후보":[],"대상확인":[]}},{"title":"전기","books":{"계약":[{"name":"계약내역서","rows":[["계약 내역서 — 공사명: OO 신축공사 / 협력사: OO / 공종: 일반전기"],[],[],["번호","공종","품명","규격","단위","계약수량","재료비 단가","노무비 단가","경비 단가","금액","소모잡비대상"],[1,"일반전기","HI-PVC 전선관","16C","m",4200,620,2850,60,14826000,"O"],[2,"일반전기","HI-PVC 전선관","22C","m",2600,880,3420,70,11362000,"O"],[3,"일반전기","HI-PVC 전선관","28C","m",1100,1240,4180,90,6061000,"O"],[4,"일반전기","HFIX 전선","2.5sq","m",18500,390,640,10,19240000,"O"],[5,"일반전기","HFIX 전선","4sq","m",7200,590,760,15,9828000,"O"],[6,"일반전기","HFIX 전선","6sq","m",3100,860,910,20,5549000,"O"],[7,"일반전기","F-CV 케이블","4C×16sq","m",1250,9800,4300,150,17812500,"O"],[8,"일반전기","케이블트레이","W300×H100","m",560,14500,16800,500,17808000],[9,"일반전기","분전반","L-1 (옥내 매입)","면",24,485000,162000,8000,15720000],[10,"일반전기","매입콘센트","접지 2구 15A","개",640,3200,8900,150,7840000],[11,"일반전기","매입스위치","1구","개",310,2100,7600,120,3044200],[12,"일반전기","LED 직부등","20W","개",360,14800,12400,300,9900000],[13,"일반전기","LED 평판등","600×600 40W","개",520,41500,17500,500,30940000],[14,"일반전기","공구손료","직접노무비의 3%","식",1,"",2576400,"",2576400],[15,"일반전기","소모잡비","대상 재료비의 2%","식",1,652700,"","",652700],[16,"일반전기","공과잡비","직접비의 3%","식",1,5097921,"","",5097921]]}],"신청":[{"name":"기성신청서","rows":[["2026년 11월 기성 신청서 — 공사명: OO 신축공사 / 협력사: OO / 공종: 일반전기"],[],[],["번호","품명","규격","단위","전회수량","금회수량","누계수량","재료비 단가","노무비 단가","경비 단가","금회금액","누계금액","요율(%)","대상금액"],[1,"HI-PVC 전선관","16C","m",1800,900,2700,620,2850,60,3177000,9531000],[2,"HI-PVC 전선관","22C","m",1100,640,1740,880,3420,70,2796800,7603800],[3,"HI-PVC 전선관","28C","m",500,230,730,1240,4180,90,1267300,4022300],[4,"HFIX 전선","2.5sq","m",6200,4800,11000,390,640,10,4992000,11440000],[5,"HFIX 전선","4sq","m",2400,1900,4300,590,760,15,2593500,5869500],[6,"HFIX 전선","6sq","m",1500,800,2300,860,910,20,1432000,4117000],[7,"F-CV 케이블","4C×16sq","m",620,410,1030,9800,4300,150,5842500,14677500],[8,"케이블트레이","W300×H100","m",340,250,590,14500,16800,500,7950000,18762000],[9,"분전반","L-1 (옥내 매입)","면",8,9,17,485000,162000,8000,5895000,11135000],[10,"매입콘센트","접지 2구 15A","개",180,480,660,3200,8900,150,5880000,8085000],[11,"매입스위치","1구","개",90,110,200,2100,7600,120,1080200,1964000],[12,"LED 직부등","20W","개",100,130,230,14800,12400,300,3675000,6325000],[13,"LED 평판등","600×600 40W","개",160,190,350,41500,17500,500,11305000,20825000],["","비상조명등","LED 6W 매입형","개",0,26,26,31000,14500,400,1193400,1193400],[14,"공구손료","","식","","","","","","",864066,1888236,3,28802200],[15,"소모잡비","","식","","","","","","",269408,547488,2,13470400],[16,"공과잡비","","식","","","","","","",1769391,3766515,3,58979700]]},{"name":"노무 투입","rows":[["직종별 투입 공수 (2026년 11월)"],[],[],["직종","투입공수","노임","금액"],["내선전공",80.5,268000,21574000],["보통인부",32,165000,5280000],["저압케이블전공",16,312000,4992000]]}],"전회":[{"name":"전회기성내역","rows":[["2026년 10월까지 누계 기성 — 공사명: OO 신축공사 / 협력사: OO / 공종: 일반전기"],[],[],["번호","품명","규격","단위","누계수량","누계금액"],[1,"HI-PVC 전선관","16C","m",1800,6354000],[2,"HI-PVC 전선관","22C","m",1100,4807000],[3,"HI-PVC 전선관","28C","m",500,2755000],[4,"HFIX 전선","2.5sq","m",6200,6448000],[5,"HFIX 전선","4sq","m",2400,3276000],[6,"HFIX 전선","6sq","m",1500,2685000],[7,"F-CV 케이블","4C×16sq","m",620,8835000],[8,"케이블트레이","W300×H100","m",340,10812000],[9,"분전반","L-1 (옥내 매입)","면",8,5240000],[10,"매입콘센트","접지 2구 15A","개",180,2205000],[11,"매입스위치","1구","개",90,883800],[12,"LED 직부등","20W","개",100,2750000],[13,"LED 평판등","600×600 40W","개",160,9520000],[14,"공구손료","","식","",1024170],[15,"소모잡비","","식","",278080],[16,"공과잡비","","식","",1997124]]}],"요율":[{"name":"요율기준","rows":[["요율 기준 (가상값) — 일반전기"],[],[],["요율항목","산정 기준","요율(%)"],["공구손료","직접노무비",3],["소모잡비","대상 재료비",2],["공과잡비","직접비",3]]}],"출역":[{"name":"출역일보","rows":[["출역일보 2026년 11월 — 공사명: OO 신축공사 / 협력사: OO / 공종: 일반전기"],[],[],["일자","직종","성명(가명)","공수","노임"],["2026-11-02","전공","작업자01",1,268000],["2026-11-02","전공","작업자02",1,268000],["2026-11-02","전공","작업자03",1,268000],["2026-11-02","전공","작업자05",1,268000],["2026-11-02","보통인부","작업자06",1,165000],["2026-11-02","보통인부","작업자07",1,165000],["2026-11-02","저압케이블전공","작업자08",1,312000],["2026-11-03","전공","작업자01",1,268000],["2026-11-03","전공","작업자02",1,268000],["2026-11-03","전공","작업자04",1,268000],["2026-11-03","전공","작업자05",0.5,268000],["2026-11-03","전공","작업자05",0.5,268000],["2026-11-03","보통인부","작업자06",1,165000],["2026-11-03","보통인부","작업자07",1,165000],["2026-11-03","저압케이블전공","작업자08",1,312000],["2026-11-04","전공","작업자01",1,268000],["2026-11-04","전공","작업자03",1,268000],["2026-11-04","전공","작업자04",0.5,268000],["2026-11-04","전공","작업자05",1,268000],["2026-11-04","보통인부","작업자06",1,165000],["2026-11-04","저압케이블전공","작업자08",1,312000],["2026-11-05","전공","작업자02",1,268000],["2026-11-05","전공","작업자03",0.5,268000],["2026-11-05","전공","작업자04",1,268000],["2026-11-05","전공","작업자05",1,268000],["2026-11-05","보통인부","작업자07",1,165000],["2026-11-06","전공","작업자01",1,268000],["2026-11-06","전공","작업자02",0.5,268000],["2026-11-06","전공","작업자03",1,268000],["2026-11-06","전공","작업자04",1,268000],["2026-11-06","전공","작업자05",1,268000],["2026-11-06","보통인부","작업자06",1,165000],["2026-11-06","보통인부","작업자07",0.5,165000],["2026-11-06","저압케이블전공","작업자08",1,312000],["2026-11-09","전공","작업자01",0.5,268000],["2026-11-09","전공","작업자02",1,268000],["2026-11-09","전공","작업자03",1,268000],["2026-11-09","전공","작업자04",1,268000],["2026-11-09","전공","작업자05",1,268000],["2026-11-09","보통인부","작업자06",0.5,165000],["2026-11-09","보통인부","작업자07",1,165000],["2026-11-09","저압케이블전공","작업자08",0.5,312000],["2026-11-10","전공","작업자01",1,268000],["2026-11-10","전공","작업자02",1,268000],["2026-11-10","전공","작업자03",1,268000],["2026-11-10","전공","작업자04",1,268000],["2026-11-10","보통인부","작업자06",1,165000],["2026-11-10","보통인부","작업자07",1,165000],["2026-11-10","저압케이블전공","작업자08",1,312000],["2026-11-11","전공","작업자01",1,268000],["2026-11-11","전공","작업자02",1,268000],["2026-11-11","전공","작업자03",1,268000],["2026-11-11","전공","작업자05",1,268000],["2026-11-11","보통인부","작업자06",1,165000],["2026-11-11","보통인부","작업자07",1,165000],["2026-11-11","저압케이블전공","작업자08",1,312000],["2026-11-12","전공","작업자01",1,268000],["2026-11-12","전공","작업자02",1,268000],["2026-11-12","전공","작업자04",1,268000],["2026-11-12","전공","작업자05",1,268000],["2026-11-12","보통인부","작업자06",1,165000],["2026-11-12","보통인부","작업자07",1,165000],["2026-11-12","저압케이블전공","작업자08",1,312000],["2026-11-13","전공","작업자01",1,268000],["2026-11-13","전공","작업자03",1,268000],["2026-11-13","전공","작업자04",1,268000],["2026-11-13","전공","작업자05",1,268000],["2026-11-13","보통인부","작업자06",1,165000],["2026-11-13","저압케이블전공","작업자08",1,312000],["2026-11-16","전공","작업자02",1,268000],["2026-11-16","전공","작업자03",1,268000],["2026-11-16","전공","작업자04",1,268000],["2026-11-16","전공","작업자05",0.5,268000],["2026-11-16","보통인부","작업자07",1,165000],["2026-11-17","전공","작업자01",1,268000],["2026-11-17","전공","작업자02",1,268000],["2026-11-17","전공","작업자03",1,268000],["2026-11-17","전공","작업자04",0.5,268000],["2026-11-17","전공","작업자05",1,268000],["2026-11-17","보통인부","작업자06",1,165000],["2026-11-17","보통인부","작업자07",1,165000],["2026-11-17","저압케이블전공","작업자08",1,312000],["2026-11-18","전공","작업자01",1,268000],["2026-11-18","전공","작업자02",1,268000],["2026-11-18","전공","작업자03",0.5,268000],["2026-11-18","전공","작업자04",1,268000],["2026-11-18","전공","작업자05",1,268000],["2026-11-18","보통인부","작업자06",1,165000],["2026-11-18","보통인부","작업자07",1,165000],["2026-11-18","저압케이블전공","작업자08",1,312000],["2026-11-19","전공","작업자01",1,268000],["2026-11-19","전공","작업자02",0.5,268000],["2026-11-19","전공","작업자03",1,268000],["2026-11-19","전공","작업자04",1,268000],["2026-11-19","보통인부","작업자06",1,165000],["2026-11-19","보통인부","작업자07",0.5,165000],["2026-11-19","저압케이블전공","작업자08",1,312000],["2026-11-20","전공","작업자01",0.5,268000],["2026-11-20","전공","작업자02",1,268000],["2026-11-20","전공","작업자03",1,268000],["2026-11-20","전공","작업자05",1,268000],["2026-11-20","보통인부","작업자06",0.5,165000],["2026-11-20","보통인부","작업자07",1,165000],["2026-11-20","저압케이블전공","작업자08",0.5,312000],["2026-11-23","전공","작업자01",1,268000],["2026-11-23","전공","작업자02",1,268000],["2026-11-23","전공","작업자04",1,268000],["2026-11-23","전공","작업자05",1,268000],["2026-11-23","보통인부","작업자06",1,165000],["2026-11-23","보통인부","작업자07",1,165000],["2026-11-23","저압케이블전공","작업자08",1,312000],["2026-11-24","전공","작업자01",1,268000],["2026-11-24","전공","작업자03",1,268000],["2026-11-24","전공","작업자04",1,268000],["2026-11-24","전공","작업자05",1,268000],["2026-11-24","보통인부","작업자06",1,165000],["2026-11-24","저압케이블전공","작업자08",1,312000],["2026-11-25","전공","작업자02",1,268000],["2026-11-25","전공","작업자03",1,268000],["2026-11-25","전공","작업자04",1,268000],["2026-11-25","전공","작업자05",1,268000],["2026-11-25","보통인부","작업자07",1,165000],["2026-11-26","전공","작업자01",1,268000],["2026-11-26","전공","작업자02",1,268000],["2026-11-26","전공","작업자03",1,268000],["2026-11-26","전공","작업자04",1,268000],["2026-11-26","전공","작업자05",1,268000],["2026-11-26","보통인부","작업자06",1,165000],["2026-11-26","보통인부","작업자07",1,165000],["2026-11-26","저압케이블전공","작업자08",1,312000],["2026-11-27","전공","작업자01",1,268000],["2026-11-27","전공","작업자02",1,268000],["2026-11-27","전공","작업자03",1,268000],["2026-11-27","전공","작업자04",1,268000],["2026-11-27","전공","작업자05",0.5,268000],["2026-11-27","보통인부","작업자06",1,165000],["2026-11-27","보통인부","작업자07",1,165000],["2026-11-27","저압케이블전공","작업자08",1,312000]]}]},"judge":{"연결후보":[],"검토의견":{"S12":"누계수량이 계약수량을 넘으므로 시공팀의 실제 설치 수량과 설계변경 여부를 확인해 주세요.","S14":"누계수량이 계약수량을 넘으므로 시공팀의 실제 설치 수량과 설계변경 여부를 확인해 주세요.","S16":"신청서의 금회금액이 수량과 신청 단가를 곱한 값과 다르므로 협력사에 산출 내용을 확인해 주세요.","S18":"계약 내역에서 같은 품목을 찾지 못했으므로 추가·변경 승인과 적용 단가 근거가 있는지 확인해 주세요.","요율:공구손료":"재계산에서 계약에 없는 비상조명등 노무비가 빠져 차이가 남. 추가 항목의 승인 여부를 먼저 확인 바람.","요율:소모잡비":"신청 대상금액에 소모잡비 비대상 항목의 재료비가 포함된 것으로 보임. 대상 내역 확인 후 재산정 요청 검토 바람.","요율:공과잡비":"재계산에서 계약에 없는 항목이 빠졌고 금액 계산 오류 항목이 있음. 두 항목 확인 후 다시 대조 바람.","직종:내선전공":"같은 이름의 증빙이 없고 출역일보에는 '전공'으로 기재됨. 같은 직종인지 확정한 뒤 공수·금액 대조 바람.","직종:전공":"신청 투입표에 없는 직종이며 같은 날 같은 작업자가 두 번 기재된 행이 있음. '내선전공'과의 동일 여부와 중복 기재 사유를 확인 바람."},"직종후보":[{"신청직종":"내선전공","증빙직종":"전공","이유":"'전공'은 '내선전공'을 줄여 적은 표기로 보이며 노임 단가가 같음. 같은 직종인지 확인 필요."}],"대상확인":[]}},{"title":"설비","books":{"계약":[{"name":"계약내역서","rows":[["계약 내역서 — 공사명: OO 신축공사 / 협력사: OO / 공종: 기계설비 배관"],[],[],["번호","공종","품명","규격","단위","계약수량","재료비 단가","노무비 단가","경비 단가","금액","소모잡비대상"],[1,"기계설비 배관","백강관 배관","25A","m",1400,5200,11800,200,24080000],[2,"기계설비 배관","백강관 배관","50A","m",920,10400,18600,350,27002000],[3,"기계설비 배관","백강관 배관","100A","m",480,24800,34200,700,28656000],[4,"기계설비 배관","동관 배관","15A","m",2300,4300,7900,120,28336000,"O"],[5,"기계설비 배관","동관 배관","22A","m",1250,7100,9800,160,21325000,"O"],[6,"기계설비 배관","PVC 배수관","100A","m",860,6200,10500,180,14516800,"O"],[7,"기계설비 배관","청동 게이트밸브","50A","개",48,68000,27000,900,4603200],[8,"기계설비 배관","버터플라이밸브","100A","개",22,142000,54000,1800,4351600],[9,"기계설비 배관","관보온","25A 25T","m",1400,2800,4600,60,10444000,"O"],[10,"기계설비 배관","관보온","50A 25T","m",920,3900,5700,80,8905600,"O"],[11,"기계설비 배관","배관 행거","25~100A","개",1650,3100,4200,90,12193500],[12,"기계설비 배관","양변기 설치","절수형","조",56,228000,86000,2500,17724000],[13,"기계설비 배관","공구손료","직접노무비의 3%","식",1,"",3462360,"",3462360],[14,"기계설비 배관","소모잡비","대상 재료비의 2%","식",1,632100,"","",632100],[15,"기계설비 배관","공과잡비","직접비의 3%","식",1,6064131,"","",6064131]]}],"신청":[{"name":"기성신청서","rows":[["2026년 11월 기성 신청서 — 공사명: OO 신축공사 / 협력사: OO / 공종: 기계설비 배관"],[],[],["번호","품명","규격","단위","전회수량","금회수량","누계수량","재료비 단가","노무비 단가","경비 단가","금회금액","누계금액","요율(%)","대상금액"],[1,"백강관 배관","25A","m",600,310,910,5200,11800,200,5332000,15652000],[2,"백강관 배관","50A","m",400,220,620,11200,18600,350,6633000,18693000],[3,"백강관 배관","100A","m",220,130,350,24800,34200,700,7761000,20895000],[4,"동관 배관","15A","m",900,610,1510,4300,7900,120,7515200,18603200],[5,"동관 배관","22A","m",500,340,890,7100,9800,160,5800400,15183400],[6,"PVC 배수관","100A","m",350,260,610,6200,10500,180,4388800,10296800],[7,"청동 게이트밸브","50A","개",20,16,36,68000,27000,900,1534400,3452400],[8,"버터플라이밸브","100A","개",8,8,16,142000,54000,2400,1587200,3174400],[9,"관보온","25A 25T","m",450,380,830,2800,4600,60,2834800,6191800],[10,"관보온","50A 25T","m",300,290,590,3900,5700,80,2807200,5711200],[11,"배관 행거","25~100A","개",700,390,1090,3100,4200,90,2882100,8055100],[12,"양변기 설치","절수형","조",14,18,32,228000,86000,2500,5697000,10128000],[13,"공구손료","","식","","","","","","",915840,2321490,3,30528000],[14,"소모잡비","","식","","","","","","",176880,420080,2,8844000],[15,"공과잡비","","식","","","","","","",1675974,4089726,3,55865820]]},{"name":"노무 투입","rows":[["직종별 투입 공수 (2026년 11월)"],[],[],["직종","투입공수","노임","금액"],["배관공",64,241000,15424000],["보온공",32,232000,7424000],["보통인부",32,165000,5280000],["용접공",12,276000,3312000]]}],"전회":[{"name":"전회기성내역","rows":[["2026년 10월까지 누계 기성 — 공사명: OO 신축공사 / 협력사: OO / 공종: 기계설비 배관"],[],[],["번호","품명","규격","단위","누계수량","누계금액"],[1,"백강관 배관","25A","m",600,10320000],[2,"백강관 배관","50A","m",400,11740000],[3,"백강관 배관","100A","m",220,13134000],[4,"동관 배관","15A","m",900,11088000],[5,"동관 배관","22A","m",500,8530000],[6,"PVC 배수관","100A","m",350,5908000],[7,"청동 게이트밸브","50A","개",20,1918000],[8,"버터플라이밸브","100A","개",8,1582400],[9,"관보온","25A 25T","m",500,3730000],[10,"관보온","50A 25T","m",300,2904000],[11,"배관 행거","25~100A","개",700,5173000],[12,"양변기 설치","절수형","조",14,4431000],[13,"공구손료","","식","",1405650],[14,"소모잡비","","식","",243200],[15,"공과잡비","","식","",2413752]]}],"요율":[{"name":"요율기준","rows":[["요율 기준 (가상값) — 기계설비 배관"],[],[],["요율항목","산정 기준","요율(%)"],["공구손료","직접노무비",3],["소모잡비","대상 재료비",2],["공과잡비","직접비",3]]}],"출역":[{"name":"출역일보","rows":[["출역일보 2026년 11월 — 공사명: OO 신축공사 / 협력사: OO / 공종: 기계설비 배관"],[],[],["일자","직종","성명(가명)","공수","노임"],["2026-11-02","배관공","작업자01",1,241000],["2026-11-02","배관공","작업자02",1,241000],["2026-11-02","배관공","작업자03",1,241000],["2026-11-02","보온공","작업자05",1,219000],["2026-11-02","보온공","작업자06",1,219000],["2026-11-02","보통인부","작업자07",1,165000],["2026-11-02","보통인부","작업자08",1,165000],["2026-11-03","배관공","작업자01",1,241000],["2026-11-03","배관공","작업자02",1,241000],["2026-11-03","배관공","작업자04",1,241000],["2026-11-03","보온공","작업자05",1,219000],["2026-11-03","보온공","작업자06",1,219000],["2026-11-03","보통인부","작업자07",1,165000],["2026-11-03","보통인부","작업자08",1,165000],["2026-11-04","배관공","작업자01",1,241000],["2026-11-04","배관공","작업자03",1,241000],["2026-11-04","배관공","작업자04",0.5,241000],["2026-11-04","보온공","작업자05",1,219000],["2026-11-04","보통인부","작업자07",1,165000],["2026-11-05","배관공","작업자02",1,241000],["2026-11-05","배관공","작업자03",0.5,241000],["2026-11-05","배관공","작업자04",1,241000],["2026-11-05","보온공","작업자06",1,219000],["2026-11-05","보통인부","작업자08",1,165000],["2026-11-06","배관공","작업자01",1,241000],["2026-11-06","배관공","작업자02",0.5,241000],["2026-11-06","배관공","작업자03",1,241000],["2026-11-06","배관공","작업자04",1,241000],["2026-11-06","보온공","작업자05",1,219000],["2026-11-06","보온공","작업자06",0.5,219000],["2026-11-06","보통인부","작업자07",1,165000],["2026-11-06","보통인부","작업자08",0.5,165000],["2026-11-09","배관공","작업자01",0.5,241000],["2026-11-09","배관공","작업자02",1,241000],["2026-11-09","배관공","작업자03",1,241000],["2026-11-09","배관공","작업자04",1,241000],["2026-11-09","보온공","작업자05",0.5,219000],["2026-11-09","보온공","작업자06",1,219000],["2026-11-09","보통인부","작업자07",0.5,165000],["2026-11-09","보통인부","작업자08",1,165000],["2026-11-10","배관공","작업자01",1,241000],["2026-11-10","배관공","작업자02",1,241000],["2026-11-10","배관공","작업자03",1,241000],["2026-11-10","배관공","작업자04",1,241000],["2026-11-10","보온공","작업자05",1,219000],["2026-11-10","보온공","작업자06",1,219000],["2026-11-10","보통인부","작업자07",1,165000],["2026-11-10","보통인부","작업자08",1,165000],["2026-11-11","배관공","작업자01",1,241000],["2026-11-11","배관공","작업자02",1,241000],["2026-11-11","배관공","작업자03",1,241000],["2026-11-11","보온공","작업자05",1,219000],["2026-11-11","보온공","작업자06",1,219000],["2026-11-11","보통인부","작업자07",1,165000],["2026-11-11","보통인부","작업자08",1,165000],["2026-11-12","배관공","작업자01",1,241000],["2026-11-12","배관공","작업자02",1,241000],["2026-11-12","배관공","작업자04",1,241000],["2026-11-12","보온공","작업자05",1,219000],["2026-11-12","보온공","작업자06",1,219000],["2026-11-12","보통인부","작업자07",1,165000],["2026-11-12","보통인부","작업자08",1,165000],["2026-11-13","배관공","작업자01",1,241000],["2026-11-13","배관공","작업자03",1,241000],["2026-11-13","배관공","작업자04",1,241000],["2026-11-13","보온공","작업자05",1,219000],["2026-11-13","보통인부","작업자07",1,165000],["2026-11-16","배관공","작업자02",1,241000],["2026-11-16","배관공","작업자03",1,241000],["2026-11-16","배관공","작업자04",1,241000],["2026-11-16","보온공","작업자06",1,219000],["2026-11-16","보통인부","작업자08",1,165000],["2026-11-17","배관공","작업자01",1,241000],["2026-11-17","배관공","작업자02",1,241000],["2026-11-17","배관공","작업자03",1,241000],["2026-11-17","배관공","작업자04",0.5,241000],["2026-11-17","보온공","작업자05",1,219000],["2026-11-17","보온공","작업자06",1,219000],["2026-11-17","보통인부","작업자07",1,165000],["2026-11-17","보통인부","작업자08",1,165000],["2026-11-18","배관공","작업자01",1,241000],["2026-11-18","배관공","작업자02",1,241000],["2026-11-18","배관공","작업자03",0.5,241000],["2026-11-18","배관공","작업자04",1,241000],["2026-11-18","보온공","작업자05",1,219000],["2026-11-18","보온공","작업자06",1,219000],["2026-11-18","보통인부","작업자07",1,165000],["2026-11-18","보통인부","작업자08",1,165000],["2026-11-19","배관공","작업자01",1,241000],["2026-11-19","배관공","작업자02",0.5,241000],["2026-11-19","배관공","작업자03",1,241000],["2026-11-19","배관공","작업자04",1,241000],["2026-11-19","보온공","작업자05",1,219000],["2026-11-19","보온공","작업자06",0.5,219000],["2026-11-19","보통인부","작업자07",1,165000],["2026-11-19","보통인부","작업자08",0.5,165000],["2026-11-20","배관공","작업자01",0.5,241000],["2026-11-20","배관공","작업자02",1,241000],["2026-11-20","배관공","작업자03",1,241000],["2026-11-20","보온공","작업자05",0.5,219000],["2026-11-20","보온공","작업자06",1,219000],["2026-11-20","보통인부","작업자07",0.5,165000],["2026-11-20","보통인부","작업자08",1,165000],["2026-11-23","배관공","작업자01",1,241000],["2026-11-23","배관공","작업자02",1,241000],["2026-11-23","배관공","작업자04",1,241000],["2026-11-23","보온공","작업자05",1,219000],["2026-11-23","보온공","작업자06",1,219000],["2026-11-23","보통인부","작업자07",1,165000],["2026-11-23","보통인부","작업자08",1,165000],["2026-11-24","배관공","작업자01",1,241000],["2026-11-24","배관공","작업자03",1,241000],["2026-11-24","배관공","작업자04",1,241000],["2026-11-24","보온공","작업자05",1,219000],["2026-11-24","보통인부","작업자07",1,165000],["2026-11-25","배관공","작업자02",1,241000],["2026-11-25","배관공","작업자03",1,241000],["2026-11-25","배관공","작업자04",1,241000],["2026-11-25","보온공","작업자06",1,219000],["2026-11-25","보통인부","작업자08",1,165000],["2026-11-26","배관공","작업자01",1,241000],["2026-11-26","배관공","작업자02",1,241000],["2026-11-26","배관공","작업자03",1,241000],["2026-11-26","배관공","작업자04",1,241000],["2026-11-26","보온공","작업자05",1,219000],["2026-11-26","보온공","작업자06",1,219000],["2026-11-26","보통인부","작업자07",1,165000],["2026-11-26","보통인부","작업자08",1,165000],["2026-11-27","배관공","작업자01",1,241000],["2026-11-27","배관공","작업자02",1,241000],["2026-11-27","배관공","작업자03",1,241000],["2026-11-27","배관공","작업자04",1,241000],["2026-11-27","보온공","작업자05",1,219000],["2026-11-27","보온공","작업자06",1,219000],["2026-11-27","보통인부","작업자07",1,165000],["2026-11-27","보통인부","작업자08",1,165000]]}]},"judge":{"연결후보":[],"검토의견":{"S6":"신청서의 재료비 단가가 계약 단가와 다르므로 변경 합의 등 근거가 있는지 확인해 주세요.","S9":"신청 누계수량이 전회수량과 금회수량의 합과 다르므로 협력사에 수량 산출 내용을 확인해 주세요.","S12":"신청서의 경비 단가가 계약 단가와 다르므로 변경 합의 등 근거가 있는지 확인해 주세요.","S13":"신청서의 전회수량이 전회 기성 내역의 누계와 다르므로 어느 쪽이 맞는지 협력사에 확인해 주세요.","요율:공과잡비":"신청 대상금액에 다른 요율항목 금액이 포함된 것으로 보임. 대상은 직접비 기준이므로 재산정 여부를 확인 바람.","직종:보온공":"신청 노임이 출역일보 노임과 다름. 적용 노임의 근거를 확인 바람.","직종:용접공":"해당 직종의 출역일보 증빙이 없음. 증빙 제출을 요청 바람."},"직종후보":[],"대상확인":[{"계약행":5,"이유":"백강관 배관 25A는 배관 자재인데 동관·PVC 배관과 달리 소모잡비대상 표시가 없음. 제외 의도인지 확인 필요."},{"계약행":6,"이유":"백강관 배관 50A는 배관 자재인데 동관·PVC 배관과 달리 소모잡비대상 표시가 없음. 제외 의도인지 확인 필요."},{"계약행":7,"이유":"백강관 배관 100A는 배관 자재인데 동관·PVC 배관과 달리 소모잡비대상 표시가 없음. 제외 의도인지 확인 필요."}]}}];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const won = v => v === null || v === undefined ? '-' : Number(v.toFixed(3)).toLocaleString('ko-KR');
+const cases = DATA.map(d => ({ ...d, src: Gisung.load(d.books), confirm: { 확정연결: [], 확정직종: [] } }));
+let cur = 0, filter = '', onlyFlag = false, res;
+
+const n = (v, hit) => `<td class="n${hit ? ' hit' : ''}">${won(v)}</td>`;
+const t = v => `<td>${esc(v)}</td>`;
+const chips = list => list.length ? list.map(f => `<span class="chip${/확인|확정|후보|의심/.test(f) ? ' warn' : ''}">${esc(f)}</span>`).join('') : '<span class="chip ok">일치</span>';
+const table = (head, rows) => `<div class="scroll"><table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.join('') || `<tr><td colspan="${head.length}">해당 없음</td></tr>`}</table></div>`;
+
+function analyze(c) {
+  return Gisung.analyze(c.src, { ...c.judge, ...c.confirm });
+}
+
+function linkPanel(c) {
+  const open = res.items.filter(i => i.계약 && !i.신청), extra = res.items.filter(i => i.신청 && !i.계약);
+  const noEv = res.labor.filter(l => l.증빙공수 === null), noClaim = res.labor.filter(l => l.신청공수 === null);
+  const cand = [
+    ...res.links.filter(l => !l.확정).map(l => `<li>항목: <b>${esc(l.계약항목.품명 + ' ' + l.계약항목.규격)}</b> ↔ <b>${esc(l.신청항목.품명 + ' ' + l.신청항목.규격)}</b> <button data-item="${l.계약행},${l.신청행}">같은 품목으로 확정</button><div class="sub">AI 후보 이유: ${esc(l.이유)}</div></li>`),
+    ...(c.judge.직종후보 || []).filter(l => noEv.some(x => x.직종 === l.신청직종) && noClaim.some(x => x.직종 === l.증빙직종))
+      .map(l => `<li>직종: <b>${esc(l.신청직종)}</b> ↔ <b>${esc(l.증빙직종)}</b> <button data-trade="${esc(l.신청직종)}" data-ev="${esc(l.증빙직종)}">같은 직종으로 확정</button><div class="sub">AI 후보 이유: ${esc(l.이유)}</div></li>`),
+  ];
+  const fixed = [
+    ...c.confirm.확정연결.map((f, k) => `<li>항목 확정: 계약 ${f.계약행}행 = 신청 ${f.신청행}행 <button data-undo="확정연결,${k}">해제</button></li>`),
+    ...c.confirm.확정직종.map((f, k) => `<li>직종 확정: ${esc(f.신청직종)} = ${esc(f.증빙직종)} <button data-undo="확정직종,${k}">해제</button></li>`),
+  ];
+  const sel = (id, list, val, label) => `<select id="${id}">${list.map(x => `<option value="${esc(val(x))}">${esc(label(x))}</option>`).join('')}</select>`;
+  const manual = [
+    open.length && extra.length ? `<div class="bar">직접 연결(항목) ${sel('mc', open, x => x.계약.행, x => `계약 ${x.계약.행}행 ${x.품명} ${x.규격}`)} ${sel('ma', extra, x => x.신청.행, x => `신청 ${x.신청.행}행 ${x.품명} ${x.규격}`)} <button id="mitem">확정</button></div>` : '',
+    noEv.length && noClaim.length ? `<div class="bar">직접 연결(직종) ${sel('ta', noEv, x => x.직종, x => '신청 ' + x.직종)} ${sel('tb', noClaim, x => x.직종, x => '증빙 ' + x.직종)} <button id="mtrade">확정</button></div>` : '',
+  ].join('');
+  if (!cand.length && !fixed.length && !manual) return '';
+  return `<section class="card"><h2>사람이 확정할 연결</h2><div class="sub">확정하기 전에는 합산에 반영하지 않습니다. 확정 내용은 이 창을 닫으면 사라지므로 필요하면 저장하세요.</div>
+    <ul>${cand.join('')}${fixed.join('')}</ul>${manual}${fixed.length ? '<div class="sub">※ AI 검토의견은 연결을 확정하기 전 기준으로 작성된 것입니다.</div>' : ''}</section>`;
+}
+
+function render() {
+  const c = cases[cur];
+  res = analyze(c);
+  $('#cases').innerHTML = cases.map((x, k) => `<button data-case="${k}" class="${k === cur ? 'on' : ''}">${esc(x.title)} <span>(확인 ${analyze(x).checks.length})</span></button>`).join('');
+  const s = res.summary;
+  const rate = a => s.계약금액 ? Math.min(100, a / s.계약금액 * 100) : 0;
+  const meter = (label, add, total) => `<div>${label}: <b>${total}</b></div><div class="meter"><i class="prev" style="width:${rate(s.전회누계 + add)}%"></i><i style="width:${rate(s.전회누계)}%"></i></div>`;
+  const checks = res.checks.filter(x => !filter || x.유형 === filter);
+  const items = res.items.filter(i => !onlyFlag || i.표시.length);
+
+  $('#main').innerHTML = `
+  ${c.judge.검토의견 ? '' : '<div class="card">새로 올린 자료는 <b>규칙 계산만</b> 합니다. 표기가 다른 항목의 후보 제시와 검토의견은 Claude Code의 <code>/gisung-review</code>에서 만듭니다. 연결은 아래에서 직접 확정할 수 있습니다.</div>'}
+  <div class="tiles">
+    ${[['금회 신청액', s.신청액], ['재계산액 (계약 단가·요율)', s.재계산액], ['신청 − 재계산', s.차이], ['계약에 없는 신청액', s.미확정신청액], ['계약 금액', s.계약금액]]
+      .map(([k, v]) => `<div class="tile"><span class="sub">${k}</span><b>${won(v)}</b><span class="sub">원</span></div>`).join('')}
+  </div>
+  <section class="card"><h2>누계 기성율</h2>
+    ${meter('신청 기준', s.신청액, s.신청누계율)}${meter('재계산 기준', s.재계산액, s.재계산누계율)}
+    <div class="sub">진한 부분은 전회 누계, 연한 부분은 금회입니다.</div></section>
+  <section class="card"><h2>확인 필요 ${res.checks.length}건</h2>
+    <div class="bar"><button data-filter="" class="${filter ? '' : 'on'}">전체</button>${Object.entries(res.count).map(([k, v]) => `<button data-filter="${esc(k)}" class="${filter === k ? 'on' : ''}">${esc(k)} ${v}</button>`).join('')}</div>
+    ${table(['유형', '항목', '내용', '위치'], checks.map(x => `<tr>${t(x.유형)}${t(x.항목)}${t(x.내용)}${t(x.위치)}</tr>`))}</section>
+  ${linkPanel(c)}
+  <section class="card"><h2>항목 검토</h2>
+    <div class="bar"><label><input type="checkbox" id="only" ${onlyFlag ? 'checked' : ''}> 표시 있는 항목만</label></div>
+    ${table(['품명', '규격', '단위', '계약 수량', '계약 단가', '전회 누계', '금회', '누계', '기성율', '신청 금액', '재계산 금액', '차이', '판정', '검토의견 (AI 초안)'],
+      items.map(i => { const over = i.계약 && i.누계 > i.계약.수량; return `<tr>${t(i.품명)}${t(i.규격)}${t(i.단위)}${n(i.계약?.수량)}${n(i.계약?.단가)}${n(i.전회)}${n(i.금회)}${n(i.누계, over)}<td class="n${over ? ' hit' : ''}">${i.계약 && i.계약.수량 ? (i.누계 / i.계약.수량 * 100).toFixed(1) + '%' : '-'}</td>${n(i.신청금액)}${n(i.재계산)}${n(i.차이, i.차이)}<td>${chips(i.표시)}</td><td class="op">${esc(i.의견)}</td></tr>`; }))}</section>
+  <section class="card"><h2>요율 검토</h2>
+    ${table(['요율항목', '적용 대상', '신청 대상금액', '재계산 대상금액', '계약 요율', '신청 요율', '신청액', '재계산액', '차이', '판정', '참고', '검토의견 (AI 초안)'],
+      res.rates.map(r => `<tr>${t(r.항목)}${t(r.기준)}${n(r.신청대상)}${n(r.재계산대상)}<td class="n">${r.계약요율}%</td><td class="n${r.신청요율 !== r.계약요율 ? ' hit' : ''}">${r.신청요율 ?? '-'}%</td>${n(r.신청액)}${n(r.재계산)}${n(r.차이, r.차이)}<td>${chips(r.표시)}</td><td class="op">${r.참고.map(esc).join('<br>')}</td><td class="op">${esc(r.의견)}</td></tr>`))}</section>
+  <section class="card"><h2>노무비 증빙 (출역일보 대조)</h2>
+    ${table(['직종', '신청 공수', '증빙 공수', '신청 노임', '증빙 노임', '신청액', '증빙액', '판정', '검토의견 (AI 초안)'],
+      res.labor.map(l => `<tr>${t(l.직종)}${n(l.신청공수)}${n(l.증빙공수, l.표시.includes('공수 불일치'))}${n(l.신청노임)}<td class="n${l.표시.includes('노임 불일치') ? ' hit' : ''}">${l.증빙노임.map(won).join(', ') || '-'}</td>${n(l.신청액)}${n(l.증빙액, l.표시.includes('금액 불일치'))}<td>${chips(l.표시)}</td><td class="op">${esc(l.의견)}</td></tr>`))}</section>
+  ${res.warnings.length ? `<div class="card err">${res.warnings.map(esc).join('\n')}</div>` : ''}`;
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const c = cases[cur], d = b.dataset;
+  if (d.case !== undefined) { cur = +d.case; filter = ''; }
+  else if (d.filter !== undefined) filter = d.filter;
+  else if (d.item) { const [계약행, 신청행] = d.item.split(',').map(Number); c.confirm.확정연결.push({ 계약행, 신청행 }); filter = ''; }
+  else if (d.trade) { c.confirm.확정직종.push({ 신청직종: d.trade, 증빙직종: d.ev }); filter = ''; }
+  else if (d.undo) { const [k, i] = d.undo.split(','); c.confirm[k].splice(+i, 1); filter = ''; }
+  else if (b.id === 'mitem') { c.confirm.확정연결.push({ 계약행: +$('#mc').value, 신청행: +$('#ma').value }); filter = ''; }
+  else if (b.id === 'mtrade') { c.confirm.확정직종.push({ 신청직종: $('#ta').value, 증빙직종: $('#tb').value }); filter = ''; }
+  else if (b.id === 'down') return save(`${c.title}_검토표.xlsx`, XLSXLite.write(Gisung.buildSheets(res, c.title)));
+  else if (b.id === 'downfix') return save('판단_확정.json', JSON.stringify(c.confirm, null, 2));
+  else return;
+  render();
+});
+function save(name, data) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data]));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const PICK = { 계약: '계약내역', 신청: '기성신청', 전회: '전회', 요율: '요율', 출역: '출역' };
+document.addEventListener('change', async e => {
+  if (e.target.id === 'only') { onlyFlag = e.target.checked; return render(); }
+  if (e.target.id !== 'upload') return;
+  $('#error').textContent = '';
+  try {
+    const files = [...e.target.files], books = {};
+    for (const [k, word] of Object.entries(PICK)) {
+      const found = files.filter(f => f.name.includes(word));
+      if (found.length !== 1) throw new Error(`파일 이름에 "${word}"가 들어간 엑셀이 1개 있어야 합니다 (현재 ${found.length}개). 5개를 한 번에 선택해 주세요.`);
+      books[k] = await XLSXLite.read(await found[0].arrayBuffer());
+    }
+    const src = Gisung.load(books);
+    Gisung.analyze(src);
+    cases.push({ title: `올린 자료 ${cases.length - DATA.length + 1}`, src, judge: {}, confirm: { 확정연결: [], 확정직종: [] } });
+    cur = cases.length - 1; filter = '';
+    render();
+  } catch (err) { $('#error').textContent = err.message; }
+  e.target.value = '';
+});
+render();
+</script>
+</body>
+</html>
