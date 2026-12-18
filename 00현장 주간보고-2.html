@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주간보고 에이전트 결과 보기</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div>
+      <h1>주간보고 초안 보기</h1>
+      <p class="sub" id="siteLine"></p>
+    </div>
+    <div class="controls">
+      <label for="weekSel">주차</label>
+      <select id="weekSel"></select>
+      <label class="btn ghost" for="fileIn">묶음 파일 불러오기</label>
+      <input type="file" id="fileIn" accept=".json" hidden>
+    </div>
+  </div>
+  <nav class="nav">
+    <a href="#sec-summary">요약</a><a href="#sec-weather">날씨</a><a href="#sec-progress">공정</a><a href="#sec-cost">기성·원가</a>
+    <a href="#sec-open">미결·대조</a><a href="#sec-gate">검토·승인</a><a href="#sec-review">검수</a><a href="#sec-draft">초안 문서</a>
+  </nav>
+</header>
+
+<main>
+  <div class="banner" id="banner" role="note"></div>
+
+  <section class="kpis" id="kpis" aria-label="핵심 수치"></section>
+
+  <section id="sec-summary">
+    <h2>주간 요약</h2>
+    <div id="summary" class="card oneline"></div>
+  </section>
+
+  <section id="sec-weather">
+    <h2>현장 지역 날씨 <span class="src" id="wxLoc"></span></h2>
+    <h3>보고 주차 관측 날씨 <span class="src" id="wxPastSrc"></span></h3>
+    <div class="card" id="wxPast"><p class="note">불러오는 중…</p></div>
+    <h3>향후 7일 예보</h3>
+    <div class="card" id="wx"><p class="note">불러오는 중…</p></div>
+  </section>
+
+  <section id="sec-progress">
+    <h2>공정 현황 <span class="src" id="srcProg"></span></h2>
+    <div class="card">
+      <div class="legend"><span><i class="sw plan"></i>계획</span><span><i class="sw act"></i>실적</span><span><i class="sw neg"></i>계획 미달</span></div>
+      <div id="progChart"></div>
+    </div>
+    <div class="card scroll"><table id="progTable"></table></div>
+    <h3>주차별 전체 공정률</h3>
+    <div class="card"><div id="trendChart"></div></div>
+  </section>
+
+  <section id="sec-cost">
+    <h2>기성·원가 <span class="src" id="srcCost"></span></h2>
+    <p class="note">금액 단위: 천원. 기성률은 기성원가 기준이며 공정률(공정현황)과 산정 기준이 달라 값이 다를 수 있음.</p>
+    <div class="card lampbar" id="costLamp"></div>
+    <div class="card"><div id="costChart"></div></div>
+    <div class="card scroll"><table id="costTable"></table></div>
+  </section>
+
+  <section id="sec-open">
+    <h2>미결 사항 <span class="src" id="srcDaily"></span></h2>
+    <div class="card scroll"><table id="openTable"></table></div>
+    <h3>미확인·불일치 (코드 대조 결과)</h3>
+    <p class="note">엑셀 수치를 코드로 다시 계산해 원본 표기와 비교한 결과. 서술 항목의 책임·기한 미확인은 위 미결 표에 표시.</p>
+    <div class="card" id="recon"></div>
+  </section>
+
+  <section id="sec-gate">
+    <h2>검토·승인 (사람)</h2>
+    <p class="note">체크 상태는 이 브라우저에만 저장됨(주차별). 발송·결재는 사람이 직접 하며, 이 화면은 아무 곳으로도 전송하지 않음.</p>
+    <div class="card"><div id="gate"></div></div>
+  </section>
+
+  <section id="sec-review">
+    <h2>원본 검수 결과</h2>
+    <div class="card doc" id="review"></div>
+  </section>
+
+  <section id="sec-draft">
+    <h2>초안 문서</h2>
+    <div class="actions">
+      <button class="btn" id="btnCopy">초안(Markdown) 복사</button>
+      <button class="btn ghost" id="btnDown">초안 파일 저장</button>
+      <button class="btn ghost" id="btnPrint">인쇄</button>
+    </div>
+    <div class="card doc" id="draft"></div>
+  </section>
+</main>
+<footer>자동 생성 초안입니다. 수치 확정·공정 지연 원인 판단·비용 승인·결재·발송은 사람이 합니다.<br>날씨 구역만 인터넷(open-meteo.com)에서 가져오며, 지역 좌표 외에는 아무 정보도 보내지 않습니다.</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
