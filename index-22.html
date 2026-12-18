@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>도면 개정관리 대장 뷰어</title>
+<style>
+:root{
+  color-scheme: light;
+  --page:#f9f9f9; --surface:#fff; --ink:#191919; --ink2:#666; --grid:#e7e7e7; --line:#d6d6d6;
+  --accent:#257de0; --accent-soft:#e8f1fc;
+  --good:#0aac23; --warn:#fbb315; --none:#8a8a8a; --crit:#dc3c3d;
+  --good-ink:#006c10; --warn-bg:#fff6df; --none-bg:#f0f0f0; --good-bg:#e8f6ea; --crit-bg:#fdeaea;
+  --bar:#257de0;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --line:#3a3a3a;
+    --accent:#338ced; --accent-soft:#16283f; --good-ink:#0aac23;
+    --warn-bg:#33290d; --none-bg:#262626; --good-bg:#12301a; --crit-bg:#3a1a1a; --bar:#338ced;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --line:#3a3a3a;
+  --accent:#338ced; --accent-soft:#16283f; --good-ink:#0aac23;
+  --warn-bg:#33290d; --none-bg:#262626; --good-bg:#12301a; --crit-bg:#3a1a1a; --bar:#338ced;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.5 "맑은 고딕","Malgun Gothic",system-ui,sans-serif}
+header{background:var(--surface);border-bottom:1px solid var(--line);padding:16px 24px}
+header h1{margin:0;font-size:20px}
+header .meta{color:var(--ink2);font-size:12px;margin-top:2px}
+.banner{margin:12px 24px 0;padding:8px 12px;border-left:4px solid var(--warn);background:var(--warn-bg);font-size:13px}
+main{padding:16px 24px 40px;max-width:1500px;margin:0 auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.kpi:hover{border-color:var(--accent)}
+.kpi .n{font-size:28px;font-weight:700;line-height:1.1}
+.kpi .l{color:var(--ink2);font-size:12px;margin-top:2px}
+.kpi .s{font-size:12px;margin-top:4px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.card h2{font-size:14px;margin:0 0 2px}
+.card .sub{color:var(--ink2);font-size:12px;margin-bottom:10px}
+.hbar{display:grid;grid-template-columns:64px 1fr;gap:8px;align-items:center;margin:5px 0;font-size:12px}
+.hbar .lab{color:var(--ink2);text-align:right}
+.hbar .track{display:flex;gap:2px;align-items:center;min-height:18px}
+.hbar .seg{height:18px;color:#fff;font-size:11px;line-height:18px;text-align:center;border-radius:0 4px 4px 0;min-width:18px}
+.hbar .seg:first-child{border-radius:0 4px 4px 0}
+.hbar .val{margin-left:6px;color:var(--ink)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin-bottom:8px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+nav.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px;flex-wrap:wrap}
+nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;font:inherit;color:var(--ink2);cursor:pointer}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:700}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.tools input,.tools select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:3px 12px;font:inherit;font-size:12px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);font-weight:700}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:5px 10px;font:inherit;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.tblwrap{overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px;max-height:70vh}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 10px;border-bottom:1px solid var(--grid);text-align:left;vertical-align:top}
+th{position:sticky;top:0;background:var(--surface);z-index:1;font-size:12px;color:var(--ink2);border-bottom:1px solid var(--line);white-space:nowrap}
+tr.row{cursor:pointer}
+tr.row:hover td{background:var(--accent-soft)}
+tr.detail td{background:var(--page);padding:10px 16px}
+.st{display:inline-flex;align-items:center;gap:5px;padding:1px 8px;border-radius:10px;font-size:12px;white-space:nowrap}
+.st.ok{background:var(--good-bg)} .st.warn{background:var(--warn-bg)} .st.none{background:var(--none-bg)}
+.st b{font-size:13px}
+.st.ok b{color:var(--good-ink)} .st.warn b{color:#b87a00} .st.none b{color:var(--none)}
+.num{text-align:center;white-space:nowrap}
+.nw{white-space:nowrap}
+.muted{color:var(--ink2)}
+.cell{display:block;text-align:center;border-radius:4px;padding:2px 4px;font-size:12px;white-space:nowrap}
+.cell.latest{outline:2px solid var(--ink);outline-offset:-2px;font-weight:700}
+.rv{display:inline-block;margin:2px 6px 2px 0;padding:1px 8px;border:1px solid var(--line);border-radius:10px;font-size:12px}
+.md h1{font-size:18px} .md h2{font-size:15px;margin-top:18px} .md h3{font-size:13px}
+.md table{margin:8px 0} .md code{background:var(--none-bg);padding:0 4px;border-radius:3px}
+.md blockquote{margin:6px 0;padding:4px 10px;border-left:3px solid var(--line);color:var(--ink2)}
+.rev-item{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px}
+.badge{display:inline-block;border-radius:10px;padding:0 8px;font-size:12px;background:var(--none-bg)}
+.ai{margin-top:8px;padding:8px 10px;border:1px dashed var(--accent);border-radius:6px;background:var(--accent-soft);font-size:13px}
+.sign{margin-top:24px;display:flex;gap:28px;flex-wrap:wrap}
+.sign div{border-bottom:1px solid var(--ink2);min-width:230px;padding:22px 0 2px;color:var(--ink2);font-size:12px}
+footer{color:var(--ink2);font-size:12px;margin-top:20px;line-height:1.7}
+.empty{padding:30px;text-align:center;color:var(--ink2)}
+@media print{
+  .tools,nav.tabs,.kpis,.charts,.btn,#themeBtn{display:none!important}
+  body{background:#fff;color:#000} .tblwrap{max-height:none;border:0}
+}
+</style>
+</head>
+<body>
+<header>
+  <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap">
+    <div>
+      <h1>도면 개정관리 대장 뷰어</h1>
+      <div class="meta" id="meta"></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn" id="csvBtn" title="개정현황 표를 엑셀에서 열 수 있는 CSV로 저장">개정현황 CSV</button>
+      <button class="btn" id="printBtn">인쇄</button>
+      <button class="btn" id="themeBtn">다크/라이트</button>
+    </div>
+  </div>
+</header>
+<div class="banner"><b>초안입니다.</b> 이 화면은 에이전트가 만든 대장 초안을 보여 줍니다. 원본 도면 대조(문서관리 담당)와 점검필요 도면의 조치 판단(공사 책임자)이 끝나기 전에는 대외 제출·정산 근거로 쓰지 마세요. 도면 표제란의 실제 개정일은 읽지 않았습니다(미확인).</div>
+<main>
+  <section class="kpis" id="kpis"></section>
+  <section class="charts" id="charts"></section>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+  <div id="view"></div>
+  <div class="sign"><div>검토자 (문서관리 담당)</div><div>승인자 (공사 책임자)</div><div>확인일</div></div>
+  <footer id="foot"></footer>
+</main>
+<script src="data.js"></script>
+<script>
+(function(){
+"use strict";
+if(!window.LEDGER){document.body.innerHTML='<p style="padding:24px">data.js를 읽지 못했습니다. web 폴더의 data.js가 있는지 확인하세요. (python tools/도면대장_생성.py --from-json output/대장.json --web web/data.js)</p>';return;}
+var L=window.LEDGER, AI=window.AI_MATCH||[], MD=window.ISSUE_MD||"";
+var D=L.drawings, F=L.files, S=L.summary;
+var aiBy={}; AI.forEach(function(a){aiBy[a.file]=a;});
+var state={tab:"status",q:"",disc:"",st:"",open:{},hDate:"",hFlag:false};
+var esc=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});};
+var md=function(s){return s?s.slice(5):"";};  // 2026-11-02 -> 11-02
+
+function revKey(t){ // R0.10 -> [0,10]; 미표기 -> 맨 뒤
+  if(t==="미표기"||t==="-") return [9999];
+  var m=/^R([A-Za-z])$/.exec(t); if(m) return [m[1].toUpperCase().charCodeAt(0)-164];
+  return t.slice(1).split(".").map(Number);
+}
+function cmpRev(a,b){var x=revKey(a),y=revKey(b);for(var i=0;i<Math.max(x.length,y.length);i++){var p=x[i]||0,q=y[i]||0;if(p!==q)return p-q;}return 0;}
+
+var dates=[]; F.forEach(function(f){if(dates.indexOf(f.date)<0)dates.push(f.date);}); dates.sort();
+var ramp=["#cce3fd","#9dc8f7","#6aabf1","#338ced","#1b64be","#0f4a96"];
+function roundColor(d){var i=dates.indexOf(d);if(i<0)return {bg:"transparent",fg:"inherit"};
+  var k=dates.length>1?Math.round(i*(ramp.length-1)/Math.max(dates.length-1,1)*Math.min(1,(dates.length-1)/ (ramp.length-1)*1.0+0)) : 0;
+  k=Math.min(ramp.length-1,i*(dates.length<=3?2:1)); var bg=ramp[k]; return {bg:bg,fg:k>=3?"#fff":"#0b0b0b"};}
+
+function stBadge(s){
+  var m={"정상":["ok","✓"],"점검필요":["warn","▲"],"미접수":["none","—"]}[s]||["none","?"];
+  return '<span class="st '+m[0]+'"><b>'+m[1]+'</b>'+esc(s)+'</span>';
+}
+
+/* 머리글 */
+document.getElementById("meta").textContent="생성 "+L.generated_at+"  |  접수 기간 "+(S.date_from||"-")+" ~ "+(S.date_to||"-")+"  |  도면목록표 "+L.source.list+(L.source.until?"  |  "+L.source.until+"까지 접수분":"");
+
+/* KPI */
+var kp=[["도면 수",S.drawings,"도면목록표 기준","", ""],["접수된 도면",S.received,S.received+"/"+S.drawings,"정상","접수"],
+ ["미접수",S.not_received,"목록에는 있으나 식별된 파일 없음","미접수","none"],["점검필요",S.flagged,"역행·누락·내용상이·미표기","점검필요","warn"],
+ ["확정 대기 파일",S.review,"식별 못한 파일 · 사람이 확정","__review","none"]];
+var kpisEl=document.getElementById("kpis");
+kp.forEach(function(k){var b=document.createElement("button");b.className="kpi";
+  b.innerHTML='<div class="n">'+k[1]+'</div><div class="l">'+esc(k[0])+'</div><div class="s muted">'+esc(k[2])+'</div>';
+  b.onclick=function(){ if(k[3]==="__review"){state.tab="review";}else{state.tab="status";state.st=(k[3]==="정상"?"":k[3]);state.q="";state.disc="";} render();};
+  kpisEl.appendChild(b);});
+
+/* 차트 */
+function charts(){
+  var el=document.getElementById("charts");
+  // ① 최신 리비전 분포 (단일 색, 값 직접 표기)
+  var dist=Object.keys(S.latest_dist).sort(cmpRev), mx=Math.max.apply(null,dist.map(function(k){return S.latest_dist[k];}).concat([1]));
+  var h1='<div class="card"><h2>최신 리비전 분포</h2><div class="sub">접수된 도면 '+S.received+'장 기준 (도면 수)</div>';
+  dist.forEach(function(k){var v=S.latest_dist[k];h1+='<div class="hbar" title="'+esc(k)+': '+v+'장"><div class="lab">'+esc(k)+'</div><div class="track"><div class="seg" style="background:var(--bar);width:'+Math.max(4,v/mx*80)+'%">&nbsp;</div><span class="val">'+v+'</span></div></div>';});
+  h1+='</div>';
+  // ② 분야별 상태 (상태 색 + 아이콘/라벨, 값 직접 표기)
+  var by={},order=[]; D.forEach(function(d){var g=d.disc||"(분야 없음)";if(!by[g]){by[g]={"정상":0,"점검필요":0,"미접수":0};order.push(g);}by[g][d.status]++;});
+  var tot=Math.max.apply(null,order.map(function(g){return by[g]["정상"]+by[g]["점검필요"]+by[g]["미접수"];}));
+  var col={"정상":["var(--good)","#fff","✓"],"점검필요":["var(--warn)","#0b0b0b","▲"],"미접수":["var(--none)","#fff","—"]};
+  var h2='<div class="card"><h2>분야별 상태</h2><div class="sub">도면 수 (칸 안 숫자 = 도면 수)</div><div class="legend">'+
+    ["정상","점검필요","미접수"].map(function(s){return '<span><span class="dot" style="background:'+col[s][0]+'"></span>'+col[s][2]+' '+s+'</span>';}).join("")+'</div>';
+  order.forEach(function(g){var segs="";["정상","점검필요","미접수"].forEach(function(s){var v=by[g][s];if(v)segs+='<div class="seg" title="'+esc(g+" "+s+": "+v+"장")+'" style="background:'+col[s][0]+';color:'+col[s][1]+';width:'+(v/tot*92)+'%">'+v+'</div>';});
+    h2+='<div class="hbar"><div class="lab">'+esc(g)+'</div><div class="track">'+segs+'</div></div>';});
+  h2+='</div>';
+  el.innerHTML=h1+h2;
+}
+charts();
+
+/* 탭 */
+var TABS=[["status","개정현황"],["matrix","리비전 이력표"],["summary","점검 요약"],["files","접수이력"],["review","매칭검토"]];
+function tabs(){var t=document.getElementById("tabs");t.innerHTML="";TABS.forEach(function(x){var b=document.createElement("button");b.setAttribute("role","tab");b.setAttribute("aria-selected",state.tab===x[0]);
+  b.textContent=x[1]+(x[0]==="review"?" ("+(L.review||[]).length+")":"");b.onclick=function(){state.tab=x[0];render();};t.appendChild(b);});}
+
+function filtered(){return D.filter(function(d){
+  if(state.st&&d.status!==state.st)return false; if(state.disc&&d.disc!==state.disc)return false;
+  if(state.q){var q=state.q.toLowerCase();if((d.key+" "+d.no+" "+d.name+" "+d.latest).toLowerCase().indexOf(q)<0)return false;} return true;});}
+
+function toolbar(){
+  var discs=[];D.forEach(function(d){if(discs.indexOf(d.disc)<0)discs.push(d.disc);});
+  return '<div class="tools"><input id="q" type="search" placeholder="도면번호·ID·도면명 검색" value="'+esc(state.q)+'">'+
+   '<select id="disc"><option value="">분야 전체</option>'+discs.map(function(x){return '<option'+(state.disc===x?" selected":"")+'>'+esc(x)+'</option>';}).join("")+'</select>'+
+   ["","정상","점검필요","미접수"].map(function(s){return '<button class="chip" data-st="'+s+'" aria-pressed="'+(state.st===s)+'">'+(s||"전체")+'</button>';}).join("")+'</div>';}
+function bindToolbar(){
+  var q=document.getElementById("q"); if(q){q.oninput=function(){state.q=q.value;var pos=q.selectionStart;render();var n=document.getElementById("q");n.focus();n.setSelectionRange(pos,pos);};}
+  var dsel=document.getElementById("disc"); if(dsel)dsel.onchange=function(){state.disc=dsel.value;render();};
+  document.querySelectorAll(".chip[data-st]").forEach(function(c){c.onclick=function(){state.st=c.getAttribute("data-st");render();};});
+}
+
+function viewStatus(){
+  var rows=filtered(),h=toolbar()+'<div class="tblwrap"><table><thead><tr><th>No</th><th>도면번호</th><th>Drawing ID</th><th>도면명</th><th>분야</th><th>최신 리비전</th><th>개정일</th><th>상태</th><th>점검사항</th></tr></thead><tbody>';
+  if(!rows.length)h+='<tr><td colspan="9" class="empty">조건에 맞는 도면이 없습니다.</td></tr>';
+  rows.forEach(function(d,i){
+    h+='<tr class="row" data-k="'+esc(d.key)+'"><td class="num">'+(D.indexOf(d)+1)+'</td><td class="nw">'+esc(d.no)+'</td><td class="nw">'+esc(d.id)+'</td><td class="nw">'+esc(d.name)+'</td><td class="nw">'+esc(d.disc)+'</td><td class="num"><b>'+esc(d.latest)+'</b></td><td class="num">'+esc(d.latest_date||"-")+'</td><td>'+stBadge(d.status)+'</td><td>'+(d.status==="미접수"?'<span class="muted">접수된 파일 없음</span>':esc(d.issues.map(function(x){return x.text;}).join(" / ")))+'</td></tr>';
+    if(state.open[d.key]){
+      var revs=Object.keys(d.revisions).sort(cmpRev).map(function(r){return '<span class="rv"><b>'+esc(r)+'</b> '+esc(d.revisions[r])+(r===d.latest?" (최신)":"")+'</span>';}).join("");
+      h+='<tr class="detail"><td colspan="9"><div><b>리비전별 최초 접수일(개정일)</b> '+(revs||'<span class="muted">없음</span>')+'</div>'+
+        (d.files.length?'<div style="margin-top:6px"><b>접수 파일</b> <span class="muted">('+d.files.length+'개, 최신 상태코드 '+esc(d.latest_code||"-")+')</span><ul style="margin:4px 0 0 18px;padding:0">'+d.files.map(function(f){return '<li><a href="../data/접수/'+encodeURI(f)+'">'+esc(f)+'</a></li>';}).join("")+'</ul></div>':"")+'</td></tr>';
+    }
+  });
+  h+='</tbody></table></div><div class="muted" style="margin-top:6px">'+rows.length+' / '+D.length+'장 표시 · 행을 누르면 리비전 이력과 접수 파일이 펼쳐집니다.</div>';
+  return h;
+}
+function afterStatus(){document.querySelectorAll("tr.row").forEach(function(r){r.onclick=function(){var k=r.getAttribute("data-k");state.open[k]=!state.open[k];render();};});}
+
+function viewMatrix(){
+  var revs={};D.forEach(function(d){Object.keys(d.revisions).forEach(function(r){revs[r]=1;});}); var cols=Object.keys(revs).sort(cmpRev);
+  var rows=filtered();
+  var lg='<div class="legend"><span>칸 안 날짜 = 그 리비전이 처음 접수된 날(개정일). 색은 접수 회차 — </span>'+dates.map(function(dt,i){var c=roundColor(dt);return '<span><span class="dot" style="background:'+c.bg+';border:1px solid var(--line)"></span>'+(i+1)+'회차 '+md(dt)+'</span>';}).join("")+'<span><b style="outline:2px solid var(--ink);padding:0 4px">굵은 테두리</b> = 최신 리비전</span></div>';
+  var h=toolbar()+lg+'<div class="tblwrap"><table><thead><tr><th>도면번호</th><th>Drawing ID</th><th>도면명</th><th>상태</th>'+cols.map(function(c){return '<th class="num">'+esc(c)+'</th>';}).join("")+'</tr></thead><tbody>';
+  rows.forEach(function(d){h+='<tr><td>'+esc(d.no)+'</td><td>'+esc(d.id)+'</td><td>'+esc(d.name)+'</td><td>'+stBadge(d.status)+'</td>'+cols.map(function(c){var dt=d.revisions[c];if(!dt)return '<td></td>';var k=roundColor(dt);return '<td><span class="cell'+(c===d.latest?" latest":"")+'" style="background:'+k.bg+';color:'+k.fg+'" title="'+esc(d.key+" "+c+" 최초 접수 "+dt)+'">'+md(dt)+'</span></td>';}).join("")+'</tr>';});
+  return h+'</tbody></table></div>';
+}
+
+function mdRender(src){
+  var lines=src.split("\n"),out="",i=0;
+  var inl=function(t){return esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/`(.+?)`/g,"<code>$1</code>");};
+  while(i<lines.length){var ln=lines[i];
+    if(/^\s*\|/.test(ln)){var blk=[];while(i<lines.length&&/^\s*\|/.test(lines[i])){blk.push(lines[i]);i++;}
+      var cells=function(r){return r.trim().replace(/^\||\|$/g,"").split("|").map(function(c){return c.trim();});};
+      var hd=cells(blk[0]);out+='<div class="tblwrap" style="max-height:none"><table><thead><tr>'+hd.map(function(c){return '<th>'+inl(c)+'</th>';}).join("")+'</tr></thead><tbody>';
+      blk.slice(2).forEach(function(r){out+='<tr>'+cells(r).map(function(c){return '<td>'+inl(c)+'</td>';}).join("")+'</tr>';});out+='</tbody></table></div>';continue;}
+    var m=/^(#{1,3})\s+(.*)$/.exec(ln); if(m){out+='<h'+m[1].length+'>'+inl(m[2])+'</h'+m[1].length+'>';i++;continue;}
+    if(/^\s*[-*]\s+/.test(ln)){out+='<ul>';while(i<lines.length&&/^\s*[-*]\s+/.test(lines[i])){out+='<li>'+inl(lines[i].replace(/^\s*[-*]\s+/,""))+'</li>';i++;}out+='</ul>';continue;}
+    if(/^>\s?/.test(ln)){out+='<blockquote>'+inl(ln.replace(/^>\s?/,""))+'</blockquote>';i++;continue;}
+    if(/^---+$/.test(ln.trim())){out+='<hr>';i++;continue;}
+    if(ln.trim()){out+='<p>'+inl(ln)+'</p>';} i++;}
+  return out;
+}
+function viewSummary(){
+  if(!MD)return '<div class="card empty">점검 요약이 아직 없습니다. 에이전트가 <code>output/점검요약.md</code>를 만들면 표시됩니다.</div>';
+  return '<div class="card md"><div class="muted" style="font-size:12px;margin-bottom:6px">AI 판단 단계(6단계)의 초안입니다. 숫자·날짜는 대장 값을 인용한 것이며, 원인은 단정하지 않습니다. 발송하지 않았습니다.</div>'+mdRender(MD)+'</div>';
+}
+
+function viewFiles(){
+  var h='<div class="tools"><select id="hd"><option value="">접수일 전체</option>'+dates.map(function(d,i){return '<option value="'+d+'"'+(state.hDate===d?" selected":"")+'>'+(i+1)+'회차 '+d+'</option>';}).join("")+'</select>'+
+    '<label><input type="checkbox" id="hf"'+(state.hFlag?" checked":"")+'> 점검·검토 표시된 파일만</label><input id="q" type="search" placeholder="파일명·도면 검색" value="'+esc(state.q)+'"></div>';
+  var rows=F.filter(function(f){if(state.hDate&&f.date!==state.hDate)return false;if(state.hFlag&&!(f.flags.length||f.conf==="검토"||f.conf==="보통"))return false;
+    if(state.q&&(f.file+" "+(f.drawing||"")).toLowerCase().indexOf(state.q.toLowerCase())<0)return false;return true;});
+  h+='<div class="tblwrap"><table><thead><tr><th>접수일</th><th>폴더</th><th>파일명</th><th>형식</th><th>도면(ID)</th><th>리비전</th><th>상태코드</th><th>매칭</th><th>점검</th></tr></thead><tbody>';
+  rows.forEach(function(f){var bad=f.conf==="검토";h+='<tr'+(bad?' style="background:var(--crit-bg)"':'')+'><td class="num">'+esc(f.date)+'</td><td class="muted">'+esc(f.folder)+'</td><td><a href="../data/접수/'+encodeURI(f.file)+'">'+esc(f.name)+'</a></td><td class="num">'+esc(f.ext)+'</td><td>'+(f.drawing?esc(f.drawing):'<b>미식별</b>')+'</td><td class="num">'+esc(f.rev)+'</td><td class="num">'+esc(f.code||"-")+'</td><td>'+esc(f.method)+'</td><td>'+(f.flags.length?'<span class="st warn"><b>▲</b>'+esc(f.flags.join(", "))+'</span>':"")+'</td></tr>';});
+  return h+'</tbody></table></div><div class="muted" style="margin-top:6px">'+rows.length+' / '+F.length+'개 파일</div>';
+}
+function afterFiles(){
+  var s=document.getElementById("hd");if(s)s.onchange=function(){state.hDate=s.value;render();};
+  var c=document.getElementById("hf");if(c)c.onchange=function(){state.hFlag=c.checked;render();};
+  var q=document.getElementById("q");if(q)q.oninput=function(){state.q=q.value;var p=q.selectionStart;render();var n=document.getElementById("q");n.focus();n.setSelectionRange(p,p);};
+}
+
+function viewReview(){
+  var R=L.review||[]; if(!R.length)return '<div class="card empty">확정을 기다리는 파일이 없습니다.</div>';
+  var h='<div class="muted" style="margin-bottom:8px">규칙 도구가 도면을 자동 확정하지 못한 파일입니다. <b>확정은 사람이 합니다</b> — 엑셀 <code>output/대장.xlsx</code>의 <code>매칭검토</code> 시트 “확정 도면” 칸에 Drawing ID(도면이 아니면 <code>제외</code>)를 적고 다시 실행하면 반영됩니다.</div>';
+  R.forEach(function(r){
+    h+='<div class="rev-item"><div><span class="badge">'+esc(r.status)+'</span> <b>'+esc(r.files.join(", "))+'</b></div>'+
+      (r.cand?'<div style="margin-top:4px"><span class="muted">규칙 도구 판단:</span> '+esc(r.cand)+'</div>':'<div class="muted" style="margin-top:4px">규칙 도구 판단: 후보 없음</div>');
+    r.files.forEach(function(f){var a=aiBy[f];if(!a)return;
+      h+='<div class="ai"><b>AI 제안 (확정 아님)</b> · '+esc(f.split("/").pop())+(a.candidates&&a.candidates.length?'<ul style="margin:4px 0 0 18px;padding:0">'+a.candidates.map(function(c){return '<li><b>'+esc(c.drawing_id)+'</b> <span class="badge">확신 '+esc(c.confidence)+'</span> — '+esc(c.reason)+'</li>';}).join("")+'</ul>':'<div class="muted">후보 없음 — 근거가 부족합니다. 설계사에게 확인이 필요합니다.</div>')+'</div>';});
+    h+='</div>';});
+  return h;
+}
+
+function render(){
+  tabs();var v=document.getElementById("view");
+  if(state.tab==="status"){v.innerHTML=viewStatus();bindToolbar();afterStatus();}
+  else if(state.tab==="matrix"){v.innerHTML=viewMatrix();bindToolbar();}
+  else if(state.tab==="summary"){v.innerHTML=viewSummary();}
+  else if(state.tab==="files"){v.innerHTML=viewFiles();afterFiles();}
+  else{v.innerHTML=viewReview();}
+}
+render();
+
+document.getElementById("foot").innerHTML=
+ "<b>판단 기준</b> · 접수일 = 날짜 폴더의 날짜, 개정일 = 그 리비전이 처음 접수된 날 · 리비전 = 폴더명(없으면 ‘미표기’, 추정 안 함) · 순서는 점으로 나눈 숫자 단위(R0.2 &lt; R0.10 &lt; R1) · 상태코드는 기록만 · 비슷하기만 한 이름은 자동 확정하지 않음<br>"+
+ "<b>이 화면이 하지 않는 일</b> · 발송·승인·파일 이동/삭제 · 표제란 개정일 판독 · 서버 연결(모든 데이터는 같은 폴더의 data.js에 들어 있습니다)<br>"+
+ "<b>갱신</b> · 새 도면 접수 후 에이전트 실행(<code>/drawing-ledger-update</code>) → <code>web/data.js</code>가 다시 만들어지면 이 페이지를 새로고침";
+
+/* 버튼 */
+document.getElementById("printBtn").onclick=function(){window.print();};
+document.getElementById("themeBtn").onclick=function(){var r=document.documentElement;var dark=r.getAttribute("data-theme")==="dark"||(r.getAttribute("data-theme")!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);r.setAttribute("data-theme",dark?"light":"dark");};
+document.getElementById("csvBtn").onclick=function(){
+  var rows=[["No","도면번호","Drawing ID","도면명","분야","최신 리비전","개정일","상태","점검사항"]];
+  D.forEach(function(d,i){rows.push([i+1,d.no,d.id,d.name,d.disc,d.latest,d.latest_date||"",d.status,d.issues.map(function(x){return x.text;}).join(" / ")]);});
+  var csv="\ufeff"+rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(",");}).join("\r\n");
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="개정현황.csv";document.body.appendChild(a);a.click();a.remove();
+};
+})();
+</script>
+</body>
+</html>
