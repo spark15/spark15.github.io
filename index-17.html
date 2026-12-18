@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'unsafe-inline'; img-src data:">
+<title>기성 청구 확인</title>
+<style>
+:root{--bg:#f9f9f7;--card:#fcfcfb;--ink:#0b0b0b;--sub:#52514e;--line:#e1e0d9;--accent:#2a78d6;--ok:#0ca30c;--check:#fab219;--bad:#d03b3b}
+@media (prefers-color-scheme:dark){:root{--bg:#0d0d0d;--card:#1a1a19;--ink:#fff;--sub:#c3c2b7;--line:#2c2c2a;--accent:#3987e5}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "맑은 고딕",system-ui,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:20px}
+h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 10px}
+.sub{color:var(--sub)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:14px}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+button{cursor:pointer}
+button.main{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+td input[type=text]{width:100px;text-align:right}
+td input.reason{width:180px;text-align:left}
+[hidden]{display:none!important}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:14px}
+.roles button{text-align:left;padding:10px 12px}
+.roles button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.roles b,.roles small{display:block}
+.roles small{color:var(--sub)}
+.badge{display:inline-block;border-radius:20px;padding:1px 10px;margin:4px 0;border:1px solid var(--line);color:var(--sub)}
+.badge.now{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.badge.done{border-color:var(--ok);color:var(--ink)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.tabs button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent);font-weight:700}
+tr.issue td:first-child{box-shadow:inset 4px 0 0 var(--bad)}
+td.why{white-space:normal;min-width:180px;max-width:260px}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.tile b{display:block;font-size:21px;white-space:nowrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;white-space:nowrap}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--sub);font-weight:400}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+.flag{color:var(--bad);font-weight:700}
+.problems{border-left:4px solid var(--bad);max-height:220px;overflow:auto}
+.note{border-left:4px solid var(--check)}
+.good{border-left:4px solid var(--ok)}
+.sheet th,.sheet td{border:1px solid var(--line);vertical-align:middle}
+.overview tr.off td{color:var(--sub)}
+.overview button{font-weight:700;color:var(--accent);border-color:var(--accent)}
+.info{margin-top:14px;background:var(--card);white-space:normal}
+.info th,.info td{border:1px solid var(--line);vertical-align:middle;padding:6px 10px}
+.info th{background:var(--bg);width:90px;white-space:nowrap}
+.info td{font-weight:700}
+.sheet th{text-align:center;background:var(--bg)}
+.sheet tr.sum td{font-weight:700}
+.big td{font-size:18px;padding:10px}
+.meter{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:10px}
+.meter i{display:block;height:100%;background:var(--accent)}
+.sign{margin:12px 0 0 auto;width:auto}
+.sign th,.sign td{border:1px solid var(--line);text-align:center;min-width:110px}
+.sign td{height:48px;vertical-align:middle}
+/* ---------- 꾸밈 ---------- */
+:root{--bg:#f2f5fb;--card:#fff;--line:#e4e9f2;--head:#f5f8fd;--shadow:0 1px 2px rgba(16,40,80,.05),0 6px 20px rgba(16,40,80,.06)}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1117;--card:#171b23;--line:#2a303c;--head:#1e2430;--shadow:none}}
+body{background:var(--bg)}
+.hero{display:flex;align-items:center;gap:16px;padding:20px 24px;border-radius:18px;color:#fff;background:linear-gradient(120deg,#1d4f91,#2a78d6 60%,#3b9ad9);box-shadow:var(--shadow)}
+.hero .mark{font-size:28px;width:52px;height:52px;flex:none;display:grid;place-items:center;border-radius:14px;background:rgba(255,255,255,.16)}
+.hero h1{font-size:22px;letter-spacing:-.3px}
+.flowline{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:12px}
+.flowline span{padding:2px 10px;border-radius:20px;background:rgba(255,255,255,.18)}
+.flowline i{opacity:.6;font-style:normal}
+.hero small{margin-left:auto;opacity:.85;text-align:right}
+@media (max-width:760px){.hero small{display:none}}
+.card,.tile,.info{box-shadow:var(--shadow)}
+.card{border-radius:16px;padding:18px 20px}
+h2{letter-spacing:-.2px}
+.card>h2::before{content:'';display:inline-block;width:4px;height:14px;margin-right:8px;border-radius:2px;background:var(--accent);vertical-align:-1px}
+.tile{border-radius:16px;border-top:3px solid var(--accent)}
+.info{border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.info th,.info td{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.info tr:last-child>*{border-bottom:0}
+.info tr>:last-child{border-right:0}
+.info th,.sheet th{background:var(--head)}
+table:not(.info):not(.sign) tr:hover td{background:var(--head)}
+button{border-radius:10px;transition:transform .12s,box-shadow .12s,border-color .12s}
+button:not(:disabled):hover{border-color:var(--accent);transform:translateY(-1px);box-shadow:0 3px 10px rgba(42,120,214,.18)}
+button.main{background:linear-gradient(120deg,#2568bd,#2a86d8)}
+input,select{border-radius:10px}
+input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.roles button{border-radius:14px;box-shadow:var(--shadow)}
+.badge.done{background:rgba(12,163,12,.12);border-color:transparent}
+.overview td{padding:5px 8px;vertical-align:middle}
+.overview .badge{margin:0}
+.overview tr.off td{opacity:.75}
+.overview tr.pick td{background:rgba(42,120,214,.08)}
+.overview button{background:var(--accent);color:#fff}
+.mini{display:block;height:5px;margin-top:3px;min-width:70px;border-radius:3px;background:var(--line);overflow:hidden}
+.mini b{display:block;height:100%;border-radius:3px;background:var(--accent)}
+.kpi{display:flex;align-items:center;gap:14px}
+.ring{width:58px;height:58px;flex:none;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:4}
+@media (prefers-reduced-motion:reduce){button{transition:none}}
+@page{size:A4 landscape;margin:10mm}
+@media print{.noprint{display:none!important}.card,.tile,.info{box-shadow:none}.card>h2::before{display:none}main{max-width:none;padding:0}body,.card{background:#fff}.card{border:0;padding:0;margin-top:4px}.big td{padding:3px 8px;font-size:15px}.sheet th,.sheet td{padding:2px 6px}.sheet h2,.card h2{margin:6px 0 4px}.sign{margin-top:4px}.sign td{height:34px;font-size:10px}.meter{margin-top:5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}table{white-space:normal;font-size:10px}}
+</style>
+</head>
+<body>
+<main>
+  <header class="hero noprint">
+    <div class="mark" aria-hidden="true">🏗️</div>
+    <div>
+      <h1>기성 청구 확인</h1>
+      <div class="flowline"><span>협력사</span><i>›</i><span>공사담당</span><i>›</i><span>공무담당</span><i>›</i><span>공무팀장</span><i>›</i><span>현장소장</span></div>
+    </div>
+    <small>파일은 이 컴퓨터 안에서만 처리되며<br>어디에도 전송되지 않습니다</small>
+  </header>
+  <div class="card good noprint" id="msg" hidden></div>
+  <div id="view"></div>
+</main>
+
+<script src="lib/xlsx.js"></script>
+<script src="lib/rules.js"></script>
+<script src="lib/flow.js"></script>
+<script src="lib/demo.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n = v => typeof v === 'number' ? Rules.fmt(v) : '—';
+let state = null, dirty = false, who = '', memo = '', view = '', demo = -1;
+let tab = '전체', page = 0, query = '';
+const PAGE = 100;
+const ROLES = Flow.STAGES.slice(0, -1);
+
+function say(text, bad) {
+  const m = $('msg');
+  m.hidden = !text; m.textContent = text || '';
+  m.className = 'card noprint ' + (bad ? 'problems' : 'good');
+  if (text) scrollTo(0, 0);
+}
+function download(name, data, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data], { type }));
+  a.download = name.replace(/[\\/:*?"<>|]/g, '_');
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const downloadXlsx = (name, sheet) => download(name, Xlsx.write(sheet.rows, sheet.opts), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+const tag = () => `${state.info['협력업체'] || ''}_${state.info['기성회차'] || ''}`;
+function saveFlow() {
+  if (demo >= 0) return; // 예시 화면은 파일을 저장하지 않습니다
+  download(`기성진행_${tag()}_${state.stage}.json`, JSON.stringify(state, null, 1), 'application/json');
+  dirty = false;
+}
+async function readByName(files, word) {
+  const found = [...files].filter(f => f.name.normalize('NFC').replace(/\s/g, '').includes(word) && /\.xlsx$/i.test(f.name));
+  if (found.length !== 1) throw new Error(`'${word}' 엑셀 파일 1개를 함께 선택해 주세요.`);
+  return Xlsx.read(await found[0].arrayBuffer());
+}
+
+/* ---------- 화면 ---------- */
+// 첫 화면의 공종 목록. 자료가 있는 공종(외장판넬공사)만 열 수 있고, 없는 금액은 만들지 않습니다
+const TRADES = ['토공사', '철근콘크리트(RC)공사', '철골공사', '조적·미장공사', '방수공사', '외장판넬공사', '창호·유리공사', '도장공사', '기계설비공사', '전기공사'];
+const SAMPLE_TRADE = '외장판넬공사';
+const sampleIndex = () => (window.DEMO || []).findIndex(d => d.state.stage === '현장소장');
+
+// 외장판넬공사 외의 값은 화면 구성을 위한 임의값입니다: [기성회차, 기준일, 계약, 전회기성, 금회기성, 진행현황]
+const DUMMY = {
+  '토공사': ['제8회', '2026-10-25', 1850000000, 1665000000, 92500000, '검토완료'],
+  '철근콘크리트(RC)공사': ['제11회', '2026-10-25', 7420000000, 4380000000, 512000000, '공무담당 검토중'],
+  '철골공사': ['제6회', '2026-10-25', 3260000000, 2280000000, 326000000, '공무팀장 검토중'],
+  '조적·미장공사': ['제4회', '2026-10-25', 980000000, 245000000, 88000000, '공사담당 검토중'],
+  '방수공사': ['제3회', '2026-10-25', 540000000, 118000000, 46000000, '검토완료'],
+  '창호·유리공사': ['제2회', '2026-10-25', 2150000000, 215000000, 172000000, '협력사 검토중'],
+  '도장공사': ['제1회', '2026-10-25', 430000000, 0, 21500000, '검토대기'],
+  '기계설비공사': ['제9회', '2026-10-25', 4680000000, 2106000000, 280800000, '공무담당 검토중'],
+  '전기공사': ['제9회', '2026-10-25', 3940000000, 1694000000, 236400000, '검토완료'],
+};
+
+function overview() {
+  const i = sampleIndex();
+  if (i < 0) return '';
+  const sample = window.DEMO[i].state, real = Flow.totals(sample), info = sample.info;
+  const cells = (c, p, a) => [c, p, a, p + a].map(v => `<td class="n">${n(v)}</td>`).join('')
+    + `<td class="n">${pct(p + a, c)}<span class="mini"><b style="width:${Math.min(100, c ? (p + a) / c * 100 : 0)}%"></b></span></td>`;
+  const t = { contract: real.contract, prev: real.prev, accept: real.accept };
+  for (const d of Object.values(DUMMY)) { t.contract += d[2]; t.prev += d[3]; t.accept += d[4]; }
+  t.cumulative = t.prev + t.accept;
+  const amounts = cells(t.contract, t.prev, t.accept);
+  const badge = text => `<span class="badge ${text === '검토완료' ? 'done' : ''}">${text}</span>`;
+  return `
+  <table class="info">
+    <tr><th>공사명</th><td>${esc(info['공사명'] || info['현장'] || '미확인')}</td></tr>
+  </table>
+  <div class="tiles">
+    <div class="tile"><span class="sub">계약금액</span><b>${n(t.contract)}원</b><span class="sub">전체 공종 (임의값 포함)</span></div>
+    <div class="tile"><span class="sub">금회기성</span><b>${n(t.accept)}원</b><span class="sub">부가세 별도</span></div>
+    <div class="tile"><span class="sub">누계기성</span><b>${n(t.cumulative)}원</b><span class="sub">전회 ${n(t.prev)}원</span></div>
+    <div class="tile kpi">
+      <svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9" stroke="var(--line)"/><circle cx="18" cy="18" r="15.9" stroke="var(--accent)" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.min(100, t.contract ? t.cumulative / t.contract * 100 : 0)} 100"/></svg>
+      <div><span class="sub">누계 진행률</span><b>${pct(t.cumulative, t.contract)}</b></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>계약 기성현황 <span class="sub">(원, 부가세 별도)</span></h2>
+    <div class="sub">공종을 누르면 기성현황 장표가 열립니다. 지금은 외장판넬공사만 열 수 있습니다. <b>다른 공종의 값은 임의값(예시)입니다.</b></div>
+    <div class="scroll"><table class="sheet overview">
+      <tr><th>공종</th><th>기성회차</th><th>기준일</th><th>계약</th><th>전회기성</th><th>금회기성</th><th>누계기성</th><th>진행률</th><th>진행현황</th></tr>
+      ${TRADES.map(name => name === SAMPLE_TRADE
+        ? `<tr class="pick"><td><button data-trade="${i}">${name} ›</button> <span class="sub">(예시확인)</span></td><td>${esc(info['기성회차'] || '미확인')}</td><td>${esc(info['기준일'] || '미확인')}</td>${cells(real.contract, real.prev, real.accept)}<td><span class="badge now">● ${esc(sample.stage)} 검토중</span></td></tr>`
+        : `<tr class="off"><td>${name} <span class="sub">(임의값)</span></td><td>${DUMMY[name][0]}</td><td>${DUMMY[name][1]}</td>${cells(DUMMY[name][2], DUMMY[name][3], DUMMY[name][4])}<td>${badge(DUMMY[name][5])}</td></tr>`).join('')}
+      <tr class="sum"><td colspan="3">합계 (임의값 포함)</td>${amounts}<td></td></tr>
+    </table></div>
+  </div>`;
+}
+function startView() {
+  return `
+  ${overview()}
+  <div class="card good">
+    <h2>예시로 둘러보기</h2>
+    <div class="sub">파일 없이 담당자별 화면과 진행현황을 볼 수 있습니다. 가상 데이터이며 저장되지 않습니다.</div>
+    <p class="row">${(window.DEMO || []).map((d, i) => `<button data-demo="${i}">${esc(d.label)}</button>`).join('')}</p>
+  </div>
+  <div class="card">
+    <h2>받은 진행파일 열기</h2>
+    <div class="sub">앞 단계에서 받은 <b>기성진행_….json</b> 파일을 선택하세요.</div>
+    <p><input type="file" id="open" accept=".json"></p>
+  </div>
+  <div class="card">
+    <h2>새 회차 만들기 (공무담당)</h2>
+    <div class="sub">계약내역서와 전회기성누계를 함께 선택하면 협력사에 보낼 진행파일이 만들어집니다.</div>
+    <p><input type="file" id="new" accept=".xlsx" multiple></p>
+    <div class="row">
+      <label>공사명 <input type="text" id="project"></label>
+      <label>기성회차 <input type="text" id="round" placeholder="예: 제6회"></label>
+      <label>기준일 <input type="date" id="date"></label>
+      <label>계획 공정률(%) <input type="text" inputmode="decimal" id="newplan" placeholder="누계, 0~100"></label>
+      <label>작성자 <input type="text" id="creator"></label>
+      <button class="main" data-act="create">진행파일 만들기</button>
+    </div>
+  </div>`;
+}
+
+/** 탭·검색·페이지를 적용합니다. rows: [{name, tags:[탭 이름], html}] */
+function filtered(rows, names) {
+  if (!names.includes(tab)) tab = '전체';
+  const q = Flow.squash(query).toLowerCase();
+  const found = rows.filter(r => !q || Flow.squash(r.name).toLowerCase().includes(q));
+  const count = t => t === '전체' ? found.length : found.filter(r => r.tags.includes(t)).length;
+  const list = tab === '전체' ? found : found.filter(r => r.tags.includes(tab));
+  const pages = Math.max(1, Math.ceil(list.length / PAGE));
+  page = Math.min(page, pages - 1);
+  return {
+    bar: `<div class="tabs noprint">${names.map(t => `<button data-tab="${t}" aria-pressed="${t === tab}">${t} ${count(t).toLocaleString()}</button>`).join('')}
+      <span style="flex:1"></span><input type="search" id="q" placeholder="품명 검색 후 Enter" value="${esc(query)}">
+      ${pages > 1 ? `<button data-page="-1" ${page ? '' : 'disabled'}>이전</button><span>${page + 1} / ${pages}</span><button data-page="1" ${page < pages - 1 ? '' : 'disabled'}>다음</button>` : ''}</div>`,
+    body: list.slice(page * PAGE, (page + 1) * PAGE).map(r => r.html).join('')
+      || `<tr><td colspan="12" class="sub">${tab === '이상 있음' ? '이상 있는 내역이 없습니다.' : '해당 내역이 없습니다.'}</td></tr>`,
+  };
+}
+
+function claimEditor(edit, list) {
+  const rowFor = new Map();
+  state.claim.forEach((x, i) => { const k = Flow.squash(x.name); if (!rowFor.has(k)) rowFor.set(k, i); });
+  const prevFor = new Map(state.prev.map(p => [Flow.squash(p.name), p]));
+  const used = new Set();
+  const input = (i, key, f, v) => `<input type="text" inputmode="decimal" data-claim="${i}" data-k="${key}" data-f="${f}" value="${esc(v)}">`;
+  const proofs = (i, key, x) => Rules.PROOFS.map(p => `<td><input type="checkbox" data-claim="${i}" data-k="${key}" data-proof="${esc(p)}" ${x && x.proof[p] ? 'checked' : ''} aria-label="${esc(p)}"></td>`).join('');
+  const row = (name, label, contract, i, key, removeText) => {
+    const x = i === null || typeof i === 'string' ? null : state.claim[i], line = x ? list[i] : null;
+    const why = line ? Flow.claimIssues(line) : [];
+    const prev = prevFor.get(Flow.squash(name));
+    return {
+      name, tags: x ? ['청구한 내역', why.length ? '이상 있음' : '이상 없음'] : [],
+      html: `<tr class="${why.length ? 'issue' : ''}"><td>${esc(name)}<br><span class="sub">${label}</span></td>
+        <td class="why ${why.length ? 'flag' : ''}">${why.map(esc).join('<br>') || (x ? '✔' : '')}</td>
+        <td class="n">${contract ? n(contract.qty) : ''}</td><td class="n">${n(prev && prev.qty)}</td><td class="n">${contract ? n(contract.price) : ''}</td>
+        <td>${input(i, key, 'qty', x ? x.qty : '')}</td><td>${input(i, key, 'price', x ? x.price : contract.price)}</td>
+        <td class="n">${line ? n(line.amount) : '—'}</td>${proofs(i, key, x)}
+        <td>${x ? `<button data-remove="${i}">${removeText}</button>` : ''}</td></tr>`,
+    };
+  };
+  const rows = state.contract.map((c, ci) => {
+    const k = Flow.squash(c.name), i = rowFor.has(k) ? rowFor.get(k) : null;
+    if (i !== null) used.add(i);
+    return row(c.name, `${esc(c.spec)} · ${esc(c.unit)}`, c, i === null ? 'new' + ci : i, 'c' + ci, '비우기');
+  });
+  state.claim.forEach((x, i) => { if (!used.has(i)) rows.push(row(x.name, '중복 또는 계약에 없음', null, i, 'x' + i, '삭제')); });
+  const view_ = filtered(rows, ['전체', '청구한 내역', '이상 있음', '이상 없음']);
+  return `
+  <div class="card">
+    <h2>청구 내용 작성 (협력사)</h2>
+    ${edit && demo >= 0 && !state.claim.length ? '<p><button data-act="demofill">예시 청구 내용 채우기</button></p>' : ''}
+    <fieldset ${edit ? '' : 'disabled'}>
+    <div class="row noprint sub" ${edit && demo < 0 ? '' : 'hidden'}>엑셀로 불러오려면 당회청구서와 증빙목록을 함께 선택: <input type="file" id="import" accept=".xlsx" multiple></div>
+    <div class="sub">금회 청구하는 품목만 청구수량을 입력하고, 제출하는 증빙에 표시하세요. 계약 값은 고칠 수 없습니다. 이상이 있으면 제출할 수 없습니다.</div>
+    </fieldset>
+    ${view_.bar}
+    <fieldset ${edit ? '' : 'disabled'}>
+    <div class="scroll"><table>
+      <tr><th>품명</th><th>이상 사유</th><th class="n">계약수량</th><th class="n">전회누계</th><th class="n">계약단가</th><th>청구수량</th><th>청구단가</th><th class="n">청구금액</th>${Rules.PROOFS.map(p => `<th>${p}</th>`).join('')}<th></th></tr>
+      ${view_.body}
+    </table></div>
+    </fieldset>
+  </div>`;
+}
+
+function reviewTable(list, role, edit) {
+  const site = role === '공사담당';
+  const title = { '공사담당': '시공물량 확인', '공무담당': '단가·계약수량 확인', '공무팀장': '검토 결과 확인', '현장소장': '최종 승인 검토' }[role];
+  const price = v => site ? '' : v;
+  const rows = list.map((x, i) => {
+    const why = Flow.lineIssues(x, role);
+    const unchecked = x.confirmQty === null;
+    return {
+      name: x.name,
+      tags: [...(unchecked ? ['확인 전'] : []), ...(why.length ? ['이상 있음'] : unchecked ? [] : ['이상 없음'])],
+      html: `<tr class="${why.length ? 'issue' : ''}"><td>${esc(x.name)}<br><span class="sub">${esc(x.spec)} · ${esc(x.unit)}</span></td>
+        <td class="why ${why.length ? 'flag' : ''}">${why.map(esc).join('<br>') || (unchecked ? '<span class="sub">확인 전</span>' : '✔ 일치')}</td>
+        ${price(`<td class="n">${n(x.contractPrice)}</td><td class="n ${x.diff.price !== null ? 'flag' : ''}">${n(x.price)}</td>`)}
+        <td class="n">${n(x.contractQty)}</td><td class="n">${n(x.prevQty)}</td><td class="n">${n(x.qty)}</td>
+        <td class="n">${edit && site ? `<input type="text" inputmode="decimal" data-confirm="${i}" data-k="r${i}" data-f="qty" value="${esc((state.confirm[x.key] || {}).qty)}">` : n(x.confirmQty)}</td>
+        <td class="n">${n(x.acceptQty)}</td>${price(`<td class="n">${n(x.acceptAmount)}</td>`)}
+        ${site ? `<td>${Rules.PROOFS.filter(p => x.proof[p]).map(esc).join(' · ')}</td>` : ''}
+        <td>${edit && site ? `<input type="text" class="reason" data-confirm="${i}" data-k="r${i}" data-f="reason" value="${esc(x.confirmReason)}">` : esc(x.confirmReason)}</td></tr>`,
+    };
+  });
+  const view_ = filtered(rows, ['전체', '확인 전', '이상 있음', '이상 없음']);
+  return `
+  <div class="card">
+    <h2>${title} (${role})</h2>
+    ${site && edit ? '<div class="sub">현장에서 확인한 금회 시공수량을 품목마다 입력하세요. 청구보다 적으면 사유를 적습니다. 전체를 돌려보내려면 아래에서 반려하세요.</div>' : ''}
+    ${view_.bar}
+    <div class="scroll"><table>
+      <tr><th>품명</th><th>확인 결과</th>${price('<th class="n">계약단가</th><th class="n">청구단가</th>')}<th class="n">계약수량</th><th class="n">전회누계</th><th class="n">청구수량</th><th class="n">확인수량</th><th class="n">인정수량</th>${price('<th class="n">인정금액</th>')}${site ? '<th>증빙</th>' : ''}<th>감액 사유</th></tr>
+      ${view_.body}
+    </table></div>
+  </div>`;
+}
+
+const pct = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '—';
+const coverNote = s => `금회 인정금액이 큰 ${s.rows.length}개 품목 (금회 합계의 ${(s.coverage * 100).toFixed(1)}%)`;
+
+/** 공무팀장: 대표물량만 요약해서 확인 */
+function leaderView() {
+  const s = Flow.summary(state);
+  const td = v => `<td class="n">${n(v)}</td>`;
+  return `
+  <div class="card">
+    <h2>대표물량 요약 (공무팀장)</h2>
+    <div class="sub">${coverNote(s)} · 감액 ${n(s.cut)}원 · 이상·감액 내역 ${s.issues}건 (상세는 공무담당 화면)</div>
+    <div class="scroll"><table class="sheet">
+      <tr><th>대표 품목</th><th>단위</th><th>계약수량</th><th>전회누계</th><th>금회 인정</th><th>누계</th><th>진행률</th><th>금회 금액(원)</th></tr>
+      ${s.rows.map(r => `<tr><td>${esc(r.name)}<br><span class="sub">${esc(r.spec)}</span></td><td>${esc(r.unit)}</td>${td(r.contractQty)}${td(r.prevQty)}${td(r.qty)}${td(r.cumQty)}<td class="n">${pct(r.cumQty, r.contractQty)}</td>${td(r.amount)}</tr>`).join('')}
+      <tr><td colspan="7">기타 품목</td>${td(s.rest.amount)}</tr>
+      <tr class="sum"><td colspan="7">금회 합계 (부가세 별도)</td>${td(s.total.amount)}</tr>
+    </table></div>
+  </div>`;
+}
+
+/** 현장소장: 계약·전회·금회·누계·진행률 장표 */
+function directorSheet() {
+  const s = Flow.summary(state), t = s.total;
+  const td = v => `<td class="n">${n(v)}</td>`;
+  const qa = (q, a) => td(q) + td(a);
+  const amounts = x => ['contractAmount', 'prevAmount', 'amount', 'cumAmount'].map(k => `<td></td>${td(x[k])}`).join('');
+  const signed = role => {
+    const passed = Flow.STAGES.indexOf(state.stage) > Flow.STAGES.indexOf(role);
+    const h = passed && [...state.history].reverse().find(e => e.role === role && (e.action === '확인' || e.action === '최종 승인'));
+    return h ? `${esc(h.name)}<br><span class="sub">${esc(new Date(h.at).toLocaleDateString('ko-KR'))}</span>` : '';
+  };
+  return `
+  <div class="card">
+    <h2 style="text-align:center;font-size:18px">하도급 기성 현황</h2>
+    ${contractInfo(t.contractAmount)}
+    <table class="sign"><tr><th>공무담당</th><th>공무팀장</th><th>현장소장</th></tr><tr><td>${signed('공무담당')}</td><td>${signed('공무팀장')}</td><td>${signed('현장소장')}</td></tr></table>
+    <h2 style="margin-top:14px">총괄 <span class="sub">(원, 부가세 별도)</span></h2>
+    <table class="sheet big">
+      <tr><th>계약</th><th>전회기성</th><th>금회기성</th><th>누계기성</th><th>진행률</th></tr>
+      <tr class="sum">${td(t.contractAmount)}${td(t.prevAmount)}${td(t.amount)}${td(t.cumAmount)}<td class="n">${pct(t.cumAmount, t.contractAmount)}</td></tr>
+    </table>
+    <div class="meter" role="img" aria-label="누계 진행률 ${pct(t.cumAmount, t.contractAmount)}"><i style="width:${Math.min(100, t.contractAmount ? t.cumAmount / t.contractAmount * 100 : 0)}%"></i></div>
+    <div class="sub">전회 ${pct(t.prevAmount, t.contractAmount)} → 누계 ${pct(t.cumAmount, t.contractAmount)} · 금회 부가세 ${n(s.vat)}원 · 감액 ${n(s.cut)}원</div>
+    <div class="${Flow.progressCheck(state).warn ? 'flag' : 'sub'}">${planText(Flow.progressCheck(state))}</div>
+    <h2 style="margin-top:14px">대표 품목 <span class="sub">${coverNote(s)}</span></h2>
+    <div class="scroll"><table class="sheet">
+      <tr><th rowspan="2">품목</th><th rowspan="2">단위</th><th colspan="2">계약</th><th colspan="2">전회기성</th><th colspan="2">금회기성</th><th colspan="2">누계기성</th><th rowspan="2">진행률</th></tr>
+      <tr>${'<th>수량</th><th>금액</th>'.repeat(4)}</tr>
+      ${s.rows.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.unit)}</td>${qa(r.contractQty, r.contractAmount)}${qa(r.prevQty, r.prevAmount)}${qa(r.qty, r.amount)}${qa(r.cumQty, r.cumAmount)}<td class="n">${pct(r.cumAmount, r.contractAmount)}</td></tr>`).join('')}
+      <tr><td colspan="2">기타 품목</td>${amounts(s.rest)}<td class="n">${pct(s.rest.cumAmount, s.rest.contractAmount)}</td></tr>
+      <tr class="sum"><td colspan="2">합계</td>${amounts(t)}<td class="n">${pct(t.cumAmount, t.contractAmount)}</td></tr>
+    </table></div>
+  </div>`;
+}
+
+/** 상단 계약정보 */
+function contractInfo(amount) {
+  const i = state.info, v = x => esc(x) || '미확인';
+  return `<table class="info">
+    <tr><th>공사명</th><td colspan="3">${v(i['공사명'] || i['현장'])}</td><th>기성회차</th><td>${v(i['기성회차'])}</td></tr>
+    <tr><th>협력업체</th><td>${v(i['협력업체'])}</td><th>공종</th><td>${v(i['공종'])}</td><th>기준일</th><td>${v(i['기준일'])}</td></tr>
+    <tr><th>계약금액</th><td colspan="5">${n(amount)}원 <span class="sub">(부가세 별도)</span></td></tr>
+  </table>`;
+}
+
+const rate = v => v === null ? '미입력' : v.toFixed(1) + '%';
+function planText(c) {
+  if (c.gap === null) return '계획 공정률이 입력되지 않아 비교할 수 없습니다.';
+  return `계획 공정률 ${rate(c.plan)} · 누계 기성률 ${rate(c.actual)} · 차이 ${c.gap > 0 ? '+' : ''}${c.gap.toFixed(1)}%p → ${c.warn ? '▲ 주의: 기성이 공정보다 5%p 이상 앞섭니다' : '✔ 5%p 기준 이내'}`;
+}
+
+/** 담당자별 검토 주의사항과 지금 확인할 현황 */
+function cautionBox(role, list, mine) {
+  const count = f => list.filter(f).length;
+  const c = {
+    '공사담당': ['미시공 물량이 청구에 포함되어 있지 않은지 현장에서 확인하세요.',
+      `확인 전 ${count(x => x.confirmQty === null)}건 · 청구보다 적게 확인(감액) ${count(x => x.siteOver !== null)}건`, count(x => x.siteOver !== null) > 0],
+    '공무담당': ['계약단가와 다른 단가로 청구된 항목이 없는지 확인하세요.',
+      `단가 불일치 ${count(x => x.diff.price !== null)}건 · 원본 계약 대조 ${state.originalCheck || Flow.STAGES.indexOf(state.stage) > 2 ? '완료' : '전'}`, count(x => x.diff.price !== null) > 0],
+  }[role];
+  let title, text, warn;
+  if (c) [title, text, warn] = c;
+  else if (role === '공무팀장' || role === '현장소장') {
+    const p = Flow.progressCheck(state);
+    title = '공정률 기준으로 기성이 맞는지 확인하세요.';
+    text = Flow.STAGES.indexOf(state.stage) < 2 ? '시공물량 확인 후에 비교합니다.' : planText(p);
+    warn = Flow.STAGES.indexOf(state.stage) >= 2 && p.warn;
+  } else return '';
+  const edit = role === '공무담당' && mine && Flow.progressCheck(state).plan === null;
+  return `<div class="card noprint caution ${warn ? 'problems' : 'note'}"><b>⚠ 검토 주의사항 (${role})</b><div>${title}</div><div class="${warn ? 'flag' : 'sub'}">${esc(text)}</div>
+    ${edit ? '<p><label>계획 공정률(%) <input type="text" inputmode="decimal" id="plan"></label></p>' : ''}</div>`;
+}
+
+/** 담당자별 진행현황: 검토대기 / 검토중 / 검토완료 */
+function progress() {
+  const at = Flow.STAGES.indexOf(state.stage);
+  return `<div class="roles noprint">${ROLES.map((role, i) => {
+    const status = i < at ? ['done', '✔ 검토완료'] : i === at ? ['now', '● 검토중'] : ['', '○ 검토대기'];
+    const h = [...state.history].reverse().find(e => e.role === role && e.action !== '회차 생성');
+    const note = h && (i < at || h.action === '반려') ? `${h.name} · ${h.action} · ${new Date(h.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : '';
+    return `<button data-view="${role}" aria-pressed="${role === view}"><b>${role}</b><span class="badge ${status[0]}">${status[1]}</span><small>${esc(note) || '&nbsp;'}</small></button>`;
+  }).join('')}</div>`;
+}
+
+function actions(problems) {
+  const s = state.stage;
+  if (s === '완료') return `
+    <div class="card good noprint"><h2>현장소장 승인 완료</h2>
+      <div class="row"><button class="main" data-act="pay">지급요청서 엑셀 다시 받기</button><button data-act="nextprev">다음 회차용 전회기성누계 받기</button><button data-act="save">진행파일 저장</button><button data-act="print">인쇄 / PDF</button></div>
+      <div class="sub">본사 제출은 담당자가 직접 합니다.</div></div>`;
+  const label = { '협력사': '제출', '공사담당': '시공물량 확인 완료', '공무담당': '공무담당 확인 완료', '공무팀장': '공무팀장 확인', '현장소장': '최종 승인' }[s];
+  return `
+    ${s === '공무담당' ? `<div class="card noprint ${state.originalCheck ? 'good' : 'note'}"><h2>원본 계약 대조 (공무담당)</h2>
+      ${state.originalCheck ? '계약내역·전회누계가 원본과 같습니다.' : demo >= 0 ? '<button data-act="demoorig">예시 원본과 대조한 것으로 처리</button>' : '내가 가진 원본 계약내역서·전회기성누계를 함께 선택하세요: <input type="file" id="original" accept=".xlsx" multiple>'}</div>` : ''}
+    ${problems.length ? `<div class="card problems"><b>해결해야 넘길 수 있습니다 (${problems.length}건)</b><br>${problems.slice(0, 8).map(esc).join('<br>')}${problems.length > 8 ? `<br>… 외 ${problems.length - 8}건은 ‘이상 있음’ 탭에서 확인하세요.` : ''}</div>` : ''}
+    <div class="card noprint">
+      <div class="row">
+        <label>이름 <input type="text" id="who" value="${esc(who)}"></label>
+        <label style="flex:1">의견 / 반려 사유 <input type="text" id="memo" value="${esc(memo)}" style="width:100%"></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="main" data-act="approve">${label} → 파일 저장</button>
+        ${(Flow.REJECT[s] || []).map(t => `<button data-reject="${t}">${t}에게 반려</button>`).join('')}
+        <span style="flex:1"></span>
+        <button data-act="save">임시 저장</button><button data-act="print">인쇄 / PDF</button>
+      </div>
+    </div>`;
+}
+
+function render() {
+  if (!state) { $('view').innerHTML = startView(); return; }
+  const list = Flow.lines(state), t = Flow.totals(state), at = Flow.STAGES.indexOf(state.stage);
+  const last = state.history[state.history.length - 1];
+  const done = state.stage === '완료', mine = view === state.stage;
+  const waiting = ROLES.indexOf(view) > at;
+  const body = view === '협력사' ? claimEditor(mine, list)
+    : state.stage === '협력사' ? '<div class="card note">협력사가 아직 청구 내용을 제출하지 않았습니다.</div>'
+    : (view === '공무팀장' || view === '현장소장') && at < 2 ? '<div class="card note">시공물량 확인 전이라 요약할 금액이 없습니다.</div>'
+    : view === '공무팀장' ? leaderView()
+    : view === '현장소장' ? directorSheet()
+    : reviewTable(list, view, mine);
+  $('view').innerHTML = `
+    <p class="noprint"><button data-act="home">← 계약 기성현황</button></p>
+    ${demo >= 0 ? `<div class="card note noprint row"><b>예시 화면</b><span class="sub">가상 데이터 · 저장되지 않음</span><span style="flex:1"></span>${window.DEMO.map((d, i) => `<button data-demo="${i}" aria-pressed="${i === demo}">${esc(d.label)}</button>`).join('')}<button data-act="exit">예시 끝내기</button></div>` : ''}
+    ${view === '현장소장' && at >= 2 ? '' : contractInfo(t.contract)}
+    ${progress()}
+    ${last && last.action === '반려' ? `<div class="card problems"><b>${esc(last.role)}에서 반려</b> — ${esc(last.comment)} (${esc(last.name)})</div>` : ''}
+    ${!done && !mine ? `<div class="card note"><b>${view} 화면 (읽기 전용)</b> — ${waiting ? `지금은 ${state.stage} 검토중이며, ${view}는 검토대기입니다.` : `${view}는 검토완료했습니다. 지금은 ${state.stage} 차례입니다.`} <button data-view="${state.stage}">${state.stage} 화면 보기</button></div>` : ''}
+    <div class="tiles ${view === '현장소장' ? 'noprint' : ''}" ${view === '현장소장' && at >= 2 ? 'hidden' : ''}>
+      <div class="tile"><span class="sub">금회 청구</span><b>${n(t.claim)}원</b></div>
+      ${at >= 2 ? `<div class="tile"><span class="sub">금회 인정 (부가세 별도)</span><b>${n(t.accept)}원</b></div>
+      <div class="tile"><span class="sub">감액</span><b>${n(t.cut)}원</b></div>` : ''}
+      <div class="tile"><span class="sub">계약금액 · 전회누계</span><b>${n(t.contract)}원</b><span class="sub">${n(t.prev)}원</span></div>
+    </div>
+    ${cautionBox(view, list, mine)}
+    ${body}
+    ${done || mine ? actions(Flow.problems(state)) : ''}
+    <div class="card noprint"><h2>확인 이력</h2><div class="scroll"><table>
+      <tr><th>일시</th><th>역할</th><th>이름</th><th>처리</th><th>다음</th><th>의견</th></tr>
+      ${state.history.map(h => `<tr><td>${esc(new Date(h.at).toLocaleString('ko-KR'))}</td><td>${esc(h.role)}</td><td>${esc(h.name)}</td><td>${esc(h.action)}</td><td>${esc(h.to)}</td><td>${esc(h.comment)}</td></tr>`).join('')}
+    </table></div></div>
+    <p class="sub noprint">확인자 이름은 직접 입력한 값이며 본인 인증이나 위변조 방지 기능은 없습니다. 진행파일은 정해진 상대에게만 전달하세요.</p>`;
+}
+
+/* ---------- 동작 ---------- */
+const screenOf = stage => stage === '완료' ? '현장소장' : stage;
+const demoName = () => demo >= 0 && state.stage !== '완료' ? '예시 ' + state.stage : '';
+function open(next, demoIndex = -1) { state = next; demo = demoIndex; view = screenOf(state.stage); who = demoName(); memo = ''; dirty = false; tab = '전체'; page = 0; query = ''; say(''); render(); }
+
+async function onFile(input) {
+  const files = input.files;
+  if (input.id === 'open') open(Flow.load(await files[0].text()));
+  else if (input.id === 'new') {
+    const meta = Flow.info(await readByName(files, '계약내역서'));
+    $('project').value = $('project').value || meta['공사명'] || meta['현장'] || '';
+    $('round').value = $('round').value || meta['기성회차'] || '';
+    $('date').value = $('date').value || meta['기준일'] || '';
+  } else if (input.id === 'import') {
+    const r = Flow.importClaim(await readByName(files, '당회청구서'), await readByName(files, '증빙목록'));
+    state.claim = r.claim; dirty = true; render();
+    say(`${r.claim.length}개 항목을 불러왔습니다. ${r.warnings.join(' / ')}`);
+  } else if (input.id === 'original') {
+    const diffs = Flow.checkOriginal(state, await readByName(files, '계약내역서'), await readByName(files, '전회기성누계'));
+    dirty = true; render();
+    say(diffs.length ? diffs.slice(0, 5).join(' / ') + (diffs.length > 5 ? ` 외 ${diffs.length - 5}건` : '') : '원본과 일치합니다.', diffs.length > 0);
+  }
+}
+
+async function onClick(b) {
+  if (b.dataset.demo !== undefined) open(JSON.parse(JSON.stringify(window.DEMO[+b.dataset.demo].state)), +b.dataset.demo);
+  else if (b.dataset.view) { view = b.dataset.view; tab = '전체'; page = 0; query = ''; say(''); render(); }
+  else if (b.dataset.tab) { tab = b.dataset.tab; page = 0; render(); }
+  else if (b.dataset.page) { page += +b.dataset.page; render(); }
+  else if (b.dataset.trade !== undefined) { open(JSON.parse(JSON.stringify(window.DEMO[+b.dataset.trade].state)), +b.dataset.trade); view = '현장소장'; render(); scrollTo(0, 0); }
+  else if (b.dataset.act === 'exit' || b.dataset.act === 'home') {
+    if (dirty) return say('저장하지 않은 내용이 있습니다. 임시 저장을 누른 뒤 이동해 주세요.', true);
+    state = null; demo = -1; say(''); render(); scrollTo(0, 0);
+  }
+  else if (b.dataset.act === 'demoorig') { state.originalCheck = { at: new Date().toISOString() }; render(); }
+  else if (b.dataset.act === 'demofill') {
+    const full = window.DEMO.map(d => d.state).find(x => x.stage === '공사담당');
+    state.claim = JSON.parse(JSON.stringify(full.claim)); render();
+  } else if (b.dataset.act === 'create') {
+    const files = $('new').files;
+    const contract = await readByName(files, '계약내역서'), prev = await readByName(files, '전회기성누계');
+    const meta = Flow.info(contract);
+    if (!$('project').value.trim() || !$('round').value.trim() || !$('date').value) throw new Error('공사명, 기성회차, 기준일을 입력해 주세요.');
+    meta['공사명'] = $('project').value.trim(); delete meta['현장'];
+    const plan = planValue($('newplan').value);
+    meta['기성회차'] = $('round').value.trim(); meta['기준일'] = $('date').value;
+    open(Object.assign(Flow.create(contract, prev, meta, $('creator').value), { planRate: plan }));
+    saveFlow();
+    say('진행파일을 저장했습니다. 협력사에 이 파일을 보내 주세요.');
+  } else if (b.dataset.remove !== undefined) {
+    state.claim.splice(+b.dataset.remove, 1); dirty = demo < 0; render();
+  } else if (b.dataset.reject || b.dataset.act === 'approve') {
+    const to = b.dataset.reject ? Flow.reject(state, b.dataset.reject, who, memo) : Flow.approve(state, who, memo);
+    view = screenOf(to); tab = '전체'; page = 0; query = ''; who = demoName(); memo = ''; render(); saveFlow();
+    if (demo >= 0) {
+      say(to === '완료' ? '최종 승인했습니다. 아래에서 지급요청서 엑셀을 받아 볼 수 있습니다.' : `${to} 화면으로 넘어갔습니다. (예시라서 파일은 저장하지 않습니다)`);
+    } else if (to === '완료') {
+      downloadXlsx(`지급요청서_${tag()}.xlsx`, Flow.paymentSheet(state));
+      say('최종 승인했습니다. 지급요청서 엑셀과 진행파일을 저장했습니다.');
+    } else say(`진행파일을 저장했습니다. ${to}에게 이 파일을 보내 주세요.`);
+  } else if (b.dataset.act === 'save') saveFlow();
+  else if (b.dataset.act === 'print') print();
+  else if (b.dataset.act === 'pay') downloadXlsx(`지급요청서_${tag()}.xlsx`, Flow.paymentSheet(state));
+  else if (b.dataset.act === 'nextprev') downloadXlsx(`전회기성누계_${tag()}_다음회차용.xlsx`, Flow.nextPrevSheet(state));
+}
+
+function planValue(text) {
+  const v = Flow.num(text);
+  if (v === null || v < 0 || v > 100) throw new Error('계획 공정률은 0~100 사이 숫자로 입력해 주세요.');
+  return v;
+}
+const fail = e => say(e.message, true);
+document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) onClick(b).catch(fail); });
+document.addEventListener('input', e => {
+  if (e.target.id === 'who') who = e.target.value;
+  if (e.target.id === 'memo') memo = e.target.value;
+});
+document.addEventListener('change', e => {
+  const el = e.target, d = el.dataset;
+  if (el.id === 'plan') { try { state.planRate = planValue(el.value); dirty = demo < 0; say(''); setTimeout(redraw, 0); } catch (err) { fail(err); } return; }
+  if (el.id === 'q') { query = el.value; page = 0; setTimeout(redraw, 0); return; }
+  if (el.type === 'file') { if (el.files.length) onFile(el).catch(fail); return; }
+  if (d.claim !== undefined) {
+    let x;
+    if (d.claim.startsWith('new')) {
+      const c = state.contract[+d.claim.slice(3)];
+      x = { name: c.name, qty: '', price: c.price, amount: null, proof: {} };
+      state.claim.push(x);
+    } else x = state.claim[+d.claim];
+    if (d.proof) x.proof[d.proof] = el.checked;
+    else { x[d.f] = el.value.trim(); x.amount = null; }
+  } else if (d.confirm !== undefined) {
+    const key = Flow.lines(state)[+d.confirm].key;
+    (state.confirm[key] ||= {})[d.f] = el.value.trim();
+  } else return;
+  dirty = demo < 0;
+  if (pointerDown) pending = true; else setTimeout(redraw, 0);
+});
+// 버튼을 누르는 도중에 화면을 다시 그리면 클릭이 사라지므로, 손을 뗀 뒤에 그립니다
+let pointerDown = false, pending = false;
+document.addEventListener('pointerdown', () => { pointerDown = true; }, true);
+document.addEventListener('pointerup', () => { pointerDown = false; if (pending) { pending = false; setTimeout(redraw, 0); } }, true);
+function redraw() {
+    const a = document.activeElement, sel = a && a.matches('input') ? (a.id ? '#' + a.id : Object.entries(a.dataset).filter(([k]) => k !== 'claim').map(([k, v]) => `[data-${k}="${CSS.escape(v)}"]`).join('')) : '';
+    const x = scrollX, y = scrollY, left = document.querySelector('.scroll')?.scrollLeft;
+    render();
+    if (sel) document.querySelector('input' + sel)?.focus({ preventScroll: true });
+    if (left) document.querySelector('.scroll').scrollLeft = left;
+    scrollTo(x, y);
+}
+addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+render();
+</script>
+</body>
+</html>
