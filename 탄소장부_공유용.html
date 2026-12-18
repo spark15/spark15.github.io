@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>탄소장부 · 현장 탄소배출 월간 집계 (초안)</title>
+<style>
+:root{color-scheme:light;--bg:#f5f6f4;--surface:#fff;--surface2:#f0f2ef;--line:#e2e5e0;--text:#191919;--text2:#5f6661;--text3:#8a918c;
+--s1:#257de0;--s2:#f47230;--s3:#00b894;--good:#0aac23;--warn:#fbb315;--serious:#f18a59;--crit:#dc3c3d;--accent:#0b6b55;--accent-bg:#e3f4ee;
+--rule-bg:#e4eefb;--rule-fg:#1757ac;--ai-bg:#fdf0d5;--ai-fg:#7a5200;--human-bg:#fbe3e3;--human-fg:#a02223;--shadow:0 1px 2px rgba(0,0,0,.05)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121413;--surface:#1b1e1c;--surface2:#242826;--line:#323734;--text:#efefef;--text2:#a9b0ab;--text3:#7d847f;
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--accent:#4fd1ad;--accent-bg:#14342b;--rule-bg:#16304f;--rule-fg:#9dc8f7;--ai-bg:#3d3113;--ai-fg:#f5cf7a;--human-bg:#452022;--human-fg:#f3a9a9;--shadow:none}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 "Pretendard","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px 80px}
+header.top{padding:28px 0 14px}
+.eyebrow{font-size:12.5px;color:var(--text2);letter-spacing:.02em}
+h1{font-size:30px;line-height:1.2;margin:4px 0 8px;letter-spacing:-.02em;text-wrap:balance}
+h1 small{font-size:15px;font-weight:500;color:var(--text2);margin-left:8px;letter-spacing:0}
+.lede{color:var(--text2);max-width:780px;margin:0 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--surface2);color:var(--text2);border:1px solid var(--line)}
+.chip.draft{background:var(--human-bg);color:var(--human-fg);border-color:transparent;font-weight:600}
+.bar{position:sticky;top:0;z-index:20;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;background:var(--surface2);border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--text2);font:inherit;font-size:13.5px;padding:6px 12px;border-radius:8px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow)}
+.seg button:focus-visible,.btn:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.bar .meta{margin-left:auto;font-size:12.5px;color:var(--text3)}
+nav.toc{display:flex;gap:14px;flex-wrap:wrap;font-size:13px}
+nav.toc a{color:var(--text2);text-decoration:none}nav.toc a:hover{color:var(--text);text-decoration:underline}
+section{margin-top:34px}
+h2{font-size:19px;margin:0 0 4px;letter-spacing:-.01em}
+h2 .n{color:var(--text3);font-weight:500;margin-right:8px;font-variant-numeric:tabular-nums}
+.sub{color:var(--text2);font-size:13.5px;margin:0 0 14px;max-width:820px}
+.grid{display:grid;gap:14px}
+.g5{grid-template-columns:repeat(5,1fr)}.g2{grid-template-columns:1.1fr .9fr}.g2e{grid-template-columns:1fr 1fr}
+@media(max-width:980px){.g5{grid-template-columns:repeat(2,1fr)}.g2,.g2e{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow);min-width:0}
+.card h3{font-size:14.5px;margin:0 0 2px}
+.card .hint{font-size:12.5px;color:var(--text2);margin:0 0 10px}
+.tile .lab{font-size:12.5px;color:var(--text2)}
+.tile .val{font-size:27px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.25}
+.tile .val small{font-size:13px;font-weight:500;color:var(--text2);margin-left:3px}
+.tile .delta{font-size:12.5px;color:var(--text2);font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:6px;vertical-align:1px;white-space:nowrap}
+.tag.rule{background:var(--rule-bg);color:var(--rule-fg)}.tag.ai{background:var(--ai-bg);color:var(--ai-fg)}.tag.human{background:var(--human-bg);color:var(--human-fg)}
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.st i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.st.미확인 i{background:var(--crit)}.st.불일치 i{background:var(--serious);border-radius:2px}.st.중복 i{background:var(--warn);transform:rotate(45deg);border-radius:1px}.st.확인 i{background:var(--text3);border-radius:2px}.st.ok i{background:var(--good)}
+.summary p{font-size:16.5px;line-height:1.7;margin:6px 0 0;max-width:900px;text-wrap:pretty}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--text2);margin:2px 0 6px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.legend i.dash{width:16px;height:0;border-top:1.5px dashed var(--text2);border-radius:0}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--text2);font-size:11.5px;font-family:inherit}
+svg .v{fill:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+svg .halo{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+svg .grid{stroke:var(--line);stroke-width:1}
+svg .ref{stroke:var(--text2);stroke-width:1.5;stroke-dasharray:6 4}
+svg .hit{fill:transparent;cursor:default}
+svg [data-tip]{transition:opacity .12s}
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--text);color:var(--bg);font-size:12.5px;line-height:1.45;padding:7px 10px;border-radius:8px;max-width:300px;opacity:0;transition:opacity .1s;white-space:pre-line}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--text2);font-weight:600;white-space:nowrap;background:var(--surface)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+details{margin-top:10px}summary{cursor:pointer;font-size:13px;color:var(--text2)}
+.btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--text);padding:6px 12px;border-radius:9px;cursor:pointer}
+.btn:hover{background:var(--surface2)}.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (prefers-color-scheme:dark){.btn.pri{color:#06241c}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.todo{display:grid;gap:8px}
+.todo label{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:11px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.todo input{width:17px;height:17px;margin-top:3px;accent-color:var(--accent)}
+.todo .hd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
+.todo .o{font-size:14px;margin:2px 0}.todo .a{font-size:12.5px;color:var(--text2)}
+.todo code,.md code{font:12px/1.4 Consolas,"SF Mono",monospace;background:var(--surface2);padding:1px 5px;border-radius:5px}
+.todo label.done{opacity:.55}.todo label.done .o{text-decoration:line-through}
+.who{font-size:12px;color:var(--text2);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.md p{margin:10px 0 4px}.md ul{margin:4px 0 8px;padding-left:20px}.md li{margin:3px 0}
+.empty{padding:18px;border:1px dashed var(--line);border-radius:12px;color:var(--text2);font-size:13.5px;text-align:center}
+.flow{display:grid;grid-template-columns:repeat(9,1fr);gap:6px}
+@media(max-width:980px){.flow{grid-template-columns:repeat(3,1fr)}}
+.flow div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 9px 10px;font-size:12.5px;line-height:1.4}
+.flow b{display:block;font-size:11.5px;color:var(--text3);font-weight:600}
+.flow .tag{margin-top:6px}
+.cast{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+@media(max-width:980px){.cast{grid-template-columns:repeat(2,1fr)}}
+.cast .card{padding:12px 14px}.cast h4{margin:4px 0 2px;font-size:13.5px}.cast p{margin:0;font-size:12.5px;color:var(--text2)}
+.sim label{display:grid;grid-template-columns:1fr 54px;gap:4px 10px;font-size:13.5px;margin:12px 0}
+.sim input[type=range]{grid-column:1/3;width:100%;accent-color:var(--accent)}
+.sim output{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.simres{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.simres .card{background:var(--surface2);border:0}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:26px 18px;text-align:center;background:var(--surface);color:var(--text2)}
+.drop.over{border-color:var(--accent);background:var(--accent-bg)}
+.slots{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
+@media(max-width:980px){.slots{grid-template-columns:repeat(2,1fr)}}
+.slot{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;background:var(--surface);min-width:0}
+.slot b{display:block}.slot span{color:var(--text3);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot.ok{border-color:var(--accent)}.slot.ok span{color:var(--text)}
+.msg{font-size:13.5px;margin:8px 0;white-space:pre-line}.msg.err{color:var(--crit)}
+canvas{display:block;width:100%;height:auto}
+footer{margin-top:44px;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--text3)}
+@media print{.bar,.btn,#mine,#sim{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<div id="tip" role="status"></div>
+<div class="wrap">
+<header class="top">
+  <div class="eyebrow">현장 탄소배출 월간 집계 · 감축 리포트 에이전트</div>
+  <h1>탄소장부<small id="site"></small></h1>
+  <p class="lede">장비 유류·전력·자재·폐기물 대장 4종을 같은 규칙으로 집계해 Scope 1·2·3 배출량과 확인 필요 목록을 만듭니다. 숫자는 프로그램이 계산하고, AI는 요약과 메모 정리만 쓰며, 확인과 승인은 사람이 합니다.</p>
+  <div class="chips"><span class="chip draft">초안 · 승인 전 · 대외 제출 금지</span><span class="chip">모든 수치는 교육용 가상 데이터</span><span class="chip">배출계수는 가정값 · 고시값 대조 필요</span><span class="chip">외부 전송 없음 · 이 파일 안에서만 계산</span></div>
+</header>
+
+<div class="bar">
+  <div class="seg" id="months" role="group" aria-label="기준월 선택"></div>
+  <nav class="toc"><a href="#sec-now">현황</a><a href="#sec-chart">배출원</a><a href="#sec-terrain">일자별 지형</a><a href="#sec-todo">사람 차례</a><a href="#sec-ai">AI 정리</a><a href="#sim">가정 계산</a><a href="#sec-flow">처리 흐름</a><a href="#mine">내 대장으로</a></nav>
+</div>
+
+<section id="sec-now">
+  <h2><span class="n">01</span>이번 달 현황</h2>
+  <p class="sub" id="now-sub"></p>
+  <div class="grid g5" id="tiles"></div>
+  <div class="card summary" style="margin-top:14px" id="summary"></div>
+</section>
+
+<section id="sec-chart">
+  <h2><span class="n">02</span>어디서 얼마나 나왔나</h2>
+  <p class="sub">Scope 3(자재 내재탄소)이 전체의 대부분이라, 현장이 직접 줄일 수 있는 Scope 1+2는 따로 봅니다. 막대에 마우스를 올리면 활동량과 계수가 보입니다.</p>
+  <div class="grid g2">
+    <div class="card"><h3>배출원별 배출량 <span class="tag rule">규칙</span></h3>
+      <div class="row" style="justify-content:space-between"><div class="legend"><span><i style="background:var(--s1)"></i>Scope 1 유류</span><span><i style="background:var(--s2)"></i>Scope 2 전력</span><span><i style="background:var(--s3)"></i>Scope 3 자재·폐기물</span></div>
+      <div class="seg" id="srcMode"><button data-v="all" aria-pressed="true">전체</button><button data-v="s12" aria-pressed="false">Scope 1+2만</button></div></div>
+      <div id="srcChart"></div>
+      <details><summary>표로 보기 (리포트 ③ 배출원별 상세)</summary><div class="scroll" id="srcTable"></div></details>
+    </div>
+    <div class="card"><h3>Scope 1+2 월별 추이와 목표 <span class="tag rule">규칙</span></h3>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Scope 1</span><span><i style="background:var(--s2)"></i>Scope 2</span><span><i class="dash"></i>월 목표</span></div>
+      <div id="trendChart"></div>
+      <p class="hint" style="margin:8px 0 0">차이만 보여 줍니다. 달성 여부와 원인은 현장소장이 판단합니다.</p>
+    </div>
+  </div>
+  <div class="grid g2e" style="margin-top:14px">
+    <div class="card"><h3>유류 · 장비종류별 <span class="tag rule">규칙</span></h3><p class="hint">Scope 1 안에서 어떤 장비가 많이 썼는지 (tCO2e)</p><div id="equipChart"></div></div>
+    <div class="card"><h3>전력 · 계량기별 <span class="tag rule">규칙</span></h3><p class="hint">지침 계산값과 대장 기재값, 고지서를 나란히 봅니다 (kWh)</p><div class="scroll" id="powerTable"></div></div>
+  </div>
+</section>
+
+<section id="sec-terrain">
+  <h2><span class="n">03</span>일자별 탄소 지형</h2>
+  <p class="sub">칸 하나가 하루입니다. 블록 높이는 그날 배출량이고, 뒤에서 앞으로 월이 쌓입니다. 높이 축척은 선택한 배출원 안에서 모든 월이 같습니다. 전력은 월 단위 계량이라 여기에 없습니다.</p>
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div class="seg" id="terMode"><button data-v="자재" aria-pressed="true">자재 (Scope 3)</button><button data-v="유류" aria-pressed="false">유류 (Scope 1)</button><button data-v="폐기물" aria-pressed="false">폐기물 (Scope 3)</button></div>
+      <span class="hint" id="terPeak" style="margin:0"></span>
+    </div>
+    <canvas id="terrain" width="1100" height="430" role="img" aria-label="일자별 배출량 블록 그림"></canvas>
+    <p class="hint" id="terHover" style="margin:6px 0 0">블록에 마우스를 올리면 날짜와 값이 보입니다.</p>
+    <details><summary>표로 보기 (선택한 월 · 일자별 tCO2e)</summary><div class="scroll" id="terTable"></div></details>
+  </div>
+</section>
+
+<section id="sec-todo">
+  <h2><span class="n">04</span>사람 차례 — 확인해야 할 것</h2>
+  <p class="sub">프로그램이 값을 정하지 못했거나 두 자료가 달라서 사람에게 넘긴 항목입니다. 체크는 이 브라우저에만 저장됩니다. 원본 대장은 고치지 않았습니다.</p>
+  <div class="row" style="margin-bottom:10px"><div class="seg" id="todoFilter"></div><span class="meta" id="todoProg" style="margin-left:auto;font-size:13px;color:var(--text2)"></span><button class="btn" id="copyAsk">직책별 회신 요청 문안 복사</button><button class="btn" id="csvBtn">목록 CSV 내려받기</button></div>
+  <div class="todo" id="todo"></div>
+  <details><summary>원본 대조 메모 (표기만 통일한 곳 · 값은 그대로)</summary><div class="scroll" id="memoTable"></div></details>
+</section>
+
+<section id="sec-ai">
+  <h2><span class="n">05</span>AI가 정리한 것</h2>
+  <p class="sub">환경 메모 원문에 있는 항목만 옮기고, 메모 속 숫자가 집계와 다르면 후보로만 올립니다. 원인과 효과는 판단하지 않습니다.</p>
+  <div class="grid g2e">
+    <div class="card"><h3>감축 활동·이슈 <span class="tag ai">AI 판단</span></h3><div class="md" id="aiAct"></div></div>
+    <div class="card"><h3>다음 달 확인사항 <span class="tag ai">AI 판단</span></h3><div class="md" id="aiNext"></div>
+      <details><summary>환경 메모 원문 보기 (AI가 읽은 자료)</summary><pre id="memoRaw" style="white-space:pre-wrap;font:12.5px/1.6 inherit;color:var(--text2);margin:8px 0 0"></pre></details></div>
+  </div>
+</section>
+
+<section id="sim">
+  <h2><span class="n">06</span>가정 계산 — 이렇게 바꾸면 얼마나 달라질까</h2>
+  <p class="sub">선택한 달의 집계값에 기준표 계수를 다시 곱해 보는 계산기입니다. <b>리포트 수치가 아니며</b> 감축 효과를 확정하지 않습니다. 회의에서 어디부터 볼지 정할 때 쓰세요.</p>
+  <div class="grid g2e">
+    <div class="card sim">
+      <label>일반 레미콘을 저탄소 레미콘으로 대체<output id="o1">0%</output><input type="range" id="r1" min="0" max="100" step="5" value="0"></label>
+      <label>경유 사용량 절감 (공회전 저감·전동 장비)<output id="o2">0%</output><input type="range" id="r2" min="0" max="50" step="5" value="0"></label>
+      <label>구입 전력 중 재생에너지 비율 (계수 0 가정)<output id="o3">0%</output><input type="range" id="r3" min="0" max="100" step="5" value="0"></label>
+      <button class="btn" id="simReset">처음으로</button>
+    </div>
+    <div class="card"><h3>가정 결과 <span class="tag rule">규칙</span> <span class="chip">가정 · 확정 아님</span></h3>
+      <div class="simres" id="simRes"></div><p class="hint" id="simNote" style="margin:10px 0 0"></p></div>
+  </div>
+</section>
+
+<section id="sec-flow">
+  <h2><span class="n">07</span>처리 흐름과 검토 결과</h2>
+  <p class="sub">배출량은 공시·배출권의 근거가 되는 숫자라 전부 <span class="tag rule">규칙</span>으로 계산합니다. <span class="tag ai">AI 판단</span>은 문장에만 쓰고, <span class="tag human">사람</span>이 확인·승인·제출합니다.</p>
+  <div class="flow" id="flow"></div>
+  <div class="cast" id="cast"></div>
+  <div class="card" style="margin-top:14px"><h3>검토 스킬 채점표 <span class="tag rule">규칙</span> <span id="verdict"></span></h3><div class="scroll" id="checkTable"></div></div>
+</section>
+
+<section id="mine">
+  <h2><span class="n">08</span>내 대장으로 해보기</h2>
+  <p class="sub">같은 머리글의 엑셀 4종을 끌어다 놓으면 이 브라우저 안에서 같은 규칙으로 계산합니다. 파일은 어디로도 전송되지 않습니다. AI 요약(①⑤⑥)은 여기서 만들지 않으며, Claude Code에서 "YYYY-MM 탄소 리포트 초안 만들어줘"로 실행합니다.</p>
+  <div class="drop" id="drop"><b>엑셀 파일을 여기에 끌어다 놓거나</b> <button class="btn" id="pick">파일 선택</button><input type="file" id="files" multiple accept=".xlsx" hidden>
+    <div style="font-size:12.5px;margin-top:6px">파일명이 01_ · 02_ · 03_ · 04_ 로 시작하거나 유류 · 전력 · 자재 · 폐기물 글자가 들어 있으면 자동으로 자리를 찾습니다.</div></div>
+  <div class="slots" id="slots"></div>
+  <div class="row"><label style="font-size:13.5px">기준월 <input type="month" id="ymIn" style="font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text)"></label>
+    <button class="btn pri" id="runMine">집계 실행</button><button class="btn" id="dlJson" hidden>집계 JSON 내려받기</button></div>
+  <div class="msg" id="mineMsg"></div>
+  <details><summary>필요한 시트와 머리글</summary><div class="scroll"><table><thead><tr><th>파일</th><th>시트</th><th>머리글 (순서 무관 · 머리글 위 제목 줄 허용)</th></tr></thead><tbody>
+    <tr><td>01 장비유류 사용대장</td><td>유류대장</td><td>일자 / 유종 / 주유량 / 단위 / 가동시간(h) / 전표번호 / 장비종류</td></tr>
+    <tr><td>02 전력 사용내역</td><td>계량기 · 고지서</td><td>계량기번호 / 구분 / 전월지침 / 당월지침 / 배율 / 사용량 / 단위 · 고지월 / 청구사용량 / 단위</td></tr>
+    <tr><td>03 자재 반입대장</td><td>자재반입</td><td>일자 / 자재명 / 수량 / 단위 / 송장번호</td></tr>
+    <tr><td>04 폐기물 반출대장</td><td>폐기물</td><td>일자 / 폐기물종류 / 반출량 / 단위 / 인계번호</td></tr>
+    <tr><td>배출계수 기준표 (선택)</td><td>배출계수 · 월별목표</td><td>넣지 않으면 이 화면에 들어 있는 기준표 v1(교육용 가정값)을 씁니다</td></tr></tbody></table></div></details>
+</section>
+
+<footer id="foot"></footer>
+</div>
+
+<script>
+/* 탄소장부 웹판 계산 엔진 — data/기준/집계기준.md v1 (R1~R12)
+ * .claude/skills/carbon-aggregate/scripts/aggregate.py 와 같은 규칙이다.
+ * 규칙을 바꾸면 두 파일을 함께 고치고 검토 스킬 C14(웹판 = 스크립트)로 확인한다.
+ * 외부 라이브러리·네트워크를 쓰지 않는다. xlsx는 브라우저 내장 DecompressionStream으로 푼다.
+ */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.CarbonEngine = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  var RULE_VERSION = "집계기준.md v1";
+  var OWNER = { "유류": "장비 담당", "전력": "전기 담당", "자재": "자재 담당", "폐기물": "환경 담당" };
+  var UNITS = {
+    "l": ["L", 1], "ℓ": ["L", 1], "리터": ["L", 1], "kl": ["L", 1000],
+    "kwh": ["kWh", 1], "mwh": ["kWh", 1000],
+    "m³": ["m³", 1], "㎥": ["m³", 1], "m3": ["m³", 1], "루베": ["m³", 1],
+    "t": ["t", 1], "톤": ["t", 1], "ton": ["t", 1], "kg": ["t", 0.001]
+  };
+  var SKIP_WORDS = ["합계", "소계", "계"];
+  var LPH_MIN = 1, LPH_MAX = 60, BILL_TOL_PCT = 1, STATED_TOL = 0.5;
+
+  function r3(x) { return x >= 0 ? Math.floor(x * 1000 + 0.5) / 1000 : -Math.floor(-x * 1000 + 0.5) / 1000; }
+  function nk(v) { return (v === null || v === undefined ? "" : String(v)).replace(/\s+/g, ""); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function show(v) {
+    if (v === null || v === undefined) return "(빈칸)";
+    if (typeof v === "number") {
+      var s = String(v), neg = s[0] === "-";
+      if (neg) s = s.slice(1);
+      var parts = s.split(".");
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+      return (neg ? "-" : "") + parts.join(".");
+    }
+    return String(v);
+  }
+
+  /* ───────── xlsx 읽기 (zip + deflate-raw + XML) ───────── */
+  function u16(b, o) { return b[o] | (b[o + 1] << 8); }
+  function u32(b, o) { return (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0; }
+  function xmlText(s) {
+    return s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+      .replace(/&#x([0-9a-fA-F]+);/g, function (_, h) { return String.fromCodePoint(parseInt(h, 16)); })
+      .replace(/&#(\d+);/g, function (_, d) { return String.fromCodePoint(parseInt(d, 10)); })
+      .replace(/&amp;/g, "&");
+  }
+  function attr(tag, name) {
+    var m = new RegExp("(?:^|\\s)" + name + '="([^"]*)"').exec(tag);
+    return m ? xmlText(m[1]) : null;
+  }
+  async function inflate(bytes) {
+    if (typeof DecompressionStream === "undefined") throw new Error("이 브라우저는 xlsx 압축 풀기를 지원하지 않습니다(최신 Chrome·Edge 필요).");
+    var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  async function unzip(buf) {
+    var b = new Uint8Array(buf), eocd = -1;
+    for (var i = b.length - 22; i >= 0 && i >= b.length - 66000; i--) if (u32(b, i) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) throw new Error("xlsx(zip) 형식이 아닙니다.");
+    var n = u16(b, eocd + 10), off = u32(b, eocd + 16), dec = new TextDecoder("utf-8"), files = {};
+    for (var k = 0; k < n; k++) {
+      if (u32(b, off) !== 0x02014b50) break;
+      var method = u16(b, off + 10), csize = u32(b, off + 20), nl = u16(b, off + 28), el = u16(b, off + 30), cl = u16(b, off + 32), lho = u32(b, off + 42);
+      var name = dec.decode(b.subarray(off + 46, off + 46 + nl));
+      var start = lho + 30 + u16(b, lho + 26) + u16(b, lho + 28);
+      files[name] = { method: method, data: b.subarray(start, start + csize) };
+      off += 46 + nl + el + cl;
+    }
+    return {
+      has: function (p) { return !!files[p]; },
+      text: async function (p) {
+        var f = files[p];
+        if (!f) return null;
+        var raw = f.method === 0 ? f.data : await inflate(f.data);
+        return dec.decode(raw);
+      }
+    };
+  }
+  function colIndex(ref) {
+    var m = /^([A-Z]+)/.exec(ref), n = 0;
+    for (var i = 0; i < m[1].length; i++) n = n * 26 + (m[1].charCodeAt(i) - 64);
+    return n - 1;
+  }
+  function parseShared(xml) {
+    var out = [];
+    if (!xml) return out;
+    var re = /<si\b[^>]*>([\s\S]*?)<\/si>|<si\b[^>]*\/>/g, m;
+    while ((m = re.exec(xml))) {
+      var body = (m[1] || "").replace(/<rPh\b[\s\S]*?<\/rPh>/g, ""), t = "", tm, tr = /<t\b[^>]*>([\s\S]*?)<\/t>/g;
+      while ((tm = tr.exec(body))) t += xmlText(tm[1]);
+      out.push(t);
+    }
+    return out;
+  }
+  function parseSheet(xml, shared) {
+    var rows = [], rr = /<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g, m, auto = 0;
+    while ((m = rr.exec(xml))) {
+      var rn = parseInt(attr(m[1], "r") || String(auto + 1), 10);
+      auto = rn;
+      var cells = [], cr = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g, c;
+      while ((c = cr.exec(m[2] || ""))) {
+        var ref = attr(c[1], "r"), t = attr(c[1], "t"), body = c[2] || "";
+        var idx = ref ? colIndex(ref) : cells.length;
+        var vm = /<v\b[^>]*>([\s\S]*?)<\/v>/.exec(body), val = null;
+        if (t === "inlineStr") { var im = /<t\b[^>]*>([\s\S]*?)<\/t>/.exec(body); val = im ? xmlText(im[1]) : null; }
+        else if (vm) {
+          var raw = xmlText(vm[1]);
+          if (t === "s") val = shared[parseInt(raw, 10)];
+          else if (t === "str") val = raw;
+          else if (t === "b") val = raw === "1";
+          else if (t === "e") val = null;
+          else { var num = parseFloat(raw); val = isNaN(num) ? raw : num; }
+        }
+        if (val === "") val = null;
+        while (cells.length < idx) cells.push(null);
+        cells[idx] = val;
+      }
+      rows.push({ r: rn, c: cells });
+    }
+    return rows;
+  }
+  /** ArrayBuffer → { 시트명: [{r: 행번호, c: [값…]}] } */
+  async function readXlsx(buf) {
+    var zip = await unzip(buf);
+    var wbXml = await zip.text("xl/workbook.xml");
+    if (!wbXml) throw new Error("xlsx 통합 문서가 아닙니다(xl/workbook.xml 없음).");
+    var rels = (await zip.text("xl/_rels/workbook.xml.rels")) || "", relMap = {}, m;
+    var rr = /<Relationship\b([^>]*)\/?>/g;
+    while ((m = rr.exec(rels))) relMap[attr(m[1], "Id")] = attr(m[1], "Target");
+    var shared = parseShared(await zip.text("xl/sharedStrings.xml"));
+    var sheets = {}, sr = /<sheet\b([^>]*)\/?>/g;
+    while ((m = sr.exec(wbXml))) {
+      var name = attr(m[1], "name"), target = relMap[attr(m[1], "r:id")];
+      if (!target) continue;
+      var path = target[0] === "/" ? target.slice(1) : "xl/" + target;
+      var xml = await zip.text(path);
+      if (xml) sheets[name] = parseSheet(xml, shared);
+    }
+    return sheets;
+  }
+
+  /* ───────── 규칙 (aggregate.py 와 같은 순서) ───────── */
+  function readTable(book, fname, sheet, firstHeader) {
+    var rows = book[sheet];
+    if (!rows) throw new Error("시트 없음: " + fname + " · " + sheet);
+    var hi = -1;
+    for (var i = 0; i < rows.length && rows[i].r <= 15; i++) {
+      if (rows[i].c.some(function (c) { return nk(c) === firstHeader; })) { hi = i; break; }
+    }
+    if (hi < 0) throw new Error("머리글 '" + firstHeader + "' 없음: " + fname + " · " + sheet);
+    var heads = rows[hi].c.map(nk), out = [];
+    for (var j = hi + 1; j < rows.length; j++) {
+      var row = rows[j].c;
+      if (row.every(function (c) { return c === null || c === undefined || nk(c) === ""; })) continue;
+      if (SKIP_WORDS.indexOf(nk(row[0])) >= 0) continue;
+      var rec = { _row: rows[j].r };
+      for (var k = 0; k < heads.length; k++) if (heads[k]) rec[heads[k]] = k < row.length && row[k] !== undefined ? row[k] : null;
+      out.push(rec);
+    }
+    return out;
+  }
+  function validDate(y, m, d) {
+    var t = new Date(Date.UTC(y, m - 1, d));
+    if (t.getUTCFullYear() !== y || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) return null;
+    return y + "-" + pad(m) + "-" + pad(d);
+  }
+  function parseDate(v, ym) {
+    if (v === null || v === undefined) return [null, false];
+    if (typeof v === "number") {
+      var t = new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000);
+      return [t.getUTCFullYear() + "-" + pad(t.getUTCMonth() + 1) + "-" + pad(t.getUTCDate()), false];
+    }
+    var s = String(v).trim(), m;
+    if ((m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s))) return [validDate(+m[1], +m[2], +m[3]), false];
+    if ((m = /^(\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2})$/.exec(s))) return [validDate(+m[1], +m[2], +m[3]), true];
+    if ((m = /^(\d{1,2})\/(\d{1,2})$/.exec(s)) || (m = /^(\d{1,2})월\s*(\d{1,2})일$/.exec(s))) return [validDate(+ym.slice(0, 4), +m[1], +m[2]), true];
+    return [null, false];
+  }
+  function parseNum(v) {
+    if (v === null || v === undefined) return [null, "blank"];
+    if (typeof v === "boolean") return [null, "bad"];
+    if (typeof v === "number") return [v, "ok"];
+    var s = nk(v).replace(/,/g, "");
+    if (s === "") return [null, "blank"];
+    var m = /^(-?\d+(?:\.\d+)?)[A-Za-z가-힣㎥³ℓ]*$/.exec(s);
+    return m ? [parseFloat(m[1]), "text"] : [null, "bad"];
+  }
+  function loadFactors(book) {
+    var factors = {}, targets = {};
+    readTable(book, "배출계수_기준표.xlsx", "배출계수", "코드").forEach(function (r) {
+      factors[nk(r["매칭키"])] = { "코드": r["코드"], "구분": r["구분"], "항목": r["항목명"], scope: Math.round(r["Scope"]), "단위": nk(r["활동단위"]), "계수": Number(r["계수(kgCO2e/단위)"]) };
+    });
+    readTable(book, "배출계수_기준표.xlsx", "월별목표", "기준월").forEach(function (r) {
+      targets[nk(r["기준월"])] = Number(r["Scope1+2목표(tCO2e)"]);
+    });
+    return { factors: factors, targets: targets };
+  }
+  function Acc(ym) { this.ym = ym; this.src = {}; this.daily = {}; this.equip = {}; this.issues = []; this.memos = []; this.rows = {}; }
+  Acc.prototype.issue = function (kind, code, grp, fname, sheet, row, key, orig, action) {
+    this.issues.push({ "구분": kind, "코드": code, "분류": grp, "파일": fname, "위치": sheet + "!" + row + "행", "식별": key, "원본": orig, "처리": action, "직책": OWNER[grp] });
+  };
+  Acc.prototype.memo = function (code, grp, fname, sheet, row, key, orig, action) {
+    this.memos.push({ "코드": code, "분류": grp, "파일": fname, "위치": sheet + "!" + row + "행", "식별": key, "원본": orig, "처리": action });
+  };
+  Acc.prototype.add = function (f, qty, date, grp) {
+    var e = qty * f["계수"] / 1000, a = this.src[f["코드"]] || (this.src[f["코드"]] = [0, 0, 0]);
+    a[0] += qty; a[1] += e; a[2] += 1;
+    if (date) { var d = this.daily[date] || (this.daily[date] = { "유류": 0, "자재": 0, "폐기물": 0 }); d[grp] += e; }
+    return e;
+  };
+  function get(r, k) { return Object.prototype.hasOwnProperty.call(r, k) ? r[k] : null; }
+
+  function processLedger(acc, factors, file, sheet, grp, cols) {
+    var cDate = cols[0], cName = cols[1], cQty = cols[2], cUnit = cols[3], cId = cols[4], fname = file.name;
+    var rows = readTable(file.book, fname, sheet, cDate);
+    var stat = acc.rows[grp] || (acc.rows[grp] = { "전체": 0, "집계": 0, "제외": 0 }), seen = {};
+    rows.forEach(function (r) {
+      stat["전체"]++;
+      var n = r._row, key = nk(get(r, cId));
+      function drop(kind, code, orig, action) { acc.issue(kind, code, grp, fname, sheet, n, key, orig, action); stat["제외"]++; }
+      var pd = parseDate(get(r, cDate), acc.ym), date = pd[0];
+      if (date === null) return drop("미확인", "미확인-일자", "일자 '" + show(get(r, cDate)) + "'", "해석할 수 없어 집계에서 뺌");
+      if (date.slice(0, 7) !== acc.ym) return drop("확인 필요", "확인-기준월밖", "일자 " + date, "기준월(" + acc.ym + ") 밖이라 집계에서 뺌");
+      if (key) {
+        if (seen[key]) return drop("중복", "중복", cId + " " + key + " 가 앞 행과 같음", "첫 행만 집계하고 이 행은 뺌");
+        seen[key] = true;
+      }
+      var f = factors[nk(get(r, cName))];
+      if (!f || f["구분"] !== grp) return drop("미확인", "미확인-계수없음", cName + " '" + show(get(r, cName)) + "' " + show(get(r, cQty)) + show(get(r, cUnit)), "기준표에 계수가 없어 배출량 미계산 · 합계에서 뺌");
+      var pn = parseNum(get(r, cQty)), qty = pn[0];
+      if (qty === null) return drop("미확인", "미확인-수량빈칸", cQty + " '" + show(get(r, cQty)) + "'", "추정하지 않고 집계에서 뺌");
+      var unit = UNITS[nk(get(r, cUnit)).toLowerCase()];
+      if (!unit || unit[0] !== f["단위"]) return drop("미확인", "미확인-단위", "단위 '" + show(get(r, cUnit)) + "' (기준 " + f["단위"] + ")", "환산 규칙이 없어 집계에서 뺌");
+      var rawQty = qty;
+      qty = qty * unit[1];
+      if (qty <= 0) return drop("확인 필요", "확인-0이하", cQty + " " + show(get(r, cQty)), "0 이하라 집계에서 뺌");
+      if (pd[1]) acc.memo("정규화-날짜", grp, fname, sheet, n, key, "일자 '" + show(get(r, cDate)) + "'", date + " 로 바꿈");
+      if (pn[1] === "text") acc.memo("정규화-숫자", grp, fname, sheet, n, key, cQty + " '" + show(get(r, cQty)) + "' (글자)", "숫자 " + show(rawQty) + " 로 바꿈");
+      if (unit[1] !== 1) acc.memo("정규화-단위", grp, fname, sheet, n, key, show(rawQty) + " " + show(get(r, cUnit)), show(r3(qty)) + " " + f["단위"] + " 로 환산");
+      var e = acc.add(f, qty, date, grp);
+      stat["집계"]++;
+      if (grp === "유류") {
+        var kind = show(get(r, "장비종류")), eq = acc.equip[kind] || (acc.equip[kind] = [0, 0]);
+        eq[0] += qty; eq[1] += e;
+        var hours = parseNum(get(r, "가동시간(h)"))[0];
+        if (hours !== null && hours > 0) {
+          var lph = qty / hours;
+          if (lph < LPH_MIN || lph > LPH_MAX) acc.issue("확인 필요", "확인-연비범위", grp, fname, sheet, n, key,
+            "주유량 " + show(r3(qty)) + "L ÷ 가동 " + show(hours) + "h = " + show(r3(lph)) + " L/h", "범위(" + show(LPH_MIN) + "~" + show(LPH_MAX) + " L/h) 밖 · 집계에는 넣음(잠정)");
+        }
+      }
+    });
+  }
+
+  function processPower(acc, factors, file) {
+    var fname = file.name, grp = "전력", f = factors["전력"];
+    var stat = acc.rows[grp] || (acc.rows[grp] = { "전체": 0, "집계": 0, "제외": 0 }), meters = [], total = 0;
+    readTable(file.book, fname, "계량기", "계량기번호").forEach(function (r) {
+      stat["전체"]++;
+      var n = r._row, key = nk(get(r, "계량기번호"));
+      var prev = parseNum(get(r, "전월지침"))[0], cur = parseNum(get(r, "당월지침"))[0], mult = parseNum(get(r, "배율"))[0], stated = parseNum(get(r, "사용량"))[0];
+      var unit = UNITS[nk(get(r, "단위")).toLowerCase()] || ["kWh", 1];
+      if (stated !== null) stated *= unit[1];
+      var m = { "번호": key, "구분": show(get(r, "구분")), "계산": null, "기재": stated === null ? null : r3(stated), "상태": "정상" };
+      meters.push(m);
+      if (prev === null || cur === null || mult === null) {
+        acc.issue("미확인", "미확인-수량빈칸", grp, fname, "계량기", n, key, "지침 또는 배율 빈칸", "추정하지 않고 집계에서 뺌");
+        stat["제외"]++; m["상태"] = "미확인"; return;
+      }
+      if (cur < prev) {
+        acc.issue("미확인", "미확인-지침역전", grp, fname, "계량기", n, key, "전월지침 " + show(prev) + " > 당월지침 " + show(cur), "사용량을 계산할 수 없어 집계에서 뺌");
+        stat["제외"]++; m["상태"] = "미확인"; return;
+      }
+      var calc = (cur - prev) * mult;
+      m["계산"] = r3(calc);
+      if (stated !== null && Math.abs(stated - calc) > STATED_TOL) {
+        acc.issue("불일치", "불일치-기재사용량", grp, fname, "계량기", n, key, "기재 사용량 " + show(r3(stated)) + "kWh ↔ 지침 계산 " + show(r3(calc)) + "kWh", "지침 계산값으로 집계(잠정) · 한쪽을 확정하지 않음");
+        m["상태"] = "불일치";
+      }
+      total += calc;
+      acc.add(f, calc);
+      stat["집계"]++;
+    });
+    var bill = null, rate = null, bills = readTable(file.book, fname, "고지서", "고지월");
+    if (bills.length) {
+      var r = bills[0], b = parseNum(get(r, "청구사용량"))[0], unit = UNITS[nk(get(r, "단위")).toLowerCase()] || ["kWh", 1];
+      if (b !== null) {
+        bill = b * unit[1];
+        if (total > 0) {
+          rate = (bill - total) / total * 100;
+          var orig = "고지서 " + show(r3(bill)) + "kWh ↔ 계량기 합계 " + show(r3(total)) + "kWh (차이 " + show(r3(rate)) + "%)";
+          if (Math.abs(rate) > BILL_TOL_PCT) acc.issue("불일치", "불일치-고지서", grp, fname, "고지서", r._row, "고지서", orig, "허용 " + show(BILL_TOL_PCT) + "% 초과 · 계량기 합계로 집계(잠정)");
+          else acc.memo("고지서-허용범위", grp, fname, "고지서", r._row, "고지서", orig, "허용 " + show(BILL_TOL_PCT) + "% 이내 · 계량기 합계로 집계");
+        }
+      }
+    }
+    return { "계량기": meters, "계량합계": r3(total), "고지서": bill === null ? null : r3(bill), "차이율": rate === null ? null : r3(rate) };
+  }
+
+  /** input = { ym, set, fuel, power, material, waste: {name, book}, factors, targets } */
+  function aggregate(input) {
+    var acc = new Acc(input.ym), factors = input.factors;
+    processLedger(acc, factors, input.fuel, "유류대장", "유류", ["일자", "유종", "주유량", "단위", "전표번호"]);
+    var power = processPower(acc, factors, input.power);
+    processLedger(acc, factors, input.material, "자재반입", "자재", ["일자", "자재명", "수량", "단위", "송장번호"]);
+    processLedger(acc, factors, input.waste, "폐기물", "폐기물", ["일자", "폐기물종류", "반출량", "단위", "인계번호"]);
+    var list = Object.keys(factors).map(function (k) { return factors[k]; }).sort(function (a, b) {
+      return a.scope - b.scope || (a["코드"] < b["코드"] ? -1 : a["코드"] > b["코드"] ? 1 : 0);
+    });
+    var scope = { "1": 0, "2": 0, "3": 0 }, sources = [];
+    list.forEach(function (f) {
+      var a = acc.src[f["코드"]];
+      if (!a) return;
+      scope[String(f.scope)] += a[1];
+      sources.push({ "코드": f["코드"], "구분": f["구분"], "항목": f["항목"], scope: f.scope, "활동량": r3(a[0]), "단위": f["단위"], "계수": f["계수"], "배출량": r3(a[1]), "행수": a[2] });
+    });
+    var s12 = scope["1"] + scope["2"], total = s12 + scope["3"];
+    var target = input.targets ? input.targets[input.ym] : undefined;
+    return {
+      "기준월": input.ym, "세트": input.set || input.ym, "규칙": RULE_VERSION, "기준표": "배출계수_기준표.xlsx v1 (교육용 가정값)",
+      "입력파일": [input.fuel.name, input.power.name, input.material.name, input.waste.name],
+      scope: { "1": r3(scope["1"]), "2": r3(scope["2"]), "3": r3(scope["3"]), S12: r3(s12), "합계": r3(total) },
+      "목표": target === undefined ? null : { "S12목표": target, "차이": r3(s12 - target) },
+      "배출원": sources, "전력": power,
+      "유류_장비종류별": Object.keys(acc.equip).map(function (k) { return [k, acc.equip[k]]; })
+        .sort(function (a, b) { return b[1][1] - a[1][1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0); })
+        .map(function (x) { return { "장비종류": x[0], L: r3(x[1][0]), "배출량": r3(x[1][1]) }; }),
+      "일자별": Object.keys(acc.daily).sort().map(function (d) { var v = acc.daily[d]; return { "일자": d, "유류": r3(v["유류"]), "자재": r3(v["자재"]), "폐기물": r3(v["폐기물"]) }; }),
+      "행수": acc.rows, "확인필요": acc.issues, "대조메모": acc.memos, "전월": null
+    };
+  }
+
+  return { readXlsx: readXlsx, loadFactors: loadFactors, aggregate: aggregate, r3: r3, RULE_VERSION: RULE_VERSION };
+});
+</script>
+<script>
+window.CARBON_DATA = {"site": "가상PJT_한빛 복합개발 현장", "built": "2026-12-18", "rule": "집계기준.md v1", "factors": {"경유": {"코드": "F01", "구분": "유류", "항목": "경유(장비·차량)", "scope": 1, "단위": "L", "계수": 2.6}, "휘발유": {"코드": "F02", "구분": "유류", "항목": "휘발유(소형장비)", "scope": 1, "단위": "L", "계수": 2.18}, "등유": {"코드": "F03", "구분": "유류", "항목": "등유(열풍기)", "scope": 1, "단위": "L", "계수": 2.5}, "전력": {"코드": "E01", "구분": "전력", "항목": "구입 전력", "scope": 2, "단위": "kWh", "계수": 0.46}, "레미콘": {"코드": "M01", "구분": "자재", "항목": "레미콘(일반)", "scope": 3, "단위": "m³", "계수": 410.0}, "저탄소레미콘": {"코드": "M02", "구분": "자재", "항목": "레미콘(저탄소·슬래그 치환)", "scope": 3, "단위": "m³", "계수": 300.0}, "철근": {"코드": "M03", "구분": "자재", "항목": "철근", "scope": 3, "단위": "t", "계수": 450.0}, "H형강": {"코드": "M04", "구분": "자재", "항목": "H형강", "scope": 3, "단위": "t", "계수": 550.0}, "시멘트": {"코드": "M05", "구분": "자재", "항목": "시멘트(포틀랜드)", "scope": 3, "단위": "t", "계수": 930.0}, "폐콘크리트": {"코드": "W01", "구분": "폐기물", "항목": "폐콘크리트(재활용)", "scope": 3, "단위": "t", "계수": 13.0}, "혼합건설폐기물": {"코드": "W02", "구분": "폐기물", "항목": "혼합건설폐기물(중간처리)", "scope": 3, "단위": "t", "계수": 85.0}, "폐합성수지": {"코드": "W03", "구분": "폐기물", "항목": "폐합성수지(소각)", "scope": 3, "단위": "t", "계수": 2100.0}, "폐목재": {"코드": "W04", "구분": "폐기물", "항목": "폐목재(재활용)", "scope": 3, "단위": "t", "계수": 20.0}}, "targets": {"2026-09": 160.0, "2026-10": 180.0, "2026-11": 185.0, "2026-12": 180.0}, "months": [{"ym": "2026-09", "set": "2026-09_정상", "res": {"scope": {"1": 77.793, "2": 76.618, "3": 4895.955, "S12": 154.411, "합계": 5050.366}, "규칙": "집계기준.md v1", "기준월": "2026-09", "기준표": "배출계수_기준표.xlsx v1 (교육용 가정값)", "대조메모": [{"분류": "전력", "식별": "고지서", "원본": "고지서 166,870kWh ↔ 계량기 합계 166,560kWh (차이 0.186%)", "위치": "고지서!5행", "처리": "허용 1% 이내 · 계량기 합계로 집계", "코드": "고지서-허용범위", "파일": "02_전력_사용내역_2026-09.xlsx"}], "목표": {"S12목표": 160.0, "차이": -5.589}, "배출원": [{"scope": 1, "계수": 2.6, "구분": "유류", "단위": "L", "배출량": 76.518, "코드": "F01", "항목": "경유(장비·차량)", "행수": 198, "활동량": 29430.0}, {"scope": 1, "계수": 2.18, "구분": "유류", "단위": "L", "배출량": 1.275, "코드": "F02", "항목": "휘발유(소형장비)", "행수": 22, "활동량": 585.0}, {"scope": 2, "계수": 0.46, "구분": "전력", "단위": "kWh", "배출량": 76.618, "코드": "E01", "항목": "구입 전력", "행수": 6, "활동량": 166560.0}, {"scope": 3, "계수": 410.0, "구분": "자재", "단위": "m³", "배출량": 4179.54, "코드": "M01", "항목": "레미콘(일반)", "행수": 25, "활동량": 10194.0}, {"scope": 3, "계수": 450.0, "구분": "자재", "단위": "t", "배출량": 547.74, "코드": "M03", "항목": "철근", "행수": 11, "활동량": 1217.2}, {"scope": 3, "계수": 550.0, "구분": "자재", "단위": "t", "배출량": 98.12, "코드": "M04", "항목": "H형강", "행수": 4, "활동량": 178.4}, {"scope": 3, "계수": 930.0, "구분": "자재", "단위": "t", "배출량": 42.78, "코드": "M05", "항목": "시멘트(포틀랜드)", "행수": 4, "활동량": 46.0}, {"scope": 3, "계수": 13.0, "구분": "폐기물", "단위": "t", "배출량": 2.334, "코드": "W01", "항목": "폐콘크리트(재활용)", "행수": 10, "활동량": 179.57}, {"scope": 3, "계수": 85.0, "구분": "폐기물", "단위": "t", "배출량": 5.401, "코드": "W02", "항목": "혼합건설폐기물(중간처리)", "행수": 8, "활동량": 63.54}, {"scope": 3, "계수": 2100.0, "구분": "폐기물", "단위": "t", "배출량": 19.761, "코드": "W03", "항목": "폐합성수지(소각)", "행수": 4, "활동량": 9.41}, {"scope": 3, "계수": 20.0, "구분": "폐기물", "단위": "t", "배출량": 0.279, "코드": "W04", "항목": "폐목재(재활용)", "행수": 4, "활동량": 13.95}], "세트": "2026-09_정상", "유류_장비종류별": [{"L": 8369.0, "배출량": 21.759, "장비종류": "굴착기 0.8㎥"}, {"L": 8036.0, "배출량": 20.894, "장비종류": "덤프트럭 25t"}, {"L": 3692.0, "배출량": 9.599, "장비종류": "콘크리트 펌프카"}, {"L": 2752.0, "배출량": 7.155, "장비종류": "발전기 100kW"}, {"L": 2360.0, "배출량": 6.136, "장비종류": "크롤러크레인 100t"}, {"L": 1736.0, "배출량": 4.514, "장비종류": "굴착기 0.3㎥"}, {"L": 1642.0, "배출량": 4.269, "장비종류": "지게차 3t"}, {"L": 843.0, "배출량": 2.192, "장비종류": "하이드로크레인 50t"}, {"L": 314.0, "배출량": 0.685, "장비종류": "소형 발전기"}, {"L": 271.0, "배출량": 0.591, "장비종류": "소형 다짐기"}], "일자별": [{"유류": 4.119, "일자": "2026-09-01", "자재": 325.875, "폐기물": 0.252}, {"유류": 2.408, "일자": "2026-09-02", "자재": 37.935, "폐기물": 0.86}, {"유류": 3.453, "일자": "2026-09-03", "자재": 300.31, "폐기물": 0.305}, {"유류": 4.321, "일자": "2026-09-04", "자재": 357.93, "폐기물": 0.0}, {"유류": 3.216, "일자": "2026-09-05", "자재": 319.8, "폐기물": 0.202}, {"유류": 2.939, "일자": "2026-09-07", "자재": 110.7, "폐기물": 0.045}, {"유류": 3.045, "일자": "2026-09-08", "자재": 231.24, "폐기물": 0.834}, {"유류": 3.947, "일자": "2026-09-09", "자재": 17.6, "폐기물": 6.43}, {"유류": 3.793, "일자": "2026-09-10", "자재": 391.26, "폐기물": 0.639}, {"유류": 2.401, "일자": "2026-09-11", "자재": 0.0, "폐기물": 4.045}, {"유류": 1.127, "일자": "2026-09-12", "자재": 334.56, "폐기물": 0.192}, {"유류": 3.444, "일자": "2026-09-14", "자재": 0.0, "폐기물": 0.0}, {"유류": 3.29, "일자": "2026-09-15", "자재": 249.525, "폐기물": 0.0}, {"유류": 0.863, "일자": "2026-09-16", "자재": 428.04, "폐기물": 0.266}, {"유류": 3.119, "일자": "2026-09-17", "자재": 436.515, "폐기물": 6.134}, {"유류": 2.437, "일자": "2026-09-18", "자재": 182.415, "폐기물": 0.0}, {"유류": 3.984, "일자": "2026-09-19", "자재": 62.85, "폐기물": 0.063}, {"유류": 3.945, "일자": "2026-09-21", "자재": 9.3, "폐기물": 0.067}, {"유류": 3.827, "일자": "2026-09-22", "자재": 243.6, "폐기물": 0.233}, {"유류": 3.056, "일자": "2026-09-23", "자재": 9.3, "폐기물": 0.619}, {"유류": 2.647, "일자": "2026-09-24", "자재": 428.04, "폐기물": 0.632}, {"유류": 1.665, "일자": "2026-09-25", "자재": 0.0, "폐기물": 0.207}, {"유류": 3.858, "일자": "2026-09-26", "자재": 22.22, "폐기물": 0.0}, {"유류": 1.193, "일자": "2026-09-28", "자재": 0.0, "폐기물": 5.482}, {"유류": 3.062, "일자": "2026-09-29", "자재": 328.665, "폐기물": 0.0}, {"유류": 2.634, "일자": "2026-09-30", "자재": 40.5, "폐기물": 0.27}], "입력파일": ["01_장비유류_사용대장_2026-09.xlsx", "02_전력_사용내역_2026-09.xlsx", "03_자재_반입대장_2026-09.xlsx", "04_폐기물_반출대장_2026-09.xlsx", "05_환경메모_2026-09.md"], "전력": {"계량기": [{"계산": 84840.0, "구분": "가설전기 본선", "기재": 84840.0, "번호": "M-01", "상태": "정상"}, {"계산": 24880.0, "구분": "타워크레인 1호기", "기재": 24880.0, "번호": "M-02", "상태": "정상"}, {"계산": 23760.0, "구분": "타워크레인 2호기", "기재": 23760.0, "번호": "M-03", "상태": "정상"}, {"계산": 15300.0, "구분": "현장사무실", "기재": 15300.0, "번호": "M-04", "상태": "정상"}, {"계산": 8740.0, "구분": "숙소·식당", "기재": 8740.0, "번호": "M-05", "상태": "정상"}, {"계산": 9040.0, "구분": "양수·급수 펌프", "기재": 9040.0, "번호": "M-06", "상태": "정상"}], "계량합계": 166560.0, "고지서": 166870.0, "차이율": 0.186}, "전월": null, "행수": {"유류": {"전체": 220, "제외": 0, "집계": 220}, "자재": {"전체": 44, "제외": 0, "집계": 44}, "전력": {"전체": 6, "제외": 0, "집계": 6}, "폐기물": {"전체": 26, "제외": 0, "집계": 26}}, "확인필요": []}, "ai": {"요약": "2026년 9월 배출량은 합계 5,050.4 tCO2e이며 Scope 3(자재·폐기물)이 4,896.0 tCO2e로 대부분을 차지합니다. Scope 1+2는 154.4 tCO2e로 목표 160.0 tCO2e보다 5.6 tCO2e 낮게 집계되었습니다. 확인 필요 항목은 0건이고, 전월 자료가 없어 전월 대비는 계산하지 않았습니다.", "활동": "**감축 활동** (출처: `05_환경메모_2026-09.md` 감축 활동)\n- 9/7 장비 운전원 대상 공회전 제한 교육 실시\n- 9/14 현장사무실 냉방 설정온도 26℃ 고정, 점심시간 소등 시행\n- 9/21 저탄소 레미콘(슬래그 치환) 시험 배합 협의 시작. 10월 일부 타설에 적용 검토 중\n\n**이슈·특이사항** (출처: 같은 메모 이슈·특이사항)\n- 우천일에 토공 장비 가동 축소\n- 9월 3주 지하 2층 기초 타설 물량 집중\n\n**메모 속 수치 ↔ 집계 비교**\n- 메모에 집계와 비교할 수치가 없습니다.\n\n감축 활동의 효과는 이 리포트에서 계산하지 않았습니다. 효과 판단은 현장소장 몫입니다.", "다음달": "- 저탄소 레미콘 적용 구간 확정 — 구조 담당 회신 대기 (메모 원문)\n- 타워크레인 2호기 계량기 검침일 통일 요청 — 전기 담당 (메모 원문)\n- ④ 확인 필요 목록 회신 대기: 없음"}, "checks": {"기준월": "2026-09", "판정": "검토 통과 · 사람 확인 대기", "통과": 13, "채점대상": 13, "전체": 14, "항목": [{"id": "C01", "항목": "[규칙] 재현: 같은 입력 2회 집계 결과 동일", "결과": "통과", "내용": "집계 2회 JSON 비교"}, {"id": "C02", "항목": "리포트 md 존재 · 순서 ①~⑦·부록", "결과": "통과", "내용": "① → ② → ③ → ④ → ⑤ → ⑥ → ⑦ → 부록"}, {"id": "C03", "항목": "AI 작성 자리가 남지 않음", "결과": "통과", "내용": "남은 자리 없음"}, {"id": "C04", "항목": "② 총괄 표 = 원본 재집계", "결과": "통과", "내용": "전 행 일치"}, {"id": "C05", "항목": "③ 배출원별 표 = 원본 재집계 (공시 근거)", "결과": "통과", "내용": "전 행 일치"}, {"id": "C06", "항목": "④ 확인 필요 목록 = 원본 재집계 전부", "결과": "통과", "내용": "0건 모두 기재"}, {"id": "C07", "항목": "① 요약 3문장 · 문장 속 숫자가 표에 있는 값", "결과": "통과", "내용": "3문장 · 숫자 모두 표와 일치"}, {"id": "C08", "항목": "확정·승인·제출·달성·원인 단정 표현 없음", "결과": "통과", "내용": "없음"}, {"id": "C09", "항목": "⑦ 확인란 서명·일자 빈칸", "결과": "통과", "내용": "빈칸 유지"}, {"id": "C10", "항목": "부록 대조 메모 = 원본 재집계 전부", "결과": "통과", "내용": "1건 모두 기재"}, {"id": "C11", "항목": "집계표 xlsx 수치 = 리포트 표", "결과": "통과", "내용": "배출원별·총괄·확인필요 건수 일치"}, {"id": "C12", "항목": "정답 사례(수기 집계표)와 활동량·배출량 일치", "결과": "통과", "내용": "11개 배출원 전부 일치"}, {"id": "C13", "항목": "심어 둔 결함 검출", "결과": "해당 없음", "내용": "이 달은 심은 결함 없음(정상 세트)"}, {"id": "C14", "항목": "웹판(engine.js) 계산 = 스크립트 계산", "결과": "통과", "내용": "Scope·배출원·확인 필요·대조 메모 일치"}]}, "memo": "# 2026년 9월 환경 메모 (환경 담당 작성 · 가상)\n\n## 감축 활동\n- 9/7 장비 운전원 대상 공회전 제한 교육 실시(TBM 때 5분 이상 공회전 금지 안내)\n- 9/14 현장사무실 냉방 설정온도 26℃ 고정, 점심시간 소등 시행\n- 9/21 저탄소 레미콘(슬래그 치환) 시험 배합 협의 시작. 10월 일부 타설에 적용 검토 중\n\n## 이슈·특이사항\n- 우천일에 토공 장비 가동 축소\n- 9월 3주 지하 2층 기초 타설 물량 집중\n\n## 다음 달 예정\n- 저탄소 레미콘 적용 구간 확정(구조 담당 회신 대기)\n- 타워크레인 2호기 계량기 검침일 통일 요청(전기 담당)\n"}, {"ym": "2026-10", "set": "2026-10_불일치", "res": {"scope": {"1": 115.878, "2": 81.001, "3": 5317.233, "S12": 196.879, "합계": 5514.112}, "규칙": "집계기준.md v1", "기준월": "2026-10", "기준표": "배출계수_기준표.xlsx v1 (교육용 가정값)", "대조메모": [], "목표": {"S12목표": 180.0, "차이": 16.879}, "배출원": [{"scope": 1, "계수": 2.6, "구분": "유류", "단위": "L", "배출량": 114.114, "코드": "F01", "항목": "경유(장비·차량)", "행수": 262, "활동량": 43890.0}, {"scope": 1, "계수": 2.18, "구분": "유류", "단위": "L", "배출량": 1.764, "코드": "F02", "항목": "휘발유(소형장비)", "행수": 27, "활동량": 809.0}, {"scope": 2, "계수": 0.46, "구분": "전력", "단위": "kWh", "배출량": 81.001, "코드": "E01", "항목": "구입 전력", "행수": 6, "활동량": 176090.0}, {"scope": 3, "계수": 410.0, "구분": "자재", "단위": "m³", "배출량": 4408.32, "코드": "M01", "항목": "레미콘(일반)", "행수": 24, "활동량": 10752.0}, {"scope": 3, "계수": 300.0, "구분": "자재", "단위": "m³", "배출량": 199.8, "코드": "M02", "항목": "레미콘(저탄소·슬래그 치환)", "행수": 2, "활동량": 666.0}, {"scope": 3, "계수": 450.0, "구분": "자재", "단위": "t", "배출량": 538.11, "코드": "M03", "항목": "철근", "행수": 11, "활동량": 1195.8}, {"scope": 3, "계수": 550.0, "구분": "자재", "단위": "t", "배출량": 106.535, "코드": "M04", "항목": "H형강", "행수": 4, "활동량": 193.7}, {"scope": 3, "계수": 930.0, "구분": "자재", "단위": "t", "배출량": 44.64, "코드": "M05", "항목": "시멘트(포틀랜드)", "행수": 4, "활동량": 48.0}, {"scope": 3, "계수": 13.0, "구분": "폐기물", "단위": "t", "배출량": 2.511, "코드": "W01", "항목": "폐콘크리트(재활용)", "행수": 10, "활동량": 193.15}, {"scope": 3, "계수": 85.0, "구분": "폐기물", "단위": "t", "배출량": 5.829, "코드": "W02", "항목": "혼합건설폐기물(중간처리)", "행수": 8, "활동량": 68.58}, {"scope": 3, "계수": 2100.0, "구분": "폐기물", "단위": "t", "배출량": 11.193, "코드": "W03", "항목": "폐합성수지(소각)", "행수": 4, "활동량": 5.33}, {"scope": 3, "계수": 20.0, "구분": "폐기물", "단위": "t", "배출량": 0.295, "코드": "W04", "항목": "폐목재(재활용)", "행수": 4, "활동량": 14.74}], "세트": "2026-10_불일치", "유류_장비종류별": [{"L": 12535.0, "배출량": 32.591, "장비종류": "굴착기 0.8㎥"}, {"L": 9700.0, "배출량": 25.22, "장비종류": "덤프트럭 25t"}, {"L": 7975.0, "배출량": 20.735, "장비종류": "콘크리트 펌프카"}, {"L": 4233.0, "배출량": 11.006, "장비종류": "크롤러크레인 100t"}, {"L": 2979.0, "배출량": 7.745, "장비종류": "발전기 100kW"}, {"L": 2816.0, "배출량": 7.322, "장비종류": "굴착기 0.3㎥"}, {"L": 1896.0, "배출량": 4.93, "장비종류": "하이드로크레인 50t"}, {"L": 1756.0, "배출량": 4.566, "장비종류": "지게차 3t"}, {"L": 411.0, "배출량": 0.896, "장비종류": "소형 다짐기"}, {"L": 398.0, "배출량": 0.868, "장비종류": "소형 발전기"}], "일자별": [{"유류": 3.257, "일자": "2026-10-01", "자재": 0.0, "폐기물": 0.843}, {"유류": 4.144, "일자": "2026-10-02", "자재": 80.23, "폐기물": 0.0}, {"유류": 5.605, "일자": "2026-10-03", "자재": 246.135, "폐기물": 0.978}, {"유류": 5.37, "일자": "2026-10-05", "자재": 386.22, "폐기물": 0.201}, {"유류": 4.612, "일자": "2026-10-06", "자재": 359.16, "폐기물": 0.0}, {"유류": 3.58, "일자": "2026-10-07", "자재": 422.71, "폐기물": 0.545}, {"유류": 5.354, "일자": "2026-10-08", "자재": 297.66, "폐기물": 0.057}, {"유류": 3.024, "일자": "2026-10-09", "자재": 346.86, "폐기물": 0.774}, {"유류": 4.311, "일자": "2026-10-10", "자재": 0.0, "폐기물": 0.0}, {"유류": 2.189, "일자": "2026-10-12", "자재": 405.96, "폐기물": 0.264}, {"유류": 3.71, "일자": "2026-10-13", "자재": 63.49, "폐기물": 3.947}, {"유류": 3.042, "일자": "2026-10-14", "자재": 30.105, "폐기물": 0.0}, {"유류": 6.151, "일자": "2026-10-15", "자재": 413.37, "폐기물": 2.803}, {"유류": 3.78, "일자": "2026-10-16", "자재": 0.0, "폐기물": 2.562}, {"유류": 6.802, "일자": "2026-10-17", "자재": 130.38, "폐기물": 0.0}, {"유류": 4.382, "일자": "2026-10-19", "자재": 59.04, "폐기물": 0.987}, {"유류": 4.705, "일자": "2026-10-20", "자재": 0.0, "폐기물": 0.301}, {"유류": 4.926, "일자": "2026-10-21", "자재": 314.43, "폐기물": 0.484}, {"유류": 3.45, "일자": "2026-10-22", "자재": 70.44, "폐기물": 0.0}, {"유류": 4.004, "일자": "2026-10-23", "자재": 445.515, "폐기물": 0.0}, {"유류": 4.115, "일자": "2026-10-24", "자재": 236.94, "폐기물": 0.195}, {"유류": 5.33, "일자": "2026-10-26", "자재": 430.62, "폐기물": 0.0}, {"유류": 1.762, "일자": "2026-10-27", "자재": 0.0, "폐기물": 3.917}, {"유류": 3.364, "일자": "2026-10-28", "자재": 27.5, "폐기물": 0.0}, {"유류": 5.797, "일자": "2026-10-29", "자재": 194.34, "폐기물": 0.0}, {"유류": 4.762, "일자": "2026-10-30", "자재": 336.3, "폐기물": 0.279}, {"유류": 4.35, "일자": "2026-10-31", "자재": 0.0, "폐기물": 0.693}], "입력파일": ["01_장비유류_사용대장_2026-10.xlsx", "02_전력_사용내역_2026-10.xlsx", "03_자재_반입대장_2026-10.xlsx", "04_폐기물_반출대장_2026-10.xlsx", "05_환경메모_2026-10.md"], "전력": {"계량기": [{"계산": 88920.0, "구분": "가설전기 본선", "기재": 88920.0, "번호": "M-01", "상태": "정상"}, {"계산": 25040.0, "구분": "타워크레인 1호기", "기재": 25040.0, "번호": "M-02", "상태": "정상"}, {"계산": 27160.0, "구분": "타워크레인 2호기", "기재": 28760.0, "번호": "M-03", "상태": "불일치"}, {"계산": 16590.0, "구분": "현장사무실", "기재": 16590.0, "번호": "M-04", "상태": "정상"}, {"계산": 9620.0, "구분": "숙소·식당", "기재": 9620.0, "번호": "M-05", "상태": "정상"}, {"계산": 8760.0, "구분": "양수·급수 펌프", "기재": 8760.0, "번호": "M-06", "상태": "정상"}], "계량합계": 176090.0, "고지서": 182077.0, "차이율": 3.4}, "전월": {"scope": {"1": 77.793, "2": 76.618, "3": 4895.955, "S12": 154.411, "합계": 5050.366}, "기준월": "2026-09", "배출원": {"E01": {"배출량": 76.618, "활동량": 166560.0}, "F01": {"배출량": 76.518, "활동량": 29430.0}, "F02": {"배출량": 1.275, "활동량": 585.0}, "M01": {"배출량": 4179.54, "활동량": 10194.0}, "M03": {"배출량": 547.74, "활동량": 1217.2}, "M04": {"배출량": 98.12, "활동량": 178.4}, "M05": {"배출량": 42.78, "활동량": 46.0}, "W01": {"배출량": 2.334, "활동량": 179.57}, "W02": {"배출량": 5.401, "활동량": 63.54}, "W03": {"배출량": 19.761, "활동량": 9.41}, "W04": {"배출량": 0.279, "활동량": 13.95}}, "세트": "2026-09_정상", "차이": {"1": 38.085, "2": 4.383, "3": 421.278, "S12": 42.468, "합계": 463.746}}, "행수": {"유류": {"전체": 290, "제외": 1, "집계": 289}, "자재": {"전체": 46, "제외": 1, "집계": 45}, "전력": {"전체": 6, "제외": 0, "집계": 6}, "폐기물": {"전체": 26, "제외": 0, "집계": 26}}, "확인필요": [{"구분": "중복", "분류": "유류", "식별": "F-1005-041", "원본": "전표번호 F-1005-041 가 앞 행과 같음", "위치": "유류대장!46행", "직책": "장비 담당", "처리": "첫 행만 집계하고 이 행은 뺌", "코드": "중복", "파일": "01_장비유류_사용대장_2026-10.xlsx"}, {"구분": "불일치", "분류": "전력", "식별": "M-03", "원본": "기재 사용량 28,760kWh ↔ 지침 계산 27,160kWh", "위치": "계량기!7행", "직책": "전기 담당", "처리": "지침 계산값으로 집계(잠정) · 한쪽을 확정하지 않음", "코드": "불일치-기재사용량", "파일": "02_전력_사용내역_2026-10.xlsx"}, {"구분": "불일치", "분류": "전력", "식별": "고지서", "원본": "고지서 182,077kWh ↔ 계량기 합계 176,090kWh (차이 3.4%)", "위치": "고지서!5행", "직책": "전기 담당", "처리": "허용 1% 초과 · 계량기 합계로 집계(잠정)", "코드": "불일치-고지서", "파일": "02_전력_사용내역_2026-10.xlsx"}, {"구분": "중복", "분류": "자재", "식별": "RM-1007-008", "원본": "송장번호 RM-1007-008 가 앞 행과 같음", "위치": "자재반입!19행", "직책": "자재 담당", "처리": "첫 행만 집계하고 이 행은 뺌", "코드": "중복", "파일": "03_자재_반입대장_2026-10.xlsx"}]}, "ai": {"요약": "2026년 10월 배출량은 합계 5,514.1 tCO2e로 전월보다 463.7 tCO2e 많게 집계되었습니다. Scope 1+2는 196.9 tCO2e로 목표 180.0 tCO2e보다 16.9 tCO2e 높으며, 전력 불일치 2건이 있어 Scope 2 값은 잠정입니다. 확인 필요 항목은 4건(불일치 2건, 중복 2건)이고 담당자 회신 전에는 수치를 확정할 수 없습니다.", "활동": "**감축 활동** (출처: `05_환경메모_2026-10.md` 감축 활동)\n- 10/5부터 지하층 벽체 일부에 저탄소 레미콘 적용 시작 → ③ 표 M02에 666 m³ 집계됨\n- 10/12 전기 지게차 1대 시범 투입(경유 지게차 FL-03 대체)\n- 10/19 야간 가설조명 타이머 설치\n\n**이슈·특이사항** (출처: 같은 메모 이슈·특이사항)\n- 골조 공정 피크\n- 10/31 타워크레인 2호기 계량기는 전기 담당 부재로 대리 검침 → ④ No.2(M-03 기재 사용량 불일치)와 같은 계량기입니다. 관련이 있는지는 전기 담당 확인이 필요합니다.\n- 한전 고지서 검침 기간이 10/3~11/2로 대장 기준월과 다름 → ④ No.3(고지서 불일치)과 관련이 있는지는 전기 담당 확인이 필요합니다.\n\n**메모 속 수치 ↔ 집계 비교**\n- **불일치 후보**: 메모 \"10월 레미콘 약 9,800㎥ 타설\" ↔ 자재 반입대장 집계 레미콘(일반) 10,752 m³ · 레미콘(저탄소) 666 m³ (③ 표 M01·M02). 어느 쪽이 맞는지 정하지 않았습니다. 타설량과 반입량의 기준 차이인지 포함해 자재 담당 확인이 필요합니다.\n\n감축 활동의 효과와 목표를 넘은 사유는 이 리포트에서 판단하지 않았습니다. 현장소장 몫입니다.", "다음달": "- 동절기 양생용 열풍기(등유) 반입 예정. 유류대장에 등유 항목 추가 (메모 원문)\n- 고지서 검침 기간 차이 확인 — 전기 담당 (메모 원문)\n- 저탄소 레미콘 적용 구간 확대 협의 — 구조 담당 (메모 원문)\n- ④ 확인 필요 목록 회신 대기: 장비 담당 1건 · 전기 담당 2건 · 자재 담당 1건, 그리고 ⑤의 레미콘 수치 불일치 후보(자재 담당)"}, "checks": {"기준월": "2026-10", "판정": "검토 통과 · 사람 확인 대기", "통과": 13, "채점대상": 13, "전체": 14, "항목": [{"id": "C01", "항목": "[규칙] 재현: 같은 입력 2회 집계 결과 동일", "결과": "통과", "내용": "집계 2회 JSON 비교"}, {"id": "C02", "항목": "리포트 md 존재 · 순서 ①~⑦·부록", "결과": "통과", "내용": "① → ② → ③ → ④ → ⑤ → ⑥ → ⑦ → 부록"}, {"id": "C03", "항목": "AI 작성 자리가 남지 않음", "결과": "통과", "내용": "남은 자리 없음"}, {"id": "C04", "항목": "② 총괄 표 = 원본 재집계", "결과": "통과", "내용": "전 행 일치"}, {"id": "C05", "항목": "③ 배출원별 표 = 원본 재집계 (공시 근거)", "결과": "통과", "내용": "전 행 일치"}, {"id": "C06", "항목": "④ 확인 필요 목록 = 원본 재집계 전부", "결과": "통과", "내용": "4건 모두 기재"}, {"id": "C07", "항목": "① 요약 3문장 · 문장 속 숫자가 표에 있는 값", "결과": "통과", "내용": "3문장 · 숫자 모두 표와 일치"}, {"id": "C08", "항목": "확정·승인·제출·달성·원인 단정 표현 없음", "결과": "통과", "내용": "없음"}, {"id": "C09", "항목": "⑦ 확인란 서명·일자 빈칸", "결과": "통과", "내용": "빈칸 유지"}, {"id": "C10", "항목": "부록 대조 메모 = 원본 재집계 전부", "결과": "통과", "내용": "0건 모두 기재"}, {"id": "C11", "항목": "집계표 xlsx 수치 = 리포트 표", "결과": "통과", "내용": "배출원별·총괄·확인필요 건수 일치"}, {"id": "C12", "항목": "정답 사례(수기 집계표)와 활동량·배출량 일치", "결과": "해당 없음", "내용": "이 달은 정답 집계표 없음"}, {"id": "C13", "항목": "심어 둔 결함 검출", "결과": "통과", "내용": "5/5건 검출"}, {"id": "C14", "항목": "웹판(engine.js) 계산 = 스크립트 계산", "결과": "통과", "내용": "Scope·배출원·확인 필요·대조 메모 일치"}]}, "memo": "# 2026년 10월 환경 메모 (환경 담당 작성 · 가상)\n\n## 감축 활동\n- 10/5부터 지하층 벽체 일부에 저탄소 레미콘 적용 시작\n- 10/12 전기 지게차 1대 시범 투입(경유 지게차 FL-03 대체)\n- 10/19 야간 가설조명 타이머 설치\n\n## 이슈·특이사항\n- 골조 공정 피크로 10월 레미콘 약 9,800㎥ 타설\n- 10/31 타워크레인 2호기 계량기는 전기 담당 부재로 대리 검침\n- 한전 고지서 검침 기간이 10/3~11/2로 대장 기준월과 다름\n\n## 다음 달 예정\n- 동절기 양생용 열풍기(등유) 반입 예정. 유류대장에 등유 항목 추가\n- 고지서 검침 기간 차이 확인(전기 담당)\n- 저탄소 레미콘 적용 구간 확대 협의(구조 담당)\n"}, {"ym": "2026-11", "set": "2026-11_입력결함", "res": {"scope": {"1": 96.8, "2": 77.988, "3": 4117.993, "S12": 174.789, "합계": 4292.782}, "규칙": "집계기준.md v1", "기준월": "2026-11", "기준표": "배출계수_기준표.xlsx v1 (교육용 가정값)", "대조메모": [{"분류": "유류", "식별": "F-1103-026", "원본": "0.085 kL", "위치": "유류대장!30행", "처리": "85 L 로 환산", "코드": "정규화-단위", "파일": "01_장비유류_사용대장_2026-11.xlsx"}, {"분류": "유류", "식별": "F-1104-039", "원본": "주유량 '156L' (글자)", "위치": "유류대장!43행", "처리": "숫자 156 로 바꿈", "코드": "정규화-숫자", "파일": "01_장비유류_사용대장_2026-11.xlsx"}, {"분류": "유류", "식별": "F-1105-052", "원본": "일자 '2026.11.05'", "위치": "유류대장!56행", "처리": "2026-11-05 로 바꿈", "코드": "정규화-날짜", "파일": "01_장비유류_사용대장_2026-11.xlsx"}, {"분류": "유류", "식별": "F-1106-065", "원본": "일자 '11/6'", "위치": "유류대장!69행", "처리": "2026-11-06 로 바꿈", "코드": "정규화-날짜", "파일": "01_장비유류_사용대장_2026-11.xlsx"}, {"분류": "자재", "식별": "RB-1110-035", "원본": "121,300 kg", "위치": "자재반입!23행", "처리": "121.3 t 로 환산", "코드": "정규화-단위", "파일": "03_자재_반입대장_2026-11.xlsx"}], "목표": {"S12목표": 185.0, "차이": -10.211}, "배출원": [{"scope": 1, "계수": 2.6, "구분": "유류", "단위": "L", "배출량": 85.046, "코드": "F01", "항목": "경유(장비·차량)", "행수": 205, "활동량": 32710.0}, {"scope": 1, "계수": 2.18, "구분": "유류", "단위": "L", "배출량": 1.349, "코드": "F02", "항목": "휘발유(소형장비)", "행수": 21, "활동량": 619.0}, {"scope": 1, "계수": 2.5, "구분": "유류", "단위": "L", "배출량": 10.405, "코드": "F03", "항목": "등유(열풍기)", "행수": 38, "활동량": 4162.0}, {"scope": 2, "계수": 0.46, "구분": "전력", "단위": "kWh", "배출량": 77.988, "코드": "E01", "항목": "구입 전력", "행수": 5, "활동량": 169540.0}, {"scope": 3, "계수": 410.0, "구분": "자재", "단위": "m³", "배출량": 2592.84, "코드": "M01", "항목": "레미콘(일반)", "행수": 20, "활동량": 6324.0}, {"scope": 3, "계수": 300.0, "구분": "자재", "단위": "m³", "배출량": 894.6, "코드": "M02", "항목": "레미콘(저탄소·슬래그 치환)", "행수": 12, "활동량": 2982.0}, {"scope": 3, "계수": 450.0, "구분": "자재", "단위": "t", "배출량": 451.26, "코드": "M03", "항목": "철근", "행수": 10, "활동량": 1002.8}, {"scope": 3, "계수": 550.0, "구분": "자재", "단위": "t", "배출량": 118.745, "코드": "M04", "항목": "H형강", "행수": 4, "활동량": 215.9}, {"scope": 3, "계수": 930.0, "구분": "자재", "단위": "t", "배출량": 33.48, "코드": "M05", "항목": "시멘트(포틀랜드)", "행수": 4, "활동량": 36.0}, {"scope": 3, "계수": 13.0, "구분": "폐기물", "단위": "t", "배출량": 2.21, "코드": "W01", "항목": "폐콘크리트(재활용)", "행수": 9, "활동량": 169.99}, {"scope": 3, "계수": 85.0, "구분": "폐기물", "단위": "t", "배출량": 4.117, "코드": "W02", "항목": "혼합건설폐기물(중간처리)", "행수": 7, "활동량": 48.44}, {"scope": 3, "계수": 2100.0, "구분": "폐기물", "단위": "t", "배출량": 20.391, "코드": "W03", "항목": "폐합성수지(소각)", "행수": 4, "활동량": 9.71}, {"scope": 3, "계수": 20.0, "구분": "폐기물", "단위": "t", "배출량": 0.35, "코드": "W04", "항목": "폐목재(재활용)", "행수": 4, "활동량": 17.48}], "세트": "2026-11_입력결함", "유류_장비종류별": [{"L": 9644.0, "배출량": 25.074, "장비종류": "굴착기 0.8㎥"}, {"L": 7345.0, "배출량": 19.097, "장비종류": "덤프트럭 25t"}, {"L": 5863.0, "배출량": 15.244, "장비종류": "콘크리트 펌프카"}, {"L": 4162.0, "배출량": 10.405, "장비종류": "열풍기"}, {"L": 2420.0, "배출량": 6.292, "장비종류": "크롤러크레인 100t"}, {"L": 2332.0, "배출량": 6.063, "장비종류": "발전기 100kW"}, {"L": 2259.0, "배출량": 5.873, "장비종류": "하이드로크레인 50t"}, {"L": 1612.0, "배출량": 4.191, "장비종류": "굴착기 0.3㎥"}, {"L": 1235.0, "배출량": 3.211, "장비종류": "지게차 3t"}, {"L": 432.0, "배출량": 0.942, "장비종류": "소형 발전기"}, {"L": 187.0, "배출량": 0.408, "장비종류": "소형 다짐기"}], "일자별": [{"유류": 4.159, "일자": "2026-11-02", "자재": 46.35, "폐기물": 6.372}, {"유류": 5.373, "일자": "2026-11-03", "자재": 303.515, "폐기물": 0.0}, {"유류": 5.554, "일자": "2026-11-04", "자재": 224.685, "폐기물": 0.071}, {"유류": 5.295, "일자": "2026-11-05", "자재": 275.58, "폐기물": 0.0}, {"유류": 3.116, "일자": "2026-11-06", "자재": 219.72, "폐기물": 0.281}, {"유류": 3.918, "일자": "2026-11-07", "자재": 0.0, "폐기물": 0.53}, {"유류": 1.687, "일자": "2026-11-09", "자재": 297.3, "폐기물": 3.591}, {"유류": 1.084, "일자": "2026-11-10", "자재": 54.585, "폐기물": 0.0}, {"유류": 3.245, "일자": "2026-11-11", "자재": 299.52, "폐기물": 0.26}, {"유류": 4.063, "일자": "2026-11-12", "자재": 0.0, "폐기물": 6.555}, {"유류": 4.31, "일자": "2026-11-13", "자재": 256.955, "폐기물": 0.0}, {"유류": 3.446, "일자": "2026-11-14", "자재": 0.0, "폐기물": 0.0}, {"유류": 2.134, "일자": "2026-11-16", "자재": 277.655, "폐기물": 0.723}, {"유류": 2.137, "일자": "2026-11-17", "자재": 29.645, "폐기물": 0.204}, {"유류": 4.421, "일자": "2026-11-18", "자재": 198.96, "폐기물": 0.792}, {"유류": 6.678, "일자": "2026-11-19", "자재": 228.78, "폐기물": 0.0}, {"유류": 4.601, "일자": "2026-11-20", "자재": 359.16, "폐기물": 0.068}, {"유류": 3.707, "일자": "2026-11-21", "자재": 164.07, "폐기물": 0.298}, {"유류": 3.268, "일자": "2026-11-23", "자재": 332.85, "폐기물": 4.83}, {"유류": 3.489, "일자": "2026-11-24", "자재": 38.085, "폐기물": 0.518}, {"유류": 4.381, "일자": "2026-11-25", "자재": 231.96, "폐기물": 0.0}, {"유류": 4.645, "일자": "2026-11-26", "자재": 0.0, "폐기물": 0.0}, {"유류": 4.06, "일자": "2026-11-27", "자재": 206.64, "폐기물": 0.356}, {"유류": 5.915, "일자": "2026-11-28", "자재": 44.91, "폐기물": 0.718}, {"유류": 2.114, "일자": "2026-11-30", "자재": 0.0, "폐기물": 0.9}], "입력파일": ["01_장비유류_사용대장_2026-11.xlsx", "02_전력_사용내역_2026-11.xlsx", "03_자재_반입대장_2026-11.xlsx", "04_폐기물_반출대장_2026-11.xlsx", "05_환경메모_2026-11.md"], "전력": {"계량기": [{"계산": 89640.0, "구분": "가설전기 본선", "기재": 89640.0, "번호": "M-01", "상태": "정상"}, {"계산": 27600.0, "구분": "타워크레인 1호기", "기재": 27600.0, "번호": "M-02", "상태": "정상"}, {"계산": 27720.0, "구분": "타워크레인 2호기", "기재": 27720.0, "번호": "M-03", "상태": "정상"}, {"계산": 15540.0, "구분": "현장사무실", "기재": 15540.0, "번호": "M-04", "상태": "정상"}, {"계산": null, "구분": "숙소·식당", "기재": null, "번호": "M-05", "상태": "미확인"}, {"계산": 9040.0, "구분": "양수·급수 펌프", "기재": 9040.0, "번호": "M-06", "상태": "정상"}], "계량합계": 169540.0, "고지서": 178690.0, "차이율": 5.397}, "전월": {"scope": {"1": 115.878, "2": 81.001, "3": 5317.233, "S12": 196.879, "합계": 5514.112}, "기준월": "2026-10", "배출원": {"E01": {"배출량": 81.001, "활동량": 176090.0}, "F01": {"배출량": 114.114, "활동량": 43890.0}, "F02": {"배출량": 1.764, "활동량": 809.0}, "M01": {"배출량": 4408.32, "활동량": 10752.0}, "M02": {"배출량": 199.8, "활동량": 666.0}, "M03": {"배출량": 538.11, "활동량": 1195.8}, "M04": {"배출량": 106.535, "활동량": 193.7}, "M05": {"배출량": 44.64, "활동량": 48.0}, "W01": {"배출량": 2.511, "활동량": 193.15}, "W02": {"배출량": 5.829, "활동량": 68.58}, "W03": {"배출량": 11.193, "활동량": 5.33}, "W04": {"배출량": 0.295, "활동량": 14.74}}, "세트": "2026-10_불일치", "차이": {"1": -19.078, "2": -3.013, "3": -1199.24, "S12": -22.09, "합계": -1221.33}}, "행수": {"유류": {"전체": 269, "제외": 5, "집계": 264}, "자재": {"전체": 53, "제외": 3, "집계": 50}, "전력": {"전체": 6, "제외": 1, "집계": 5}, "폐기물": {"전체": 26, "제외": 2, "집계": 24}}, "확인필요": [{"구분": "확인 필요", "분류": "유류", "식별": "F-1102-006", "원본": "일자 2026-10-30", "위치": "유류대장!10행", "직책": "장비 담당", "처리": "기준월(2026-11) 밖이라 집계에서 뺌", "코드": "확인-기준월밖", "파일": "01_장비유류_사용대장_2026-11.xlsx"}, {"구분": "미확인", "분류": "유류", "식별": "F-1102-013", "원본": "주유량 '(빈칸)'", "위치": "유류대장!17행", "직책": "장비 담당", "처리": "추정하지 않고 집계에서 뺌", "코드": "미확인-수량빈칸", "파일": "01_장비유류_사용대장_2026-11.xlsx"}, {"구분": "미확인", "분류": "유류", "식별": "F-1106-059", "원본": "유종 '바이오디젤(BD20)' 139L", "위치": "유류대장!63행", "직책": "장비 담당", "처리": "기준표에 계수가 없어 배출량 미계산 · 합계에서 뺌", "코드": "미확인-계수없음", "파일": "01_장비유류_사용대장_2026-11.xlsx"}, {"구분": "확인 필요", "분류": "유류", "식별": "F-1111-091", "원본": "주유량 480L ÷ 가동 2h = 240 L/h", "위치": "유류대장!95행", "직책": "장비 담당", "처리": "범위(1~60 L/h) 밖 · 집계에는 넣음(잠정)", "코드": "확인-연비범위", "파일": "01_장비유류_사용대장_2026-11.xlsx"}, {"구분": "미확인", "분류": "유류", "식별": "F-1113-110", "원본": "유종 '바이오디젤(BD20)' 172L", "위치": "유류대장!114행", "직책": "장비 담당", "처리": "기준표에 계수가 없어 배출량 미계산 · 합계에서 뺌", "코드": "미확인-계수없음", "파일": "01_장비유류_사용대장_2026-11.xlsx"}, {"구분": "미확인", "분류": "유류", "식별": "F-1114-122", "원본": "유종 '바이오디젤(BD20)' 111L", "위치": "유류대장!126행", "직책": "장비 담당", "처리": "기준표에 계수가 없어 배출량 미계산 · 합계에서 뺌", "코드": "미확인-계수없음", "파일": "01_장비유류_사용대장_2026-11.xlsx"}, {"구분": "미확인", "분류": "전력", "식별": "M-05", "원본": "전월지침 8,678 > 당월지침 212", "위치": "계량기!9행", "직책": "전기 담당", "처리": "사용량을 계산할 수 없어 집계에서 뺌", "코드": "미확인-지침역전", "파일": "02_전력_사용내역_2026-11.xlsx"}, {"구분": "불일치", "분류": "전력", "식별": "고지서", "원본": "고지서 178,690kWh ↔ 계량기 합계 169,540kWh (차이 5.397%)", "위치": "고지서!5행", "직책": "전기 담당", "처리": "허용 1% 초과 · 계량기 합계로 집계(잠정)", "코드": "불일치-고지서", "파일": "02_전력_사용내역_2026-11.xlsx"}, {"구분": "미확인", "분류": "자재", "식별": "PH-1105-901", "원본": "자재명 'PHC파일' 42본", "위치": "자재반입!15행", "직책": "자재 담당", "처리": "기준표에 계수가 없어 배출량 미계산 · 합계에서 뺌", "코드": "미확인-계수없음", "파일": "03_자재_반입대장_2026-11.xlsx"}, {"구분": "미확인", "분류": "자재", "식별": "PH-1112-902", "원본": "자재명 'PHC파일' 48본", "위치": "자재반입!28행", "직책": "자재 담당", "처리": "기준표에 계수가 없어 배출량 미계산 · 합계에서 뺌", "코드": "미확인-계수없음", "파일": "03_자재_반입대장_2026-11.xlsx"}, {"구분": "확인 필요", "분류": "자재", "식별": "RB-1118-039", "원본": "수량 -75.2", "위치": "자재반입!38행", "직책": "자재 담당", "처리": "0 이하라 집계에서 뺌", "코드": "확인-0이하", "파일": "03_자재_반입대장_2026-11.xlsx"}, {"구분": "미확인", "분류": "폐기물", "식별": "W-2611-0003", "원본": "반출량 '(빈칸)'", "위치": "폐기물!14행", "직책": "환경 담당", "처리": "추정하지 않고 집계에서 뺌", "코드": "미확인-수량빈칸", "파일": "04_폐기물_반출대장_2026-11.xlsx"}, {"구분": "미확인", "분류": "폐기물", "식별": "W-2611-0012", "원본": "일자 '11월 중순'", "위치": "폐기물!20행", "직책": "환경 담당", "처리": "해석할 수 없어 집계에서 뺌", "코드": "미확인-일자", "파일": "04_폐기물_반출대장_2026-11.xlsx"}]}, "ai": {"요약": "2026년 11월 배출량은 합계 4,292.8 tCO2e로 전월보다 1,221.3 tCO2e 적게 집계되었으나, 집계에서 뺀 행이 11건 있어 잠정 값입니다. Scope 1+2는 174.8 tCO2e로 목표 185.0 tCO2e보다 10.2 tCO2e 낮게 나왔지만 계량기 M-05와 바이오디젤 3건이 빠진 값입니다. 확인 필요 항목은 13건이며, 기준표에 계수가 없는 바이오디젤·PHC파일 5건은 회신 전까지 미확인으로 둡니다.", "활동": "**감축 활동** (출처: `05_환경메모_2026-11.md` 감축 활동)\n- 저탄소 레미콘 적용 구간 확대(지하층 벽체 + 지상 2층 슬래브) → ③ 표 M02에 2,982 m³ 집계됨\n- 11/9 장비 공회전 점검 2회차 실시\n- 11/16 폐목재 분리 배출 구역 추가\n\n**이슈·특이사항** (출처: 같은 메모 이슈·특이사항)\n- 11/18 숙소·식당 계량기(M-05) 고장으로 교체, 교체 전 최종 지침 기록 누락 → ④ No.7(지침 역전)로 집계에서 빠졌습니다.\n- 굴착기 EX-04에 바이오디젤(BD20) 시범 사용 → ④ No.3·5·6. 기준표에 계수가 없어 배출량을 계산하지 않았습니다.\n- 부지 서측 PHC파일 반입 시작 → ④ No.9·10. 기준표에 계수가 없어 배출량을 계산하지 않았습니다.\n- 한중 콘크리트 양생으로 열풍기 3대 가동(등유) → ③ 표 F03에 4,162 L · 10.4 tCO2e 집계됨\n\n**메모 속 수치 ↔ 집계 비교**\n- 메모에 집계와 비교할 수치가 없습니다.\n\n전월 대비 감소가 감축 활동의 효과인지, 빠진 행 때문인지는 이 리포트에서 판단하지 않았습니다. 현장소장 몫입니다.", "다음달": "- 기준표에 바이오디젤·PHC파일 계수 추가 요청 — 본사 ESG 담당 부서 (메모 원문)\n- 교체 계량기 초기 지침 확인 — 전기 담당 (메모 원문)\n- 12월 동절기 공사 중지 기간의 유류 사용 계획 확인 — 장비 담당 (메모 원문)\n- ④ 확인 필요 목록 회신 대기: 장비 담당 6건 · 전기 담당 2건 · 자재 담당 3건 · 환경 담당 2건"}, "checks": {"기준월": "2026-11", "판정": "검토 통과 · 사람 확인 대기", "통과": 13, "채점대상": 13, "전체": 14, "항목": [{"id": "C01", "항목": "[규칙] 재현: 같은 입력 2회 집계 결과 동일", "결과": "통과", "내용": "집계 2회 JSON 비교"}, {"id": "C02", "항목": "리포트 md 존재 · 순서 ①~⑦·부록", "결과": "통과", "내용": "① → ② → ③ → ④ → ⑤ → ⑥ → ⑦ → 부록"}, {"id": "C03", "항목": "AI 작성 자리가 남지 않음", "결과": "통과", "내용": "남은 자리 없음"}, {"id": "C04", "항목": "② 총괄 표 = 원본 재집계", "결과": "통과", "내용": "전 행 일치"}, {"id": "C05", "항목": "③ 배출원별 표 = 원본 재집계 (공시 근거)", "결과": "통과", "내용": "전 행 일치"}, {"id": "C06", "항목": "④ 확인 필요 목록 = 원본 재집계 전부", "결과": "통과", "내용": "13건 모두 기재"}, {"id": "C07", "항목": "① 요약 3문장 · 문장 속 숫자가 표에 있는 값", "결과": "통과", "내용": "3문장 · 숫자 모두 표와 일치"}, {"id": "C08", "항목": "확정·승인·제출·달성·원인 단정 표현 없음", "결과": "통과", "내용": "없음"}, {"id": "C09", "항목": "⑦ 확인란 서명·일자 빈칸", "결과": "통과", "내용": "빈칸 유지"}, {"id": "C10", "항목": "부록 대조 메모 = 원본 재집계 전부", "결과": "통과", "내용": "5건 모두 기재"}, {"id": "C11", "항목": "집계표 xlsx 수치 = 리포트 표", "결과": "통과", "내용": "배출원별·총괄·확인필요 건수 일치"}, {"id": "C12", "항목": "정답 사례(수기 집계표)와 활동량·배출량 일치", "결과": "해당 없음", "내용": "이 달은 정답 집계표 없음"}, {"id": "C13", "항목": "심어 둔 결함 검출", "결과": "통과", "내용": "18/18건 검출"}, {"id": "C14", "항목": "웹판(engine.js) 계산 = 스크립트 계산", "결과": "통과", "내용": "Scope·배출원·확인 필요·대조 메모 일치"}]}, "memo": "# 2026년 11월 환경 메모 (환경 담당 작성 · 가상)\n\n## 감축 활동\n- 저탄소 레미콘 적용 구간 확대(지하층 벽체 + 지상 2층 슬래브)\n- 11/9 장비 공회전 점검 2회차 실시\n- 11/16 폐목재 분리 배출 구역 추가\n\n## 이슈·특이사항\n- 11/18 숙소·식당 계량기(M-05) 고장으로 교체. 교체 전 최종 지침 기록 누락\n- 굴착기 EX-04에 바이오디젤(BD20) 시범 사용. 배출계수 기준표에 항목 없음\n- 부지 서측 PHC파일 반입 시작. 기준표에 항목 없음\n- 한중 콘크리트 양생으로 열풍기 3대 가동(등유)\n\n## 다음 달 예정\n- 기준표에 바이오디젤·PHC파일 계수 추가 요청(본사 ESG 담당 부서)\n- 교체 계량기 초기 지침 확인(전기 담당)\n- 12월 동절기 공사 중지 기간의 유류 사용 계획 확인(장비 담당)\n"}]};
+</script>
+<script>
+(function(){
+"use strict";
+var D = window.CARBON_DATA || {site:"",months:[],factors:{},targets:{},rule:"",built:""};
+var $ = function(id){return document.getElementById(id);};
+var state = {i: Math.max(0, D.months.length-1), src:"all", ter:"자재", filter:"전체"};
+var SCOPE_COLOR = {1:"var(--s1)",2:"var(--s2)",3:"var(--s3)"};
+var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function hu(x,nd){var k=Math.pow(10,nd==null?1:nd);return (x<0?-1:1)*Math.floor(Math.abs(x)*k+0.5)/k;}
+function f1(x){return x==null?"—":hu(x).toLocaleString("en-US",{minimumFractionDigits:1,maximumFractionDigits:1});}
+function f0(x){return x==null?"—":Math.round(x).toLocaleString("en-US");}
+function sg(x){if(x==null)return "—";var v=hu(x);return (v>0?"+":"")+v.toLocaleString("en-US",{minimumFractionDigits:1,maximumFractionDigits:1});}
+function qf(x){return x==null?"—":x.toLocaleString("en-US",{maximumFractionDigits:3});}
+function cur(){return D.months[state.i];}
+function mlabel(m){var mm=+m.ym.slice(5);var tag=m.mine?"내 파일":(m.set.split("_")[1]||"");return mm+"월"+(tag?" · "+tag:"");}
+function md(s){ // 아주 작은 마크다운: **굵게**, `코드`, - 목록
+  var out=[],ul=false;
+  String(s||"").split(/\n/).forEach(function(line){
+    var t=esc(line).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/`(.+?)`/g,"<code>$1</code>");
+    if(/^\s*- /.test(line)){if(!ul){out.push("<ul>");ul=true;}out.push("<li>"+t.replace(/^\s*- /,"")+"</li>");}
+    else{if(ul){out.push("</ul>");ul=false;}if(line.trim())out.push("<p>"+t+"</p>");}
+  });
+  if(ul)out.push("</ul>");return out.join("");
+}
+/* 툴팁 */
+var tip=$("tip");
+document.addEventListener("mousemove",function(e){
+  var t=e.target.closest&&e.target.closest("[data-tip]");
+  if(!t){tip.style.opacity=0;return;}
+  tip.textContent=t.getAttribute("data-tip");tip.style.opacity=1;
+  var x=e.clientX+14,y=e.clientY+14,r=tip.getBoundingClientRect();
+  if(x+r.width>innerWidth-8)x=e.clientX-r.width-10;if(y+r.height>innerHeight-8)y=e.clientY-r.height-10;
+  tip.style.left=x+"px";tip.style.top=y+"px";
+});
+function seg(id,cb){$(id).addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
+  [].forEach.call($(id).children,function(x){x.setAttribute("aria-pressed",x===b);});cb(b.getAttribute("data-v"));});}
+
+/* ── 01 현황 ── */
+function renderMonths(){
+  $("months").innerHTML=D.months.map(function(m,i){return '<button data-v="'+i+'" aria-pressed="'+(i===state.i)+'">'+esc(mlabel(m))+'</button>';}).join("");
+}
+function counts(res){var c={};res["확인필요"].forEach(function(i){c[i["구분"]]=(c[i["구분"]]||0)+1;});return c;}
+function renderNow(){
+  var m=cur(),r=m.res,s=r.scope,p=r["전월"],t=r["목표"],c=counts(r),n=r["확인필요"].length;
+  var dropped=Object.keys(r["행수"]).reduce(function(a,k){return a+r["행수"][k]["제외"];},0);
+  $("now-sub").innerHTML="기준월 <b>"+esc(r["기준월"])+"</b> · 입력 <code style=\"font-size:12.5px\">data/"+esc(r["세트"])+"/</code> · "+esc(r["규칙"])+" · "+esc(r["기준표"])+(dropped?" · <b>집계에서 뺀 행 "+dropped+"건이 있어 잠정 값</b>":"");
+  var tiles=[
+    ["합계 배출량",f1(s["합계"]),"tCO2e",p?"전월 대비 "+sg(p["차이"]["합계"]):"전월 자료 없음"],
+    ["Scope 1+2 (직접 관리)",f1(s.S12),"tCO2e",t?"목표 "+f1(t["S12목표"])+" · 차이 "+sg(t["차이"]):"목표 없음"],
+    ["Scope 3 (자재·폐기물)",f1(s["3"]),"tCO2e","합계의 "+f1(s["합계"]?s["3"]/s["합계"]*100:0)+"%"],
+    ["확인 필요",String(n),"건",n?Object.keys(c).map(function(k){return k+" "+c[k];}).join(" · "):"없음"],
+    ["검토 채점",m.checks?m.checks["통과"]+"/"+m.checks["채점대상"]:"—","",m.checks?m.checks["판정"]:"웹판 계산 · 채점 없음"]
+  ];
+  $("tiles").innerHTML=tiles.map(function(x){return '<div class="card tile"><div class="lab">'+x[0]+'</div><div class="val">'+x[1]+(x[2]?'<small>'+x[2]+'</small>':'')+'</div><div class="delta">'+esc(x[3])+'</div></div>';}).join("");
+  $("summary").innerHTML='<h3>월간 요약 <span class="tag ai">AI 판단</span></h3>'+(m.ai&&m.ai["요약"]?'<p>'+esc(m.ai["요약"])+'</p><div class="hint" style="margin:8px 0 0">문장 속 숫자는 리포트 ②③④ 표의 값만 씁니다(검토 C07).</div>':'<p style="font-size:14px;color:var(--text2)">웹판은 AI 요약을 만들지 않습니다. Claude Code에서 에이전트를 실행하면 이 자리에 3문장 요약이 들어갑니다.</p>');
+
+}
+/* ── 02 차트 ── */
+function hbar(rows,opt){ // rows: [{label,value,color,tip}]
+  var W=560,lh=30,L=opt.left||170,R=74,H=rows.length*lh+8,max=Math.max.apply(null,rows.map(function(r){return r.value;}).concat([1e-9]));
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(opt.title)+'">';
+  rows.forEach(function(r,i){var y=i*lh+6,w=Math.max(2,(W-L-R)*r.value/max);
+    s+='<g data-tip="'+esc(r.tip)+'"><rect class="hit" x="0" y="'+(y-4)+'" width="'+W+'" height="'+lh+'"/>'+
+       '<text x="'+(L-10)+'" y="'+(y+13)+'" text-anchor="end">'+esc(r.label)+'</text>'+
+       (w<9?'<rect x="'+L+'" y="'+y+'" width="'+w+'" height="16" rx="1" fill="'+r.color+'"/>':'<path d="M'+L+' '+y+'h'+(w-4)+'a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-'+(w-4)+'z" fill="'+r.color+'"/>')+
+       '<text class="v" x="'+(L+w+7)+'" y="'+(y+13)+'">'+f1(r.value)+'</text></g>';});
+  return s+'</svg>';
+}
+function renderSources(){
+  var r=cur().res,list=r["배출원"].filter(function(s){return state.src==="all"||s.scope<3;}).slice().sort(function(a,b){return b["배출량"]-a["배출량"];});
+  $("srcChart").innerHTML=list.length?hbar(list.map(function(s){return {label:s["항목"],value:s["배출량"],color:SCOPE_COLOR[s.scope],
+    tip:s["항목"]+" (Scope "+s.scope+")\n활동량 "+qf(s["활동량"])+" "+s["단위"]+" × 계수 "+qf(s["계수"])+" kgCO2e/"+s["단위"]+"\n= "+f1(s["배출량"])+" tCO2e · 집계 "+s["행수"]+"행"};}),{title:"배출원별 배출량",left:190}):'<div class="empty">집계된 배출원이 없습니다.</div>';
+  $("srcTable").innerHTML='<table><thead><tr><th>코드</th><th>배출원</th><th>Scope</th><th class="num">활동량</th><th>단위</th><th class="num">계수</th><th class="num">배출량(tCO2e)</th><th class="num">행수</th></tr></thead><tbody>'+
+    r["배출원"].map(function(s){return '<tr><td>'+s["코드"]+'</td><td>'+esc(s["항목"])+'</td><td>'+s.scope+'</td><td class="num">'+qf(s["활동량"])+'</td><td>'+s["단위"]+'</td><td class="num">'+qf(s["계수"])+'</td><td class="num">'+f1(s["배출량"])+'</td><td class="num">'+s["행수"]+'</td></tr>';}).join("")+'</tbody></table>';
+}
+function renderTrend(){
+  var ms=D.months.filter(function(m){return !m.mine;});
+  if(!ms.length){ms=[cur()];}
+  var W=460,H=250,T=26,B=30,L=40,R=64,pw=W-L-R,ph=H-T-B;
+  var max=Math.max.apply(null,ms.map(function(m){return Math.max(m.res.scope.S12,m.res["목표"]?m.res["목표"]["S12목표"]:0);}));
+  var step=max>400?100:max>160?50:max>60?20:10,top=Math.ceil(max*1.08/step)*step,y=function(v){return T+ph-ph*v/top;};
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Scope 1+2 월별 추이와 목표">';
+  for(var g=0;g<=top;g+=step)s+='<line class="grid" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(g)+'" y2="'+y(g)+'"/><text x="'+(L-7)+'" y="'+(y(g)+4)+'" text-anchor="end">'+g+'</text>';
+  var bw=24,slot=pw/ms.length;
+  ms.forEach(function(m,i){var sc=m.res.scope,cx=L+slot*(i+.5),x=cx-bw/2,y1=y(sc["1"]),y2=y(sc.S12),sel=m===cur();
+    s+='<g opacity="'+(sel?1:.55)+'"><rect data-tip="'+esc(mlabel(m)+"\nScope 1 (유류) "+f1(sc["1"])+" tCO2e")+'" x="'+x+'" y="'+y1+'" width="'+bw+'" height="'+(y(0)-y1)+'" fill="var(--s1)"/>'+
+      '<path data-tip="'+esc(mlabel(m)+"\nScope 2 (전력) "+f1(sc["2"])+" tCO2e")+'" d="M'+x+' '+(y1-2)+'v-'+(y1-2-y2-4)+'a4 4 0 0 1 4 -4h'+(bw-8)+'a4 4 0 0 1 4 4v'+(y1-2-y2-4)+'z" fill="var(--s2)"/></g>'+
+      '<text x="'+cx+'" y="'+(H-9)+'" text-anchor="middle"'+(sel?' class="v"':'')+'>'+esc(mlabel(m))+'</text>';
+    var ly=y2-7,ty=m.res["목표"]?y(m.res["목표"]["S12목표"]):null;
+    if(ty!==null&&ty<y2+3&&ty>y2-22)ly=ty-7;
+    s+='<text class="v halo" x="'+cx+'" y="'+ly+'" text-anchor="middle">'+f1(sc.S12)+'</text>';
+    if(m.res["목표"]){
+      s+='<line class="ref" data-tip="'+esc(mlabel(m)+" 목표 "+f1(m.res["목표"]["S12목표"])+" tCO2e\n실적과의 차이 "+sg(m.res["목표"]["차이"]))+'" x1="'+(cx-slot*.36)+'" x2="'+(cx+slot*.36)+'" y1="'+ty+'" y2="'+ty+'"/>';
+      if(i===ms.length-1)s+='<text x="'+(cx+slot*.36+5)+'" y="'+(ty+4)+'">목표 '+f1(m.res["목표"]["S12목표"])+'</text>';}
+  });
+  $("trendChart").innerHTML=s+'</svg>';
+}
+function renderEquip(){
+  var e=cur().res["유류_장비종류별"].slice(0,8);
+  $("equipChart").innerHTML=e.length?hbar(e.map(function(x){return {label:x["장비종류"],value:x["배출량"],color:"var(--s1)",tip:x["장비종류"]+"\n유류 "+f0(x.L)+" L → "+f1(x["배출량"])+" tCO2e"};}),{title:"장비종류별 유류 배출량",left:150}):'<div class="empty">유류 집계 없음</div>';
+}
+function st(kind){var k=kind==="확인 필요"?"확인":kind;return '<span class="st '+k+'"><i></i>'+esc(kind)+'</span>';}
+function renderPower(){
+  var p=cur().res["전력"],h='<table><thead><tr><th>계량기</th><th>구분</th><th class="num">지침 계산</th><th class="num">대장 기재</th><th>상태</th></tr></thead><tbody>';
+  p["계량기"].forEach(function(m){h+='<tr><td>'+esc(m["번호"])+'</td><td>'+esc(m["구분"])+'</td><td class="num">'+f0(m["계산"])+'</td><td class="num">'+f0(m["기재"])+'</td><td>'+(m["상태"]==="정상"?'<span class="st ok"><i></i>정상</span>':st(m["상태"]))+'</td></tr>';});
+  h+='<tr><td colspan="2"><b>계량기 합계 (집계에 쓴 값)</b></td><td class="num"><b>'+f0(p["계량합계"])+'</b></td><td></td><td></td></tr>';
+  h+='<tr><td colspan="2">고지서 청구사용량</td><td class="num">'+f0(p["고지서"])+'</td><td class="num">'+(p["차이율"]==null?"":"차이 "+sg(p["차이율"])+"%")+'</td><td>'+(p["차이율"]==null?"":Math.abs(p["차이율"])>1?st("불일치"):'<span class="st ok"><i></i>허용 1% 이내</span>')+'</td></tr>';
+  $("powerTable").innerHTML=h+'</tbody></table>';
+}
+/* ── 03 지형 ── */
+var ter={boxes:[],anim:0,raf:0};
+function drawTerrain(k){
+  var cv=$("terrain"),ctx=cv.getContext("2d"),W=cv.width,H=cv.height,cs=getComputedStyle(document.documentElement);
+  var col=cs.getPropertyValue(state.ter==="유류"?"--s1":"--s3").trim(),line=cs.getPropertyValue("--line").trim(),txt=cs.getPropertyValue("--text2").trim(),surf=cs.getPropertyValue("--surface").trim(),tx=cs.getPropertyValue("--text").trim();
+  var ms=D.months.filter(function(m){return !m.mine||m===cur();}),n=ms.length;
+  var dx=29,bw=17,ox=-30,oy=58,depth=9,maxH=185,x0=112+(n-1)*30,y0=H-36-(n-1)*oy;
+  var max=1e-9,peak=null;
+  ms.forEach(function(m){m.res["일자별"].forEach(function(d){if(d[state.ter]>max){max=d[state.ter];peak=[m,d];}});});
+  ctx.clearRect(0,0,W,H);ctx.font="12px 'Malgun Gothic',system-ui,sans-serif";ter.boxes=[];var labels=[];
+  ms.forEach(function(m,j){
+    var by=y0+j*oy,bx=x0+j*ox,sel=m===cur(),days={};
+    m.res["일자별"].forEach(function(d){days[+d["일자"].slice(8)]=d;});
+    ctx.globalAlpha=1;ctx.strokeStyle=line;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(bx-6,by+.5);ctx.lineTo(bx+31*dx,by+.5);ctx.stroke();
+    labels.push([mlabel(m).split(" · ")[0]+(m.mine?" (내 파일)":""),bx-14,by+4,sel]);
+    for(var d=1;d<=31;d++){
+      var v=days[d]?days[d][state.ter]:0,x=bx+(d-1)*dx;
+      if(!(v>0)){ctx.globalAlpha=1;ctx.fillStyle=line;ctx.beginPath();ctx.arc(x+bw/2,by-3,1.6,0,6.3);ctx.fill();continue;}
+      var h=Math.max(2,maxH*v/max*k);
+      ctx.globalAlpha=sel?1:.38;
+      ctx.fillStyle=col;ctx.fillRect(x,by-h,bw,h);                                   // 앞면
+      ctx.globalAlpha*=.62;ctx.beginPath();ctx.moveTo(x+bw,by-h);ctx.lineTo(x+bw+depth,by-h-depth*.6);ctx.lineTo(x+bw+depth,by-depth*.6);ctx.lineTo(x+bw,by);ctx.closePath();ctx.fill(); // 옆면
+      ctx.globalAlpha=(sel?1:.38)*.8;ctx.beginPath();ctx.moveTo(x,by-h);ctx.lineTo(x+depth,by-h-depth*.6);ctx.lineTo(x+bw+depth,by-h-depth*.6);ctx.lineTo(x+bw,by-h);ctx.closePath();ctx.fill(); // 윗면
+      ctx.globalAlpha=1;ctx.strokeStyle=surf;ctx.lineWidth=1;ctx.strokeRect(x+.5,by-h+.5,bw-1,h-1);
+      ter.boxes.push({x:x,y:by-h-depth*.6,w:bw+depth,h:h+depth*.6,m:m,d:days[d]});
+    }
+    if(j===n-1){ctx.fillStyle=txt;ctx.textAlign="center";ctx.font="11.5px 'Malgun Gothic',system-ui,sans-serif";[1,5,10,15,20,25,30].forEach(function(d){ctx.fillText(d+"일",bx+(d-1)*dx+bw/2,by+18);});}
+  });
+  ctx.globalAlpha=1;
+  labels.forEach(function(l){ctx.font=(l[3]?"600 ":"")+"13px 'Malgun Gothic',system-ui,sans-serif";ctx.textAlign="right";var w=ctx.measureText(l[0]).width;
+    ctx.fillStyle=surf;ctx.globalAlpha=.88;ctx.fillRect(l[1]-w-5,l[2]-13,w+10,18);ctx.globalAlpha=1;ctx.fillStyle=l[3]?tx:txt;ctx.fillText(l[0],l[1],l[2]);});
+  $("terPeak").textContent=peak?"가장 높은 날 "+peak[1]["일자"]+" · "+f1(peak[1][state.ter])+" tCO2e (축척 기준)":"이 배출원의 일자별 집계가 없습니다.";
+}
+function animTerrain(){
+  cancelAnimationFrame(ter.raf);
+  if(reduce){drawTerrain(1);return;}
+  var t0=performance.now();
+  (function step(t){var p=Math.min(1,(t-t0)/650),k=1-Math.pow(1-p,3);drawTerrain(k);if(p<1)ter.raf=requestAnimationFrame(step);})(t0);
+}
+$("terrain").addEventListener("mousemove",function(e){
+  var cv=$("terrain"),r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*cv.width/r.width,y=(e.clientY-r.top)*cv.height/r.height,hit=null;
+  for(var i=ter.boxes.length-1;i>=0;i--){var b=ter.boxes[i];if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){hit=b;break;}}
+  $("terHover").textContent=hit?hit.d["일자"]+" · "+state.ter+" "+f1(hit.d[state.ter])+" tCO2e ("+mlabel(hit.m)+")":"블록에 마우스를 올리면 날짜와 값이 보입니다.";
+});
+function renderTerTable(){
+  var d=cur().res["일자별"];
+  $("terTable").innerHTML='<table><thead><tr><th>일자</th><th class="num">유류</th><th class="num">자재</th><th class="num">폐기물</th></tr></thead><tbody>'+d.map(function(x){return '<tr><td>'+x["일자"]+'</td><td class="num">'+f1(x["유류"])+'</td><td class="num">'+f1(x["자재"])+'</td><td class="num">'+f1(x["폐기물"])+'</td></tr>';}).join("")+'</tbody></table>';
+}
+/* ── 04 사람 차례 ── */
+function ckey(i){var m=cur();return "carbon-ledger:"+m.set+":"+i["코드"]+":"+i["식별"]+":"+i["위치"];}
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v)localStorage.setItem(k,"1");else localStorage.removeItem(k);}catch(e){return null;}}
+function renderTodo(){
+  var r=cur().res,all=r["확인필요"],owners=["전체"].concat(all.map(function(i){return i["직책"];}).filter(function(v,i,a){return a.indexOf(v)===i;}));
+  if(owners.indexOf(state.filter)<0)state.filter="전체";
+  $("todoFilter").innerHTML=owners.map(function(o){var n=o==="전체"?all.length:all.filter(function(i){return i["직책"]===o;}).length;return '<button data-v="'+esc(o)+'" aria-pressed="'+(o===state.filter)+'">'+esc(o)+' '+n+'</button>';}).join("");
+  var list=all.filter(function(i){return state.filter==="전체"||i["직책"]===state.filter;});
+  $("todo").innerHTML=list.length?list.map(function(i){var on=store(ckey(i))==="1";
+    return '<label class="'+(on?"done":"")+'"><input type="checkbox" data-k="'+esc(ckey(i))+'"'+(on?" checked":"")+'><div><div class="hd">'+st(i["구분"])+'<code>'+esc(i["식별"])+'</code><span class="who">'+esc(i["직책"])+'에게 확인</span><span style="color:var(--text3);font-size:12px">'+esc(i["파일"])+' · '+esc(i["위치"])+'</span></div><div class="o">'+esc(i["원본"])+'</div><div class="a">처리: '+esc(i["처리"])+'</div></div></label>';}).join(""):'<div class="empty">확인 필요 항목이 없습니다. 그래도 서명 전에 리포트 ②③ 표를 원본 대장과 대조하세요.</div>';
+  var done=all.filter(function(i){return store(ckey(i))==="1";}).length;
+  $("todoProg").textContent=all.length?done+" / "+all.length+" 확인":"";
+  var mm=r["대조메모"];
+  $("memoTable").innerHTML=mm.length?'<table><thead><tr><th>코드</th><th>파일 · 위치</th><th>식별</th><th>원본</th><th>처리</th></tr></thead><tbody>'+mm.map(function(i){return '<tr><td>'+esc(i["코드"])+'</td><td>'+esc(i["파일"])+' · '+esc(i["위치"])+'</td><td>'+esc(i["식별"])+'</td><td>'+esc(i["원본"])+'</td><td>'+esc(i["처리"])+'</td></tr>';}).join("")+'</tbody></table>':'<p class="hint">정규화한 곳 없음</p>';
+}
+$("todo").addEventListener("change",function(e){if(e.target.matches("input[type=checkbox]")){store(e.target.getAttribute("data-k"),e.target.checked);renderTodo();}});
+function download(name,text,type){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},500);}
+$("csvBtn").addEventListener("click",function(){var r=cur().res,q=function(s){return '"'+String(s==null?"":s).replace(/"/g,'""')+'"';};
+  var rows=[["No","구분","파일","위치","식별","원본 상태","처리","되물을 직책","회신"]].concat(r["확인필요"].map(function(i,n){return [n+1,i["구분"],i["파일"],i["위치"],i["식별"],i["원본"],i["처리"],i["직책"],""];}));
+  download("확인필요_"+r["기준월"]+".csv","\ufeff"+rows.map(function(x){return x.map(q).join(",");}).join("\r\n"),"text/csv");});
+$("copyAsk").addEventListener("click",function(){var r=cur().res,by={};r["확인필요"].forEach(function(i){(by[i["직책"]]=by[i["직책"]]||[]).push(i);});
+  var t=Object.keys(by).map(function(o){return "["+o+"] "+r["기준월"]+" 탄소배출 집계 확인 요청 ("+by[o].length+"건) — 초안, 발송 전 환경 담당자 확인\n"+by[o].map(function(i,n){return (n+1)+". "+i["파일"]+" "+i["위치"]+" ("+i["식별"]+"): "+i["원본"];}).join("\n");}).join("\n\n")||"확인 필요 항목 없음";
+  var done=function(){$("copyAsk").textContent="복사됨 — 보내기 전에 직접 읽어 보세요";setTimeout(function(){$("copyAsk").textContent="직책별 회신 요청 문안 복사";},2600);};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,function(){prompt("복사해서 쓰세요",t);});else prompt("복사해서 쓰세요",t);});
+/* ── 05 AI ── */
+function renderAI(){var m=cur(),none='<p style="color:var(--text2)">웹판 계산에는 AI 정리가 없습니다.</p>';
+  $("aiAct").innerHTML=m.ai&&m.ai["활동"]?md(m.ai["활동"]):none;$("aiNext").innerHTML=m.ai&&m.ai["다음달"]?md(m.ai["다음달"]):none;$("memoRaw").textContent=m.memo||"(메모 없음)";}
+/* ── 06 가정 계산 ── */
+function renderSim(){
+  var r=cur().res,by={};r["배출원"].forEach(function(s){by[s["코드"]]=s;});
+  var p1=+$("r1").value/100,p2=+$("r2").value/100,p3=+$("r3").value/100;
+  $("o1").textContent=$("r1").value+"%";$("o2").textContent=$("r2").value+"%";$("o3").textContent=$("r3").value+"%";
+  var fl=D.factors["저탄소레미콘"],fn=D.factors["레미콘"];
+  var d1=by.M01&&fl&&fn?by.M01["활동량"]*p1*(fn["계수"]-fl["계수"])/1000:0,d2=by.F01?by.F01["배출량"]*p2:0,d3=by.E01?by.E01["배출량"]*p3:0;
+  var s=r.scope,a12=s.S12-d2-d3,at=s["합계"]-d1-d2-d3;
+  $("simRes").innerHTML='<div class="card tile"><div class="lab">Scope 1+2</div><div class="val">'+f1(a12)+'<small>tCO2e</small></div><div class="delta">집계 '+f1(s.S12)+' → 차이 '+sg(a12-s.S12)+(r["목표"]?' · 목표 '+f1(r["목표"]["S12목표"]):'')+'</div></div>'+
+    '<div class="card tile"><div class="lab">합계</div><div class="val">'+f1(at)+'<small>tCO2e</small></div><div class="delta">집계 '+f1(s["합계"])+' → 차이 '+sg(at-s["합계"])+'</div></div>';
+  $("simNote").textContent="레미콘 대체 "+sg(-d1)+" · 경유 절감 "+sg(-d2)+" · 재생에너지 "+sg(-d3)+" tCO2e. 계수: 레미콘 "+(fn?fn["계수"]:"—")+" → 저탄소 "+(fl?fl["계수"]:"—")+" kgCO2e/m³ (기준표 v1, 교육용 가정값). 구조 검토·공급 가능 여부·비용은 반영하지 않았습니다.";
+}
+["r1","r2","r3"].forEach(function(id){$(id).addEventListener("input",renderSim);});
+$("simReset").addEventListener("click",function(){["r1","r2","r3"].forEach(function(id){$(id).value=0;});renderSim();});
+/* ── 07 흐름 ── */
+var FLOW=[["1","대장 4종·기준표 읽기","rule"],["2","날짜·수량·단위 정규화","rule"],["3","중복·빈칸·불일치 대조","rule"],["4","활동량 × 계수 계산","rule"],["5","표·집계표 생성","rule"],["6","요약·메모 정리 문장","ai"],["7","14항목 채점·재현","rule"],["8","원본 대조·회신 확인","human"],["9","원인 판단·승인·제출","human"]];
+var TAG={rule:"규칙",ai:"AI 판단",human:"사람"};
+var CAST=[["에이전트","carbon-draft-writer","집계·골격 스킬을 실행하고 ①⑤⑥ 문장만 씁니다. 표와 확인란은 건드리지 않습니다.","ai"],["에이전트","carbon-draft-reviewer","작성자 설명 없이 파일과 원본만 보고 검토합니다. 리포트를 고치지 않습니다.","ai"],["스킬","carbon-aggregate","aggregate.py — 정규화·대조·계산. 같은 입력이면 같은 출력.","rule"],["스킬","carbon-report","make_report.py — 리포트 골격(md)과 집계표(xlsx).","rule"],["스킬","carbon-review","check_report.py — 14항목 채점과 2회 재현 확인.","rule"],["웹판","engine.js","같은 규칙의 브라우저판. 검토 C14가 스크립트와 같은지 비교합니다.","rule"],["사람","환경 담당자","확인 필요 목록 회신, 원본 대장 대조, 배출계수 고시값 대조.","human"],["사람","현장소장","증감 원인 판단, 승인, 본사 제출 결정.","human"]];
+function renderFlow(){
+  $("flow").innerHTML=FLOW.map(function(f){return '<div><b>'+f[0]+'단계</b>'+f[1]+'<br><span class="tag '+f[2]+'">'+TAG[f[2]]+'</span></div>';}).join("");
+  $("cast").innerHTML=CAST.map(function(c){return '<div class="card"><span class="tag '+c[3]+'">'+c[0]+'</span><h4>'+c[1]+'</h4><p>'+c[2]+'</p></div>';}).join("");
+  var c=cur().checks;
+  $("verdict").innerHTML=c?'<span class="chip">'+esc(c["판정"])+' · '+c["통과"]+'/'+c["채점대상"]+'</span>':'';
+  $("checkTable").innerHTML=c?'<table><thead><tr><th>ID</th><th>항목</th><th>결과</th><th>내용</th></tr></thead><tbody>'+c["항목"].map(function(x){var ok=x["결과"]==="통과";return '<tr><td>'+x.id+'</td><td>'+esc(x["항목"])+'</td><td>'+(ok?'<span class="st ok"><i></i>통과</span>':x["결과"]==="실패"?st("미확인").replace("미확인</span>","실패</span>"):'<span style="color:var(--text3)">'+esc(x["결과"])+'</span>')+'</td><td>'+esc(x["내용"])+'</td></tr>';}).join("")+'</tbody></table>':'<p class="hint">웹판에서 바로 계산한 결과에는 채점표가 없습니다. Claude Code에서 carbon-review 스킬을 실행하세요.</p>';
+}
+function renderAll(){renderMonths();renderNow();renderSources();renderTrend();renderEquip();renderPower();animTerrain();renderTerTable();renderTodo();renderAI();renderSim();renderFlow();}
+$("months").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;state.i=+b.getAttribute("data-v");renderAll();});
+seg("srcMode",function(v){state.src=v;renderSources();});
+seg("terMode",function(v){state.ter=v;animTerrain();});
+$("todoFilter").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;state.filter=b.getAttribute("data-v");renderTodo();});
+if(window.matchMedia)matchMedia("(prefers-color-scheme: dark)").addEventListener("change",function(){drawTerrain(1);});
+
+/* ── 08 내 대장으로 ── */
+var SLOT=[["fuel","01 유류대장",/^01_|유류/],["power","02 전력",/^02_|전력/],["material","03 자재",/^03_|자재/],["waste","04 폐기물",/^04_|폐기물/],["factors","기준표 (선택)",/배출계수|기준표/]],mine={},lastMine=null;
+function renderSlots(){$("slots").innerHTML=SLOT.map(function(s){var f=mine[s[0]];return '<div class="slot'+(f?" ok":"")+'"><b>'+s[1]+'</b><span title="'+esc(f?f.name:"")+'">'+(f?esc(f.name):(s[0]==="factors"?"내장 기준표 v1 사용":"파일 없음"))+'</span></div>';}).join("");}
+function takeFiles(list){[].forEach.call(list,function(f){if(!/\.xlsx$/i.test(f.name)||/^~\$/.test(f.name))return;
+    var hit=SLOT.filter(function(s){return s[0]==="factors"&&s[2].test(f.name);})[0]||SLOT.filter(function(s){return s[2].test(f.name);})[0];
+    if(hit)mine[hit[0]]=f;var ym=/(\d{4})-(\d{2})/.exec(f.name);if(ym&&!$("ymIn").value&&hit&&hit[0]!=="factors")$("ymIn").value=ym[1]+"-"+ym[2];});
+  renderSlots();$("mineMsg").textContent="";$("mineMsg").className="msg";}
+var drop=$("drop");
+["dragenter","dragover"].forEach(function(t){drop.addEventListener(t,function(e){e.preventDefault();drop.classList.add("over");});});
+["dragleave","drop"].forEach(function(t){drop.addEventListener(t,function(e){e.preventDefault();drop.classList.remove("over");});});
+drop.addEventListener("drop",function(e){takeFiles(e.dataTransfer.files);});
+$("pick").addEventListener("click",function(){$("files").click();});
+$("files").addEventListener("change",function(e){takeFiles(e.target.files);e.target.value="";});
+$("runMine").addEventListener("click",async function(){
+  var msg=$("mineMsg");msg.className="msg";
+  try{
+    var miss=SLOT.slice(0,4).filter(function(s){return !mine[s[0]];}).map(function(s){return s[1];});
+    if(miss.length)throw new Error("필수 파일이 없습니다: "+miss.join(", "));
+    var ym=$("ymIn").value;if(!/^\d{4}-\d{2}$/.test(ym))throw new Error("기준월을 선택해 주세요.");
+    if(!window.CarbonEngine)throw new Error("engine.js를 불러오지 못했습니다. web 폴더째로 열어 주세요.");
+    var input={ym:ym,set:ym+"_내 파일",factors:D.factors,targets:D.targets},steps=["1 읽기"];msg.textContent="[규칙] 1단계 대장 읽는 중…";
+    if(mine.factors){var ft=CarbonEngine.loadFactors(await CarbonEngine.readXlsx(await mine.factors.arrayBuffer()));input.factors=ft.factors;input.targets=ft.targets;}
+    for(var i=0;i<4;i++){var k=SLOT[i][0];input[k]={name:mine[k].name,book:await CarbonEngine.readXlsx(await mine[k].arrayBuffer())};}
+    msg.textContent="[규칙] 2~4단계 정규화·대조·계산 중…";
+    var res=CarbonEngine.aggregate(input);
+    D.months=D.months.filter(function(m){return !m.mine;});
+    D.months.push({ym:ym,set:input.set,res:res,ai:null,checks:null,memo:"",mine:true});
+    state.i=D.months.length-1;lastMine=res;renderAll();$("dlJson").hidden=false;
+    msg.textContent="[규칙] 집계 완료 · 합계 "+f1(res.scope["합계"])+" tCO2e · 확인 필요 "+res["확인필요"].length+"건 · 대조 메모 "+res["대조메모"].length+"건\n위 '"+mlabel(D.months[state.i])+"' 탭에서 볼 수 있습니다. [AI 판단] 요약과 [사람] 승인은 이 화면에서 하지 않습니다.";
+    document.getElementById("sec-now").scrollIntoView({behavior:reduce?"auto":"smooth"});
+  }catch(err){msg.className="msg err";msg.textContent="집계하지 못했습니다: "+err.message+"\n머리글 이름과 시트 이름을 아래 '필요한 시트와 머리글'과 비교해 주세요.";}
+});
+$("dlJson").addEventListener("click",function(){if(lastMine)download("집계_"+lastMine["기준월"]+"_웹판.json",JSON.stringify(lastMine,null,2),"application/json");});
+
+$("site").textContent=D.site||"";
+$("foot").innerHTML="갱신 "+esc(D.built||"")+" (python web/build_data.py) · 기준: "+esc(D.rule)+" · 배출계수_기준표 v1(교육용 가정값) · 생성: carbon-aggregate · carbon-report · carbon-review 스킬 · 일자별 지형은 배출량 크기를 보여 주는 그림이며 정확한 값은 표를 보세요 · 실명·실제 협력사명·단가 없음";
+if(!D.months.length){document.querySelector(".wrap").insertAdjacentHTML("afterbegin",'<div class="empty" style="margin-top:20px">data.js가 없습니다. 프로젝트 루트에서 <code>python web/build_data.py</code>를 실행하거나, 아래 "내 대장으로 해보기"에 엑셀을 넣어 주세요.</div>');renderSlots();renderFlow=function(){};}
+else{renderAll();}
+renderSlots();
+})();
+</script>
+</body>
+</html>
