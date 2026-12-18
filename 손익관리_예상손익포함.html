@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#03c75a">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>중공종별 손익관리 — 도급·하도급 손익률 + 예상 손익</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1d2330;--mute:#667085;--line:#e3e6ec;--acc:#1f5fbf;--accbg:#e8f0fc;--ok:#1a7f4b;--okbg:#e4f5ec;--warn:#a15c00;--warnbg:#fff2d9;--bad:#b42318;--badbg:#fde8e6;--new:#6b3fa0;--newbg:#f0e8fa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0}
+.badge-note{margin-left:auto;font-size:12px;color:var(--warn);background:var(--warnbg);padding:4px 10px;border-radius:999px}
+nav{display:flex;gap:4px;padding:0 24px;background:var(--card);border-bottom:1px solid var(--line)}
+nav button{border:0;background:none;padding:12px 16px;font:inherit;color:var(--mute);cursor:pointer;border-bottom:3px solid transparent}
+nav button.on{color:var(--acc);border-color:var(--acc);font-weight:700}
+main{max-width:1320px;margin:0 auto;padding:20px 24px 60px}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+.card h2{font-size:15px;margin:0 0 10px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+select,input[type=text]{font:inherit;border:1px solid #c9ced8;border-radius:6px;padding:6px 8px;background:#fff}
+select{min-width:160px;font-weight:700}
+button.b{font:inherit;border:1px solid #c9ced8;background:#fff;border-radius:6px;padding:6px 12px;cursor:pointer}
+button.b:hover{background:#f0f2f6}button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button.pri:hover{background:#184f9f}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi .l{font-size:12px;color:var(--mute)}.kpi .v{font-size:24px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi.main{border-color:var(--acc);background:var(--accbg)}.kpi .s{font-size:12px;color:var(--mute);margin-top:2px}
+.neg{color:var(--bad)}
+.grid2{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{background:#f0f2f6;font-weight:700;position:sticky;top:0;z-index:1}
+td.l,th.l{text-align:left}td.c{text-align:center}
+tr.unused td{color:#9aa1ae}tr.grp td{background:#f7f8fa;font-weight:700;text-align:left;color:var(--mute);font-size:12px}
+.tw{overflow:auto;max-height:560px;border:1px solid var(--line);border-radius:8px}
+td input{width:104px;text-align:right}td input.q{width:84px}td input.n{width:150px;text-align:left}
+td input.chg{background:var(--warnbg);border-color:#e6b95c}td input.q.has{background:var(--accbg);border-color:#9bbcec}
+.st{font-size:11px;padding:2px 8px;border-radius:999px;font-weight:700;display:inline-block}
+.st.ok{background:var(--okbg);color:var(--ok)}.st.need,.st.partial{background:var(--newbg);color:var(--new)}
+.st.changed,.st.cand-pending{background:var(--warnbg);color:var(--warn)}.st.cand-ok{background:var(--accbg);color:var(--acc)}.st.unused{background:#eceef2;color:#8a91a0}
+.pos{color:var(--ok)}
+.chart .row{display:grid;grid-template-columns:110px 1fr 70px;gap:8px;align-items:center;margin:8px 0;font-size:12px}
+.chart .bars div{height:9px;border-radius:3px;margin:2px 0}.b1{background:#1f5fbf}.b2{background:#9bbcec}
+.chart .pr{font-weight:700;text-align:right}
+.lg{font-size:12px;color:var(--mute);display:flex;gap:14px;margin-bottom:4px}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+.iss{list-style:none;margin:0;padding:0}.iss li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:flex-start}
+.tag{flex:none;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#eceef2}
+.tag.l3{background:var(--badbg);color:var(--bad)}.tag.l2{background:var(--warnbg);color:var(--warn)}
+.cand{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:10px}
+.cand h3{margin:0 0 4px;font-size:13px}.cand .m{font-size:12px;color:var(--mute)}
+.cand .acts{margin-top:6px;display:flex;gap:10px;align-items:center;font-size:12px}
+.empty{color:var(--mute);padding:8px 0}
+.sign{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.sign label{font-size:12px;color:var(--mute);display:block}.sign input{width:100%;margin-top:4px}
+details.gd{border:1px solid var(--line);border-radius:8px;margin-bottom:8px;padding:8px 12px}details.gd summary{cursor:pointer;padding:4px 0}details.gd[open] summary{margin-bottom:8px}.note{font-size:12px;color:var(--mute)}
+.guide li{margin:6px 0}
+@media print{header .badge-note{display:block}nav,.bar,button,.tw{max-height:none}.tw{overflow:visible}nav,.bar{display:none}}
+
+/* ===== 포털 스타일 테마 (초록 포인트 · 흰 카드 · 둥근 모서리) ===== */
+:root{--bg:#f2f4f6;--ink:#1e1e23;--mute:#757b86;--line:#ebeef1;--acc:#03c75a;--accbg:#e6f9ee;--ok:#03a94d;--okbg:#e6f9ee;--warn:#c76a00;--warnbg:#fff3df}
+body{background:var(--bg);color:var(--ink);letter-spacing:-.2px}
+header{background:#fff;border-bottom:1px solid var(--line);padding:14px 28px;gap:18px;position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .mark{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;background:var(--acc);color:#fff;font-weight:900;font-size:18px}
+header h1{font-size:20px;font-weight:800;letter-spacing:-.5px}
+.pill{flex:1;min-width:260px;max-width:560px;border:2px solid var(--acc);border-radius:999px;padding:9px 20px;color:var(--mute);background:#fff;font-size:14px;box-shadow:0 2px 8px rgba(3,199,90,.12)}
+.pill b{color:var(--acc)}
+.badge-note{background:var(--accbg);color:#058a43;font-weight:700}
+nav{position:sticky;top:67px;z-index:19;padding:0 28px;border-bottom:1px solid var(--line);gap:2px}
+nav button{font-weight:700;color:#555b66;padding:14px 18px;border-bottom:3px solid transparent}
+nav button:hover{color:var(--acc)}
+nav button.on{color:#058a43;border-color:var(--acc)}
+.card,.kpi{border:0;border-radius:16px;box-shadow:0 2px 12px rgba(30,30,35,.06)}
+.card h2{font-size:17px;font-weight:800;letter-spacing:-.4px}
+.card h2::before{content:"";display:inline-block;width:4px;height:15px;border-radius:2px;background:var(--acc);margin-right:8px;vertical-align:-2px}
+.kpi{padding:16px 18px}.kpi .v{font-size:26px;font-weight:800;letter-spacing:-.8px}
+.kpi.main{background:var(--acc);color:#fff}.kpi.main .l,.kpi.main .s{color:rgba(255,255,255,.88)}.kpi.main .v.neg{color:#ffe1dd}
+button.b{border-radius:999px;border:1px solid #dfe3e8;padding:7px 15px;font-weight:600;color:#33363d;background:#fff}
+button.b:hover{border-color:var(--acc);color:#058a43;background:#fff}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button.pri:hover{background:#02b050;border-color:#02b050;color:#fff}
+select,input[type=text]{border:1px solid #dfe3e8;border-radius:10px;padding:7px 10px}
+select{border:2px solid var(--acc);border-radius:999px;padding:7px 14px;color:#1e1e23}
+input:focus,select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(3,199,90,.18)}
+input[type=checkbox],input[type=radio]{accent-color:var(--acc)}
+th{background:#f7f8fa;color:#555b66;font-weight:700;border-bottom:1px solid #e3e6ea}
+td,th{border-bottom:1px solid var(--line)}
+tbody tr:hover td{background:#fafcfb}
+tr.grp td{background:#f4fbf7;color:#058a43}
+.tw{border:1px solid var(--line);border-radius:12px}
+td input.q.has{background:var(--accbg);border-color:#8fdcb1}
+td input.chg{background:var(--warnbg);border-color:#f0c27a}
+.b1{background:#03c75a}.b2{background:#a6e8c4}
+.st{border-radius:999px}
+.cand{border:1px solid var(--line);border-radius:14px;background:#fff}
+details.gd{border:1px solid var(--line);border-radius:14px}
+.warnbox,#pMsg>div{border-radius:12px}
+.neg{color:#e5372e}
+.chart .row{font-size:13px}
+main{max-width:1360px}
+@media(max-width:900px){.pill{order:3;flex-basis:100%;max-width:none}nav{top:0;position:static;overflow-x:auto}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="mark">손</span><h1>중공종별 손익관리</h1></div>
+  <div class="pill"><b>공종 선택</b> → 항목별 수량 입력 → 표준내역 단가 적용 → <b>손익률</b></div>
+  <span class="badge-note">AI 초안 · 사람 확인·승인 전 · 가상(교육용) 데이터</span>
+</header>
+<nav id="nav"><button data-t="calc" class="on">공종별 계산</button><button data-t="cmp">전체 합계 손익률</button><button data-t="prog">예상 손익 (공정율·누계 원가)</button><button data-t="help">사용 안내</button></nav>
+<main>
+<section class="tab on" id="t-calc">
+  <div class="bar">
+    <label><b>공종</b> <select id="gsel"></select></label>
+    <button class="b" id="bSample">샘플 수량 불러오기</button>
+    <button class="b" id="bClearQ">수량 모두 비우기</button>
+    <button class="b" id="bResetP">단가 원래대로</button>
+    <span style="flex:1"></span>
+    <button class="b pri" id="bCsv">CSV로 저장</button>
+    <button class="b" id="bPrint">인쇄</button>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="l">도급금액 (A)</div><div class="v" id="kDa">-</div><div class="s">단가 확정 항목 기준</div></div>
+    <div class="kpi"><div class="l">하도급금액 (A)</div><div class="v" id="kHa">-</div><div class="s">예상하도급단가 기준</div></div>
+    <div class="kpi"><div class="l">손익금액 (A)</div><div class="v" id="kPa">-</div><div class="s">도급 − 하도급</div></div>
+    <div class="kpi main"><div class="l">손익률 (A)</div><div class="v" id="kPr">-</div><div class="s" id="kB">-</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>공정그룹별 도급·하도급 금액과 손익률 (A)</h2>
+      <div class="lg"><span><i class="b1"></i>도급금액</span><span><i class="b2"></i>하도급금액</span></div>
+      <div class="chart" id="chart"></div></div>
+    <div class="card"><h2>확인할 항목 <span class="note" id="issN"></span></h2><ul class="iss" id="iss"></ul></div>
+  </div>
+  <div class="card"><h2>항목별 수량·단가 <span class="note">— 파란 칸은 수량, 노란 칸은 원래 단가에서 바꾼 값입니다. 수량이 비어 있으면 계산에서 빠집니다.</span></h2>
+    <div class="tw"><table id="tbl"></table></div></div>
+  <div class="card"><h2>신규단가 후보 <span class="note">— 후보는 확정이 아닙니다. 적정성은 공무담당자가 판단합니다.</span></h2><div id="cands"></div></div>
+  <div class="card"><h2>확인란 <span class="note">— 에이전트는 대신 작성하지 않습니다.</span></h2>
+    <div class="sign">
+      <div><label>작성 (공무담당자)</label><input type="text" data-s="w" placeholder="성명 · 일자"></div>
+      <div><label>검토 (공무팀장)</label><input type="text" data-s="r" placeholder="성명 · 일자"></div>
+      <div><label>승인 (현장소장)</label><input type="text" data-s="a" placeholder="성명 · 일자"></div>
+    </div></div>
+</section>
+
+<section class="tab" id="t-cmp"><div id="cmpBody"></div></section>
+
+<section class="tab" id="t-prog"><div id="progBody"></div></section>
+
+<section class="tab" id="t-help">
+  <div class="card guide"><h2>사용 안내</h2>
+    <ol>
+      <li><b>공종 선택</b>: 위쪽 목록에서 공종을 고릅니다. 공종마다 입력값이 따로 저장됩니다. <b>전체 합계 손익률</b> 탭에서는 여러 공종의 수량을 한 화면에서 입력하고 체크한 공종의 합계 손익률을 볼 수 있습니다.</li>
+      <li><b>수량 입력</b>: 항목별 수량을 파란 칸에 적습니다(연장·면적·체적). 비어 있거나 0이면 계산에서 빠집니다. “샘플 수량 불러오기”로 예시를 채울 수 있습니다.</li>
+      <li><b>단가 수정</b>: 도급단가·하도급단가 칸을 직접 고칠 수 있습니다. 바뀐 칸은 노란색이고 “확인할 항목”에 변경 내역이 남습니다. 사유를 적어 두세요.</li>
+      <li><b>단가가 없는 항목</b>: “신규단가 필요”로 표시되고 기준 합계(A)에 들어가지 않습니다. 단가를 직접 넣으면 계산에 들어갑니다. 아래 후보를 쓰려면 “후보 채우기”를 누르고 담당자가 확정에 체크해야 A에 들어갑니다. 그 전에는 참고 합계(B)에만 들어갑니다.</li>
+      <li><b>손익률</b> = (도급금액 − 하도급금액) ÷ 도급금액. 금액 = 수량 × 단가(원 단위 반올림). <b>전체 합계 손익률</b> 탭에서는 직접공사비에 간접비를 더한 총액으로 계산합니다(총액 = 직접공사비 × (1 + 간접비율), 기본 도급 25% · 하도급 18%, 직접 수정 가능).</li>
+      <li><b>예상 손익</b>: “예상 손익” 탭에서 공종별 공정율을 입력하면(현재 전체 누계 원가는 기본으로 계획 원가 기준 진행분 합계가 자동 입력되며, 체크를 풀면 직접 입력) 계획·현재·예상 최종 손익률을 보여줍니다. 계약(도급) 총액과 계획 원가는 위에서 입력한 수량·단가와 간접비율로 계산됩니다.</li>
+      <li><b>저장</b>: 입력값은 이 브라우저에 자동 저장됩니다. 팀원에게 넘길 때는 “CSV로 저장” 파일을 보내세요. 이 파일은 외부 서버에 연결하지 않고 입력값을 어디로도 보내지 않습니다.</li>
+      <li><b>사람이 하는 일</b>: 수치 대조와 신규단가 검토(공무담당자) → 검토(공무팀장) → 승인(현장소장). 화면의 결과는 초안이며 승인·발송을 대신하지 않습니다.</li>
+    </ol>
+    <p class="note" id="srcNote"></p>
+  </div>
+</section>
+</main>
+<script>
+// 손익 계산 엔진 (브라우저·Node 공용). scripts/calc.js와 같은 계산식을 쓴다.
+(function (root) {
+  const num = v => { if (v === null || v === undefined || v === '') return null; const n = Number(String(v).replace(/,/g, '')); return isNaN(n) ? null : n; };
+  // item: 표준내역 행 {code, group, name, spec, unit, dp0, sp0, cand}
+  // st: {qty, dp, sp, fromCand:'applied'|'confirmed'|null, note}
+  function calc(items, states, ratio) {
+    const rows = items.map(it => {
+      const st = states[it.code] || {};
+      const qty = num(st.qty), dp = num(st.dp), sp = num(st.sp);
+      const used = qty !== null && qty > 0;
+      const r = { ...it, qty, dp, sp, used, note: st.note || '', fromCand: st.fromCand || null, flags: [] };
+      r.changed = (dp !== it.dp0) || (sp !== it.sp0);
+      const priced = dp > 0 && sp > 0;
+      const candPending = r.fromCand === 'applied';
+      if (!used) r.status = 'unused';
+      else if (priced && !candPending) r.status = r.fromCand === 'confirmed' ? 'cand-ok' : (r.changed ? 'changed' : 'ok');
+      else if (priced && candPending) r.status = 'cand-pending';
+      else if ((dp > 0) !== (sp > 0)) r.status = 'partial';
+      else r.status = 'need';
+      if (used && priced) { r.da = Math.round(qty * dp); r.ha = Math.round(qty * sp); r.pa = r.da - r.ha; r.pr = r.da ? r.pa / r.da : null; }
+      r.inA = used && priced && !candPending;                 // 기준 합계(A): 단가 확정 항목만
+      // B(참고): A + 후보 적용(미확정) + 후보값
+      r.inBextra = false;
+      if (used && !r.inA) {
+        if (priced && candPending) { r.bd = r.da; r.bh = r.ha; r.inBextra = true; }
+        else if (r.status === 'need' && it.cand && it.cand.dp) { r.bd = Math.round(qty * it.cand.dp); r.bh = Math.round(qty * it.cand.sp); r.inBextra = true; r.byCand = true; }
+      }
+      return r;
+    });
+    const sum = (a, k) => a.reduce((s, r) => s + (r[k] || 0), 0);
+    const tot = (d, h) => ({ da: d, ha: h, pa: d - h, pr: d ? (d - h) / d : null });
+    const A = rows.filter(r => r.inA), X = rows.filter(r => r.inBextra);
+    const totA = tot(sum(A, 'da'), sum(A, 'ha'));
+    const totB = tot(sum(A, 'da') + sum(X, 'bd'), sum(A, 'ha') + sum(X, 'bh'));
+    const gOrder = [...new Set(rows.map(r => r.group))];
+    const groups = gOrder.map(g => { const a = A.filter(r => r.group === g); return { group: g, ...tot(sum(a, 'da'), sum(a, 'ha')), n: rows.filter(r => r.group === g && r.used).length }; }).filter(g => g.n > 0);
+    const issues = [];
+    rows.filter(r => r.used).forEach(r => {
+      if (r.status === 'need') issues.push({ type: '신규단가 필요', target: r.name, text: r.cand && r.cand.dp ? `후보 ${r.cand.dp.toLocaleString()}원 / ${r.cand.sp.toLocaleString()}원 (확정 아님)` : '유사 항목 없음 — 견적 필요', who: '공무담당자', lvl: 2 });
+      if (r.status === 'partial') issues.push({ type: '단가 한쪽만 있음', target: r.name, text: '도급·하도급 단가 중 한쪽이 비어 있음', who: '공무담당자', lvl: 2 });
+      if (r.status === 'cand-pending') issues.push({ type: '후보 단가 미확정', target: r.name, text: '후보를 채워 넣었으나 담당자 확정 전 (합계 A 제외)', who: '공무담당자', lvl: 2 });
+      if (r.status === 'cand-ok') issues.push({ type: '후보 단가 확정', target: r.name, text: '후보 단가를 담당자가 확정함. 공무팀장 검토 필요', who: '공무팀장', lvl: 1 });
+      if (r.status === 'changed') issues.push({ type: '단가 변경', target: r.name, text: [r.dp !== r.dp0 ? `도급 ${fmt(r.dp0)}→${fmt(r.dp)}` : '', r.sp !== r.sp0 ? `하도급 ${fmt(r.sp0)}→${fmt(r.sp)}` : ''].filter(Boolean).join(' / ') + (r.note ? ' · 사유: ' + r.note : ' · 사유 미입력'), who: '공무팀장', lvl: r.note ? 1 : 2 });
+      if (r.inA && r.pa < 0) issues.push({ type: '역마진', target: r.name, text: `하도급금액이 도급금액보다 큼 (손익률 ${(r.pr * 100).toFixed(1)}%)`, who: '공무팀장', lvl: 3 });
+      else if (r.inA && r.pr < 0.05) issues.push({ type: '저마진', target: r.name, text: `손익률 ${(r.pr * 100).toFixed(1)}% (5% 미만)`, who: '공무담당자', lvl: 2 });
+    });
+    issues.sort((a, b) => b.lvl - a.lvl);
+    return { rows, totA, totB, groups, issues, usedN: rows.filter(r => r.used).length, needN: rows.filter(r => r.used && (r.status === 'need' || r.status === 'partial')).length };
+  }
+
+  // 공정율·누계원가 → 계획/현재/예상 손익 (list: [{ct:도급총액, h:하도급총액(계획원가), p:공정율 0~1}], AC: 현재 누계원가 또는 null)
+  // method 'trend': 예상 최종원가 = 계획원가 × (누계원가 ÷ 계획원가 기준 진행분)  / 'plan': 예상 최종원가 = 누계원가 + (계획원가 − 계획원가 기준 진행분)
+  function progress(list, AC, method) {
+    const S = (k) => list.reduce((s, x) => s + x[k], 0);
+    const CT = S('ct'), BAC = S('h'), EV = list.reduce((s, x) => s + x.ct * x.p, 0), PV = list.reduce((s, x) => s + (x.pv !== undefined && x.pv !== null ? x.pv : x.h * x.p), 0);
+    const out = { CT, BAC, EV: Math.round(EV), PV: Math.round(PV), progress: CT ? EV / CT : null, plan: { pa: CT - BAC, pr: CT ? (CT - BAC) / CT : null }, cur: null, est: null, gap: null };
+    if (AC !== null && AC >= 0) {
+      out.gap = AC - PV;
+      if (EV > 0) out.cur = { rev: Math.round(EV), cost: AC, pa: Math.round(EV - AC), pr: (EV - AC) / EV };
+      let EAC = null;
+      if (method === 'plan') EAC = AC + (BAC - PV); else if (PV > 0) EAC = BAC * AC / PV;
+      if (EAC !== null) { EAC = Math.round(EAC); out.est = { eac: EAC, pa: CT - EAC, pr: CT ? (CT - EAC) / CT : null, diff: out.plan.pr !== null && CT ? (CT - EAC) / CT - out.plan.pr : null }; }
+    }
+    return out;
+  }
+  function fmt(v) { return v === null || v === undefined ? '없음' : Number(v).toLocaleString('ko-KR'); }
+  const api = { calc, num, fmt, progress };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+const DATA={"built":"가상(교육용) 데이터","gong":["흙막이가시설","관로공사","토공","포장공사","구조물공"],"sample":{"관로공사":{"PL-01":1180,"PL-02":120,"PL-03":46,"PL-04":38,"PL-05":150,"PL-08":24,"PL-09":4,"PL-10":950,"PL-11":210,"PL-12":40,"PL-13":1},"구조물공":{"ST-01":42,"ST-02":860,"ST-03":310,"ST-04":640,"ST-05":58,"ST-06":58,"ST-07":512,"ST-08":512,"ST-09":96,"ST-10":420,"ST-12":130,"ST-13":24,"ST-14":2,"ST-15":380},"포장공사":{"PV-01":8400,"PV-02":8400,"PV-03":8400,"PV-04":8400,"PV-05":8400,"PV-06":8400,"PV-07":620,"PV-09":1450,"PV-11":900,"PV-12":1200,"PV-13":640},"토공":{"ER-01":32000,"ER-02":9500,"ER-03":4200,"ER-04":21000,"ER-05":6800,"ER-06":41500,"ER-07":13700,"ER-08":55200,"ER-09":5400,"ER-10":5400,"ER-11":3800,"ER-12":2600,"ER-13":420},"흙막이가시설":{"HP-01":96,"HP-02":130,"HP-03":1450,"HP-04":210,"HP-05":180,"HP-06":64,"HP-07":64,"HP-08":90,"HP-09":48,"HP-10":6,"HP-11":96}},"ratio":{"흙막이가시설":0.8891213389121339,"관로공사":0.8849041767526481,"토공":0.898936170212766,"포장공사":0.873059866962306,"구조물공":0.9033364226135311},"items":{"흙막이가시설":[{"code":"HP-01","group":"가시설 설치","name":"H-PILE 항타","spec":"H-300×300×10×15, L=10m","unit":"본","dp0":285000,"sp0":252000,"cand":null},{"code":"HP-02","group":"가시설 설치","name":"H-PILE 자재 손료","spec":"H-300×300×10×15","unit":"ton","dp0":38000,"sp0":33000,"cand":null},{"code":"HP-03","group":"가시설 설치","name":"토류판 설치·해체","spec":"목재 t=60","unit":"㎡","dp0":46000,"sp0":40500,"cand":null},{"code":"HP-04","group":"가시설 설치","name":"띠장 설치·해체","spec":"H-300×300×10×15","unit":"m","dp0":52000,"sp0":45800,"cand":null},{"code":"HP-05","group":"가시설 설치","name":"버팀보 설치·해체","spec":"H-300×300×10×15","unit":"m","dp0":64000,"sp0":56200,"cand":null},{"code":"HP-06","group":"지지공","name":"어스앵커 천공·설치","spec":"L=15m","unit":"본","dp0":null,"sp0":null,"cand":{"dp":2200000,"sp":1956070,"method":"규격 10~20 사이 직선 보간","basis":"같은 공법(어스앵커 천공·설치), 길이만 다름. L=10m와 L=20m 사이이므로 보간 가능","conf":"보통","refs":["어스앵커 천공·설치 L=10m 1,620,000원","어스앵커 천공·설치 L=20m 2,780,000원"],"state":"후보 산출(확정 아님)"}},{"code":"HP-07","group":"지지공","name":"어스앵커 긴장·정착","spec":"","unit":"본","dp0":72000,"sp0":66000,"cand":null},{"code":"HP-08","group":"배수·보강","name":"디프웰 지하수 저하","spec":"D=300, 운영","unit":"개소·일","dp0":null,"sp0":null,"cand":{"dp":92000,"sp":81800,"method":"유사 항목 단가를 그대로 참조(규격 차이 미보정)","basis":"지하수 저하 목적은 같으나 공법이 다름(디프웰↔웰포인트). 규격 보정 없이 참조만 가능","conf":"낮음","refs":["웰포인트 지하수 저하 운영 92,000원"],"state":"후보 산출(확정 아님)"}},{"code":"HP-09","group":"배수·보강","name":"그라우팅 보강","spec":"시멘트밀크","unit":"㎥","dp0":168000,"sp0":150000,"cand":null},{"code":"HP-10","group":"계측","name":"계측관리(지하수위계)","spec":"","unit":"개소","dp0":850000,"sp0":760000,"cand":null},{"code":"HP-11","group":"가시설 철거","name":"H-PILE 인발","spec":"H-300×300×10×15","unit":"본","dp0":98000,"sp0":84000,"cand":null}],"관로공사":[{"code":"PL-01","group":"관로터파기","name":"관로터파기(보통토사)","spec":"백호 0.7㎥","unit":"㎥","dp0":4850,"sp0":4100,"cand":null},{"code":"PL-02","group":"관로터파기","name":"관로터파기(연암)","spec":"브레이커","unit":"㎥","dp0":28500,"sp0":25400,"cand":null},{"code":"PL-03","group":"기초","name":"모래기초","spec":"t=15cm","unit":"㎥","dp0":41500,"sp0":36800,"cand":null},{"code":"PL-04","group":"기초","name":"콘크리트기초","spec":"25-18-8","unit":"㎥","dp0":118000,"sp0":104500,"cand":null},{"code":"PL-05","group":"관부설","name":"흄관 부설","spec":"D1000, 원심력철근콘크리트관","unit":"m","dp0":235000,"sp0":206000,"cand":null},{"code":"PL-06","group":"관부설","name":"PE 이중벽관 부설","spec":"D600","unit":"m","dp0":142000,"sp0":126500,"cand":null},{"code":"PL-07","group":"관부설","name":"덕타일주철관 부설","spec":"D300, 상수","unit":"m","dp0":168000,"sp0":149000,"cand":null},{"code":"PL-08","group":"관부설","name":"횡단부 관 보호콘크리트","spec":"25-18-8","unit":"㎥","dp0":132000,"sp0":117000,"cand":null},{"code":"PL-09","group":"관부설","name":"맨홀 설치","spec":"PC맨홀 D1800","unit":"개소","dp0":2350000,"sp0":2080000,"cand":null},{"code":"PL-10","group":"관로되메우기","name":"관로되메우기(양질토 다짐)","spec":"","unit":"㎥","dp0":8900,"sp0":7600,"cand":null},{"code":"PL-11","group":"관로되메우기","name":"되메우기 선별토 재료","spec":"","unit":"㎥","dp0":14200,"sp0":12800,"cand":null},{"code":"PL-12","group":"특수공법","name":"강관압입 추진","spec":"D1000","unit":"m","dp0":null,"sp0":null,"cand":{"dp":1865000,"sp":1650350,"method":"규격 800~1200 사이 직선 보간","basis":"같은 공법, 관경 D800과 D1200 사이이므로 보간 가능","conf":"높음","refs":["강관압입 추진 D800 1,480,000원","강관압입 추진 D1200 2,250,000원"],"state":"후보 산출(확정 아님)"}},{"code":"PL-13","group":"특수공법","name":"상수관 부단수 공법","spec":"D300","unit":"개소","dp0":null,"sp0":null,"cand":{"dp":1470000,"sp":1300810,"method":"규격 200~400 사이 직선 보간","basis":"부단수 작업이 포함된 관 절단 연결. D200과 D400 사이이므로 보간하되 부단수 공법 단독 단가는 아님","conf":"보통","refs":["관 절단 연결(부단수 포함) D200 1,050,000원","관 절단 연결(부단수 포함) D400 1,890,000원"],"state":"후보 산출(확정 아님)"}}],"토공":[{"code":"ER-01","group":"절토","name":"절토(토사)","spec":"백호 1.0㎥","unit":"㎥","dp0":3950,"sp0":3350,"cand":null},{"code":"ER-02","group":"절토","name":"절토(풍화암)","spec":"리퍼","unit":"㎥","dp0":7800,"sp0":6900,"cand":null},{"code":"ER-03","group":"절토","name":"절토(연암)","spec":"발파","unit":"㎥","dp0":15600,"sp0":13900,"cand":null},{"code":"ER-04","group":"성토","name":"성토(토사) 다짐","spec":"","unit":"㎥","dp0":4900,"sp0":4200,"cand":null},{"code":"ER-05","group":"성토","name":"성토 재료(선별토)","spec":"구입","unit":"㎥","dp0":12500,"sp0":11000,"cand":null},{"code":"ER-06","group":"운반","name":"토사 운반","spec":"덤프 15t, 10km","unit":"㎥","dp0":7200,"sp0":7350,"cand":null},{"code":"ER-07","group":"운반","name":"암 운반","spec":"덤프 15t, 10km","unit":"㎥","dp0":8400,"sp0":7600,"cand":null},{"code":"ER-08","group":"운반","name":"사토장 처리비","spec":"","unit":"㎥","dp0":4600,"sp0":4450,"cand":null},{"code":"ER-09","group":"마감","name":"법면 정리","spec":"","unit":"㎡","dp0":1350,"sp0":1150,"cand":null},{"code":"ER-10","group":"마감","name":"부직포 설치","spec":"","unit":"㎡","dp0":2100,"sp0":1800,"cand":null},{"code":"ER-11","group":"마감","name":"법면보호 식생매트","spec":"","unit":"㎡","dp0":6800,"sp0":5900,"cand":null},{"code":"ER-12","group":"연약지반","name":"샌드매트 포설","spec":"t=50cm","unit":"㎡","dp0":null,"sp0":null,"cand":{"dp":10830,"sp":9740,"method":"규격 30~60 사이 직선 보간","basis":"샌드매트와 모래 포설·다짐은 같은 작업. 두께 30cm와 60cm 사이이므로 보간 가능","conf":"보통","refs":["모래 포설·다짐 t=30cm 6,900원","모래 포설·다짐 t=60cm 12,800원"],"state":"후보 산출(확정 아님)"}},{"code":"ER-13","group":"연약지반","name":"심층혼합처리","spec":"D=1000","unit":"m","dp0":null,"sp0":null,"cand":{"dp":null,"sp":null,"method":"","basis":"유사 항목이 지정되지 않음","conf":"낮음","refs":[],"state":"근거 없음 — 견적 필요"}}],"포장공사":[{"code":"PV-01","group":"노상·기층","name":"노상 다짐","spec":"","unit":"㎡","dp0":1250,"sp0":1050,"cand":null},{"code":"PV-02","group":"노상·기층","name":"보조기층","spec":"t=30cm, 쇄석 40mm","unit":"㎡","dp0":11800,"sp0":10300,"cand":null},{"code":"PV-03","group":"아스콘","name":"프라임코트","spec":"","unit":"㎡","dp0":1350,"sp0":1150,"cand":null},{"code":"PV-04","group":"아스콘","name":"기층 아스콘","spec":"t=10cm, 19mm","unit":"㎡","dp0":17600,"sp0":15200,"cand":null},{"code":"PV-05","group":"아스콘","name":"택코트","spec":"","unit":"㎡","dp0":780,"sp0":650,"cand":null},{"code":"PV-06","group":"아스콘","name":"표층 아스콘","spec":"t=5cm, 13mm","unit":"㎡","dp0":9900,"sp0":8700,"cand":null},{"code":"PV-07","group":"절단·절삭","name":"아스팔트 절단","spec":"","unit":"m","dp0":3100,"sp0":2700,"cand":null},{"code":"PV-08","group":"절단·절삭","name":"아스콘 절삭","spec":"t=5cm","unit":"㎡","dp0":3400,"sp0":2950,"cand":null},{"code":"PV-09","group":"부대","name":"차선 도색","spec":"열가소성 백색","unit":"m","dp0":2600,"sp0":2250,"cand":null},{"code":"PV-10","group":"부대","name":"보도블록 설치","spec":"콘크리트 인터로킹 t=6cm","unit":"㎡","dp0":38500,"sp0":33800,"cand":null},{"code":"PV-11","group":"부대","name":"경계석 설치","spec":"화강석","unit":"m","dp0":36000,"sp0":31500,"cand":null},{"code":"PV-12","group":"특수포장","name":"투수콘크리트 포장","spec":"t=15cm","unit":"㎡","dp0":null,"sp0":null,"cand":{"dp":31500,"sp":27500,"method":"유사 항목 단가를 그대로 참조(규격 차이 미보정)","basis":"같은 공법이나 두께가 다르고 비교 항목이 t=10cm 하나뿐이라 보간 불가. 참조만 가능","conf":"낮음","refs":["투수콘크리트 포장 t=10cm 31,500원"],"state":"후보 산출(확정 아님)"}},{"code":"PV-13","group":"특수포장","name":"장비반입로 콘크리트 강화포장","spec":"t=30cm","unit":"㎡","dp0":null,"sp0":null,"cand":{"dp":54600,"sp":47670,"method":"규격 25~35 사이 직선 보간","basis":"콘크리트 포장 두께 25cm와 35cm 사이이므로 보간 가능. 장비반입 하중 보강(철근 등)은 반영되지 않음","conf":"보통","refs":["콘크리트 포장 t=25cm 46,800원","콘크리트 포장 t=35cm 62,400원"],"state":"후보 산출(확정 아님)"}}],"구조물공":[{"code":"ST-01","group":"버림","name":"무근콘크리트(버림)","spec":"18-8-25","unit":"㎥","dp0":84000,"sp0":77500,"cand":null},{"code":"ST-02","group":"거푸집","name":"유로폼 거푸집","spec":"보통","unit":"㎡","dp0":31500,"sp0":27600,"cand":null},{"code":"ST-03","group":"거푸집","name":"합판 거푸집","spec":"노출","unit":"㎡","dp0":38000,"sp0":33500,"cand":null},{"code":"ST-04","group":"거푸집","name":"동바리 설치·해체","spec":"","unit":"공㎥","dp0":12400,"sp0":10900,"cand":null},{"code":"ST-05","group":"철근","name":"철근 자재","spec":"SD400","unit":"ton","dp0":980000,"sp0":945000,"cand":null},{"code":"ST-06","group":"철근","name":"철근 가공·조립","spec":"SD400, D13~D25","unit":"ton","dp0":1150000,"sp0":1010000,"cand":null},{"code":"ST-07","group":"콘크리트","name":"레미콘 구입","spec":"25-24-150","unit":"㎥","dp0":92000,"sp0":85500,"cand":null},{"code":"ST-08","group":"콘크리트","name":"콘크리트 타설","spec":"펌프카","unit":"㎥","dp0":14500,"sp0":12800,"cand":null},{"code":"ST-09","group":"부대","name":"신축이음","spec":"고무재","unit":"m","dp0":14500,"sp0":12600,"cand":null},{"code":"ST-10","group":"부대","name":"도막방수","spec":"박스 외벽","unit":"㎡","dp0":16800,"sp0":14900,"cand":null},{"code":"ST-11","group":"부대","name":"옹벽 배수공","spec":"PVC D100","unit":"m","dp0":9800,"sp0":8700,"cand":null},{"code":"ST-12","group":"부대","name":"구조물 뒤채움","spec":"쇄석","unit":"㎥","dp0":22500,"sp0":19800,"cand":null},{"code":"ST-13","group":"PC박스","name":"PC박스 거치","spec":"2.0×2.0m","unit":"개","dp0":1850000,"sp0":1640000,"cand":null},{"code":"ST-14","group":"특수","name":"내진 이음장치","spec":"D1000","unit":"개소","dp0":null,"sp0":null,"cand":{"dp":3725000,"sp":3364930,"method":"규격 800~1200 사이 직선 보간","basis":"같은 계열 이음장치, 관경 D800과 D1200 사이이므로 보간 가능. 내진 성능 요구는 반영되지 않음","conf":"보통","refs":["플렉시블 이음장치 D800 3,100,000원","플렉시블 이음장치 D1200 4,350,000원"],"state":"후보 산출(확정 아님)"}},{"code":"ST-15","group":"특수","name":"내화학 코팅","spec":"반도체 폐수시설, 에폭시","unit":"㎡","dp0":null,"sp0":null,"cand":{"dp":21400,"sp":19330,"method":"유사 항목 단가를 그대로 참조(규격 차이 미보정)","basis":"에폭시 계열이나 내화학 코팅은 두께·사양이 더 높아 과소평가 가능성이 큼. 참조만 가능","conf":"낮음","refs":["에폭시 도장 콘크리트면, 2회 21,400원"],"state":"후보 산출(확정 아님)"}}]},"ref":{"관로공사":{"da":74791000,"ha":65485800,"pr":0.12441603936302496},"구조물공":{"da":284175000,"ha":257473200,"pr":0.09396252309316443},"포장공사":{"da":396604000,"ha":344506500,"pr":0.13135898780647698},"토공":{"da":1166190000,"ha":1087265000,"pr":0.0676776511546146},"흙막이가시설":{"da":148620000,"ha":130989000,"pr":0.11863140896245458}}};
+(function(){
+const E=Engine,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const f=n=>n==null?'-':Number(n).toLocaleString('ko-KR'),pc=n=>n==null?'-':(n*100).toFixed(1)+'%';
+const KEY='sonik-v2';
+let S={cur:DATA.gong[0],by:{},sign:{w:'',r:'',a:''}};
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.by)S=Object.assign(S,o)}catch(e){}
+function fresh(g){const st={};DATA.items[g].forEach(it=>{st[it.code]={qty:DATA.sample[g][it.code]||'',dp:it.dp0,sp:it.sp0,fromCand:null,note:''}});return st}
+DATA.gong.forEach(g=>{if(!S.by[g])S.by[g]=fresh(g)});
+if(!DATA.gong.includes(S.cur))S.cur=DATA.gong[0];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const run=g=>E.calc(DATA.items[g],S.by[g],DATA.ratio[g]);
+
+// ---- 탭
+$$('#nav button').forEach(b=>b.onclick=()=>{$$('#nav button').forEach(x=>x.classList.toggle('on',x===b));$$('.tab').forEach(t=>t.classList.toggle('on',t.id==='t-'+b.dataset.t));if(b.dataset.t==='cmp')renderCmp();if(b.dataset.t==='prog')renderProg();if(b.dataset.t==='calc'){buildTable();update()}});
+// ---- 공종 선택
+const gsel=$('#gsel');DATA.gong.forEach(g=>gsel.add(new Option(g,g)));gsel.value=S.cur;
+gsel.onchange=()=>{S.cur=gsel.value;save();buildTable();update()};
+$('#bSample').onclick=()=>{const g=S.cur;if(!confirm('현재 공종의 수량을 샘플 값으로 바꿉니다. 계속할까요?'))return;DATA.items[g].forEach(it=>S.by[g][it.code].qty=DATA.sample[g][it.code]||'');save();buildTable();update()};
+$('#bClearQ').onclick=()=>{const g=S.cur;if(!confirm('현재 공종의 수량을 모두 비웁니다. 계속할까요?'))return;DATA.items[g].forEach(it=>S.by[g][it.code].qty='');save();buildTable();update()};
+$('#bResetP').onclick=()=>{const g=S.cur;if(!confirm('현재 공종의 단가와 사유를 원래 표준내역 값으로 되돌립니다. 계속할까요?'))return;DATA.items[g].forEach(it=>{const s=S.by[g][it.code];s.dp=it.dp0;s.sp=it.sp0;s.fromCand=null;s.note=''});save();buildTable();update()};
+$('#bPrint').onclick=()=>window.print();
+$$('[data-s]').forEach(i=>{i.value=S.sign[i.dataset.s]||'';i.oninput=()=>{S.sign[i.dataset.s]=i.value;save()}});
+
+// ---- 표
+const STL={ok:'단가 확정',need:'신규단가 필요',partial:'단가 한쪽만',changed:'단가 변경','cand-pending':'후보 적용(미확정)','cand-ok':'후보 확정',unused:'미사용'};
+function tableHTML(g){
+  const items=DATA.items[g];let h='<thead><tr><th class="l">코드</th><th class="l">품명</th><th class="l">규격</th><th>단위</th><th>수량</th><th>도급단가(원)</th><th>도급금액</th><th>하도급단가(원)</th><th>하도급금액</th><th>손익률</th><th>상태</th><th class="l">변경 사유</th></tr></thead><tbody>';
+  let last='';
+  items.forEach(it=>{if(it.group!==last){last=it.group;h+='<tr class="grp"><td colspan="12">'+it.group+'</td></tr>'}
+    const s=S.by[g][it.code];
+    h+=`<tr data-c="${it.code}"><td class="l">${it.code}</td><td class="l">${it.name}</td><td class="l">${it.spec}</td><td class="c">${it.unit}</td>
+    <td><input class="q" data-c="${it.code}" data-f="qty" inputmode="decimal" value="${s.qty===''?'':f(s.qty)}"></td>
+    <td><input data-c="${it.code}" data-f="dp" inputmode="numeric" value="${s.dp==null?'':f(s.dp)}" placeholder="없음"></td>
+    <td data-o="da"></td>
+    <td><input data-c="${it.code}" data-f="sp" inputmode="numeric" value="${s.sp==null?'':f(s.sp)}" placeholder="없음"></td>
+    <td data-o="ha"></td><td data-o="pr"></td><td class="c" data-o="st"></td>
+    <td class="l"><input class="n" data-c="${it.code}" data-f="note" type="text" value="${(s.note||'').replace(/"/g,'&quot;')}" placeholder="단가를 바꿨다면 사유"></td></tr>`});
+  return h+'</tbody>';
+}
+function wireTable(root,g,onChange){
+  root.querySelectorAll('input').forEach(i=>{
+    i.oninput=()=>{const st=S.by[g][i.dataset.c],k=i.dataset.f;
+      if(k==='note'){st.note=i.value}
+      else{const v=i.value.trim()===''?null:E.num(i.value);
+        if(k==='qty')st.qty=v===null?'':v;else{st[k]=v;st.fromCand=null}}
+      save();onChange(i.dataset.c)};
+    i.onblur=()=>{const k=i.dataset.f;if(k==='note')return;const v=S.by[g][i.dataset.c][k];i.value=(v===''||v==null)?'':f(v)};
+  });
+}
+function fillTable(root,R){
+  R.rows.forEach(r=>{const tr=root.querySelector('tr[data-c="'+r.code+'"]');if(!tr)return;
+    tr.className=r.used?'':'unused';
+    const set=(k,t,c)=>{const td=tr.querySelector('[data-o="'+k+'"]');td.textContent=t;td.className=c||''};
+    set('da',r.da!=null?f(r.da):(r.bd!=null?'(참고) '+f(r.bd):'-'));set('ha',r.ha!=null?f(r.ha):(r.bh!=null?'(참고) '+f(r.bh):'-'));
+    set('pr',r.pr!=null?pc(r.pr):'-',r.pr!=null&&r.pr<0?'neg':'');
+    tr.querySelector('[data-o="st"]').innerHTML='<span class="st '+r.status+'">'+STL[r.status]+'</span>';
+    tr.querySelector('[data-f="qty"]').classList.toggle('has',r.used);
+    ['dp','sp'].forEach(k=>{const i=tr.querySelector('[data-f="'+k+'"]');const o=k==='dp'?r.dp0:r.sp0;i.classList.toggle('chg',(r[k]??null)!==(o??null));if(document.activeElement!==i)i.value=r[k]==null?'':f(r[k])});
+  });
+}
+function buildTable(){const root=$('#tbl');root.innerHTML=tableHTML(S.cur);wireTable(root,S.cur,()=>update())}
+function update(){
+  const g=S.cur,R=run(g),items=DATA.items[g];
+  fillTable($('#tbl'),R);
+  $('#kDa').textContent=f(R.totA.da)+'원';$('#kHa').textContent=f(R.totA.ha)+'원';$('#kPa').textContent=f(R.totA.pa)+'원';
+  $('#kPa').className='v'+(R.totA.pa<0?' neg':'');
+  $('#kPr').textContent=pc(R.totA.pr);$('#kPr').className='v'+(R.totA.pr!=null&&R.totA.pr<0?'neg':'');
+  const need=R.rows.filter(r=>r.used&&(r.status==='need'||r.status==='partial')).length;
+  $('#kB').textContent='참고(B, 확정 아님): 후보 포함 '+pc(R.totB.pr)+' · 단가 없는 항목 '+need+'건 제외';
+  const mx=Math.max(1,...R.groups.map(x=>Math.max(x.da,x.ha)));
+  $('#chart').innerHTML=R.groups.length?R.groups.map(x=>`<div class="row"><div>${x.group}</div><div class="bars"><div class="b1" style="width:${x.da/mx*100}%"></div><div class="b2" style="width:${x.ha/mx*100}%"></div></div><div class="pr ${x.pr<0?'neg':''}">${pc(x.pr)}</div></div>`).join(''):'<div class="empty">수량을 입력하면 표시됩니다.</div>';
+  $('#iss').innerHTML=R.issues.length?R.issues.map(i=>`<li><span class="tag l${i.lvl}">${i.type}</span><div><b>${i.target}</b> — ${i.text}<div class="note">확인: ${i.who}</div></div></li>`).join(''):'<li class="empty">확인할 항목이 없습니다.</li>';
+  $('#issN').textContent=R.issues.length?'('+R.issues.length+'건)':'';
+  const cs=R.rows.filter(r=>r.used&&r.cand);
+  $('#cands').innerHTML=cs.length?cs.map(r=>{const c=r.cand,has=c.dp;
+    return `<div class="cand"><h3>${r.code} ${r.name} <span class="note">${r.spec} · 수량 ${f(r.qty)}${r.unit}</span></h3>
+    ${has?`<div>후보 도급 <b>${f(c.dp)}</b>원 / 하도급 <b>${f(c.sp)}</b>원 <span class="st ${c.conf==='높음'?'ok':'partial'}">확신도 ${c.conf}</span></div>
+    <div class="m">${c.method} · 유사 항목: ${c.refs.join(' / ')}</div><div class="m">${c.basis}</div>
+    <div class="acts"><button class="b" data-ap="${r.code}">후보 채우기</button>
+    <label><input type="checkbox" data-cf="${r.code}" ${r.fromCand==='confirmed'?'checked':''} ${r.fromCand?'':'disabled'}> 담당자 확정 (체크하면 합계 A에 포함)</label></div>`
+    :`<div class="m">표준시장단가에서 유사 항목을 찾지 못했습니다. 견적을 받아 위 표의 단가 칸에 직접 입력하세요.</div>`}</div>`}).join(''):'<div class="empty">수량이 입력된 항목 중 신규단가 후보 대상이 없습니다.</div>';
+  $$('[data-ap]').forEach(b=>b.onclick=()=>{const it=items.find(x=>x.code===b.dataset.ap),st=S.by[g][it.code];st.dp=it.cand.dp;st.sp=it.cand.sp;st.fromCand='applied';save();update()});
+  $$('[data-cf]').forEach(c=>c.onchange=()=>{const st=S.by[g][c.dataset.cf];st.fromCand=c.checked?'confirmed':'applied';save();update()});
+}
+// ---- 전체 합계
+S.ind=S.ind||{d:25,h:18};S.inc=S.inc||{};DATA.gong.forEach(g=>{if(S.inc[g]===undefined)S.inc[g]=true});
+const indR=()=>({d:Math.max(0,E.num(S.ind.d)??0)/100,h:Math.max(0,E.num(S.ind.h)??0)/100});
+function renderCmp(){
+  $('#cmpBody').innerHTML=`
+  <div class="bar"><span class="note">공종별로 수량을 입력하면 체크한 공종의 합계 손익률이 바로 계산됩니다.</span><span style="flex:1"></span><button class="b pri" id="bCsvAll">전체 CSV로 저장</button><button class="b" id="bPrint2">인쇄</button></div>
+  <div class="card"><h2>간접비율 <span class="note">— 직접공사비(항목 금액 합계)에 곱해 간접비를 더합니다. 총액 = 직접공사비 × (1 + 간접비율)</span></h2>
+    <div class="bar" style="margin:0"><label>도급 간접비율 <input type="text" id="rD" inputmode="decimal" style="width:70px;text-align:right" value="${S.ind.d}"> %</label>
+    <label>하도급 간접비율 <input type="text" id="rH" inputmode="decimal" style="width:70px;text-align:right" value="${S.ind.h}"> %</label>
+    <button class="b" id="rReset">기본값(25% / 18%)</button><span class="note" id="rNote"></span></div></div>
+  <div class="kpis">
+    <div class="kpi"><div class="l">도급 총액 (직접+간접)</div><div class="v" id="aDa">-</div><div class="s" id="aDs">-</div></div>
+    <div class="kpi"><div class="l">하도급 총액 (직접+간접)</div><div class="v" id="aHa">-</div><div class="s" id="aHs">-</div></div>
+    <div class="kpi"><div class="l">손익금액 (총액 기준)</div><div class="v" id="aPa">-</div><div class="s" id="aN">-</div></div>
+    <div class="kpi main"><div class="l">합계 손익률 (간접비 포함)</div><div class="v" id="aPr">-</div><div class="s" id="aB">-</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>공종별 합계</h2><div class="tw" style="max-height:none"><table id="cmpT"></table></div><p class="note">직접공사비는 단가 확정 항목 기준(A). 체크를 풀면 합계에서 빠집니다.</p></div>
+    <div class="card"><h2>손익률 비교 (간접비 포함)</h2><div class="chart" id="cmpC"></div><h2 style="margin-top:14px">전체에서 먼저 확인할 항목 <span class="note" id="aIssN"></span></h2><ul class="iss" id="aIss"></ul></div>
+  </div>
+  <div class="card"><h2>공종별 수량·단가 입력 <span class="note">— 공종을 펼쳐 항목별 수량을 입력하세요. 신규단가 후보 적용은 '공종별 계산' 탭에서 합니다.</span></h2>
+    ${DATA.gong.map(g=>`<details class="gd" data-g="${g}"><summary><b>${g}</b> <span class="note" data-sm="${g}"></span> <button class="b" data-go="${g}" style="float:right;padding:2px 10px">공종별 계산에서 열기</button></summary><div class="tw"><table data-tb="${g}"></table></div></details>`).join('')}
+  </div>`;
+  DATA.gong.forEach(g=>{const tb=$('[data-tb="'+g+'"]');tb.innerHTML=tableHTML(g);wireTable(tb,g,()=>refreshCmp())});
+  $$('[data-go]').forEach(b=>b.onclick=e=>{e.preventDefault();S.cur=b.dataset.go;gsel.value=S.cur;save();$('#nav button[data-t="calc"]').click()});
+  $('#bPrint2').onclick=()=>{$$('details.gd').forEach(d=>d.open=true);window.print()};
+  $('#bCsvAll').onclick=csvAll;
+  const rw=(id,k)=>{const el=$(id);el.oninput=()=>{S.ind[k]=el.value;save();refreshCmp()};el.onblur=()=>{const v=E.num(el.value);el.value=v===null||v<0?'0':String(v);S.ind[k]=el.value;save();refreshCmp()}};rw('#rD','d');rw('#rH','h');
+  $('#rReset').onclick=()=>{S.ind={d:25,h:18};$('#rD').value=25;$('#rH').value=18;save();refreshCmp()};
+  refreshCmp();
+}
+function refreshCmp(){
+  const all=DATA.gong.map(g=>({g,R:run(g)}));
+  all.forEach(({g,R})=>{fillTable($('[data-tb="'+g+'"]'),R);const sm=$('[data-sm="'+g+'"]');if(sm)sm.textContent='— 입력 '+R.usedN+'항목 · 손익률 '+pc(R.totA.pr)});
+  const inc=all.filter(x=>S.inc[x.g]);
+  const ir=indR(),withI=(da,ha)=>{const D=Math.round(da*(1+ir.d)),H=Math.round(ha*(1+ir.h));return{D,H,P:D-H,pr:D?(D-H)/D:null,id:Math.round(da*ir.d),ih:Math.round(ha*ir.h)}};
+  all.forEach(x=>x.I=withI(x.R.totA.da,x.R.totA.ha));
+  const sum=(a,k)=>a.reduce((s,x)=>s+x.R.totA[k],0),da=sum(inc,'da'),ha=sum(inc,'ha'),T=withI(da,ha);
+  const bd=inc.reduce((s,x)=>s+x.R.totB.da,0),bh=inc.reduce((s,x)=>s+x.R.totB.ha,0),TB=withI(bd,bh);
+  $('#aDa').textContent=f(T.D)+'원';$('#aHa').textContent=f(T.H)+'원';$('#aPa').textContent=f(T.P)+'원';$('#aPa').className='v'+(T.P<0?' neg':'');
+  $('#aDs').textContent='직접 '+f(da)+' + 간접 '+f(T.id)+' ('+(ir.d*100).toFixed(1).replace('.0','')+'%)';
+  $('#aHs').textContent='직접 '+f(ha)+' + 간접 '+f(T.ih)+' ('+(ir.h*100).toFixed(1).replace('.0','')+'%)';
+  $('#aPr').textContent=pc(T.pr);$('#aPr').className='v'+(T.pr!=null&&T.pr<0?' neg':'');
+  const need=inc.reduce((s,x)=>s+x.R.needN,0);
+  $('#aN').textContent='포함 공종 '+inc.length+'개 · 단가 확정 항목 기준';
+  $('#aB').textContent='직접공사비만: '+pc(da?(da-ha)/da:null)+' · 참고(B, 확정 아님) 후보 포함: '+pc(TB.pr)+' · 단가 없는 항목 '+need+'건 제외';
+  $('#rNote').textContent='직접공사비만 보면 손익률 '+pc(da?(da-ha)/da:null)+' → 간접비를 넣으면 '+pc(T.pr);
+  $('#cmpT').innerHTML='<thead><tr><th class="c">포함</th><th class="l">공종</th><th>입력 항목</th><th>도급 직접</th><th>도급 간접</th><th>도급 총액</th><th>하도급 직접</th><th>하도급 간접</th><th>하도급 총액</th><th>손익금액</th><th>손익률(간접 포함)</th><th>직접만 손익률</th><th>단가 없음</th></tr></thead><tbody>'+
+   all.map(({g,R,I})=>`<tr class="${S.inc[g]?'':'unused'}"><td class="c"><input type="checkbox" data-inc="${g}" ${S.inc[g]?'checked':''}></td><td class="l"><b>${g}</b></td><td>${R.usedN}</td><td>${f(R.totA.da)}</td><td>${f(I.id)}</td><td>${f(I.D)}</td><td>${f(R.totA.ha)}</td><td>${f(I.ih)}</td><td>${f(I.H)}</td><td class="${I.P<0?'neg':''}">${f(I.P)}</td><td><b>${pc(I.pr)}</b></td><td>${pc(R.totA.pr)}</td><td>${R.needN}</td></tr>`).join('')+
+   `<tr style="font-weight:700;background:#f0f2f6"><td></td><td class="l">합계 (체크한 공종)</td><td>${inc.reduce((s,x)=>s+x.R.usedN,0)}</td><td>${f(da)}</td><td>${f(T.id)}</td><td>${f(T.D)}</td><td>${f(ha)}</td><td>${f(T.ih)}</td><td>${f(T.H)}</td><td class="${T.P<0?'neg':''}">${f(T.P)}</td><td>${pc(T.pr)}</td><td>${pc(da?(da-ha)/da:null)}</td><td>${need}</td></tr></tbody>`;
+  $$('[data-inc]').forEach(c=>c.onchange=()=>{S.inc[c.dataset.inc]=c.checked;save();refreshCmp()});
+  const mx=0.25;
+  $('#cmpC').innerHTML=all.map(({g,I})=>{const p=I.pr||0;return `<div class="row"><div>${g}</div><div class="bars"><div class="b1" style="width:${Math.max(0,p)/mx*100}%;${S.inc[g]?'':'opacity:.3'}"></div></div><div class="pr ${p<0?'neg':''}">${pc(I.pr)}</div></div>`}).join('')+
+   `<div class="row"><div><b>합계</b></div><div class="bars"><div style="height:9px;border-radius:3px;background:#1d2330;width:${Math.max(0,T.pr||0)/mx*100}%"></div></div><div class="pr ${T.pr<0?'neg':''}">${pc(T.pr)}</div></div><div class="note">간접비 포함 손익률 · 막대 길이: 25%를 100%로 한 비율</div>`;
+  const iss=[];inc.forEach(({g,R})=>R.issues.filter(i=>i.lvl>=2).forEach(i=>iss.push({g,...i})));iss.sort((a,b)=>b.lvl-a.lvl);
+  $('#aIss').innerHTML=iss.length?iss.slice(0,12).map(i=>`<li><span class="tag l${i.lvl}">${i.type}</span><div><b>${i.g} · ${i.target}</b> — ${i.text}<div class="note">확인: ${i.who}</div></div></li>`).join(''):'<li class="empty">확인할 항목이 없습니다.</li>';
+  $('#aIssN').textContent=iss.length?'('+iss.length+'건'+(iss.length>12?', 상위 12건 표시':'')+')':'';
+}
+// ---- 예상 손익 (공정율·누계 원가)
+S.p=S.p||{};S.pvo=S.pvo||{};if(S.acAuto===undefined)S.acAuto=true;S.ac=S.ac||'';S.method=S.method||'trend';DATA.gong.forEach(g=>{if(S.p[g]===undefined)S.p[g]=''});
+const pp=n=>n==null?'-':(n>=0?'+':'')+(n*100).toFixed(1)+'%p';
+const acv=()=>{const v=E.num(S.ac);return v===null||v<0?null:v};
+function progModel(){const r=indR();
+  const all=DATA.gong.map(g=>{const R=run(g),ct=Math.round(R.totA.da*(1+r.d)),h=Math.round(R.totA.ha*(1+r.h));const pv=E.num(S.p[g]);const p=pv===null?0:Math.min(100,Math.max(0,pv))/100;const po=E.num(S.pvo[g]);const pvo=po===null?null:Math.max(0,po);return{g,R,ct,h,p,pset:pv!==null,pvo,pv:pvo!==null?pvo:Math.round(h*p)}});
+  const inc=all.filter(x=>S.inc[x.g]);
+  const pvSum=inc.reduce((s,x)=>s+(x.pvo!==null?x.pvo:x.h*x.p),0),ac=S.acAuto?Math.round(pvSum):acv();
+  return{all,inc,r,ac,P:E.progress(inc.map(x=>({ct:x.ct,h:x.h,p:x.p,pv:x.pvo})),ac,S.method)}}
+function renderProg(){
+  $('#progBody').innerHTML=`
+  <div class="bar"><span class="note">수량·단가·간접비율·포함 공종은 '공종별 계산'과 '전체 합계' 탭의 입력값을 그대로 씁니다.</span><span style="flex:1"></span>
+    <button class="b" id="pPvReset">진행분 자동 계산으로</button><button class="b" id="pDemo">예시 입력 채우기</button><button class="b pri" id="pCsv">CSV로 저장</button><button class="b" onclick="window.print()">인쇄</button></div>
+  <div id="pMsg"></div>
+  <div class="card"><h2>현재 진행 입력</h2>
+    <div class="bar"><label><b>현재 전체 누계 원가</b> <input type="text" id="pAc" inputmode="numeric" style="width:170px;text-align:right" placeholder="예: 1,250,000,000"> 원</label>
+      <label><input type="checkbox" id="pAcAuto"> 계획 원가 기준 진행분 합계로 자동 입력</label>
+      <span class="note" id="pAcNote"></span></div>
+    <div class="bar"><b>예상 최종원가 산정</b>
+      <label><input type="radio" name="pmt" value="trend"> 현재 원가율 추세 유지</label>
+      <label><input type="radio" name="pmt" value="plan"> 남은 공사는 계획(하도급) 원가대로</label>
+      <span class="note" id="pInd"></span></div>
+    <div class="tw" style="max-height:none"><table id="pTbl"></table></div></div>
+  <div class="kpis">
+    <div class="kpi"><div class="l">계약(도급) 총액</div><div class="v" id="pCT">-</div><div class="s" id="pProg">-</div></div>
+    <div class="kpi"><div class="l">계획 손익률</div><div class="v" id="pPlan">-</div><div class="s" id="pPlanS">-</div></div>
+    <div class="kpi"><div class="l">현재 손익률 (누계 기성 − 누계 원가)</div><div class="v" id="pCur">-</div><div class="s" id="pCurS">-</div></div>
+    <div class="kpi main"><div class="l">예상 최종 손익률</div><div class="v" id="pEst">-</div><div class="s" id="pEstS">-</div></div>
+  </div>
+  <div class="card"><h2>손익 목표 대비 현재 상태</h2>
+    <div class="bar"><label><b>손익 목표율</b> <input type="text" id="tgIn" inputmode="decimal" style="width:70px;text-align:right"> %</label>
+      <span class="note">기본 12%는 임시값입니다. 현장 목표에 맞게 수정하세요. 간접비가 포함된 손익률과 비교합니다.</span></div>
+    <div id="tgBox"></div></div>
+  <div class="card"><h2>공종별 손익 개선 추천</h2>
+    <div class="bar"><label>하도급 단가 절감 가정 <input type="text" id="sensIn" inputmode="decimal" style="width:60px;text-align:right"> %</label>
+      <span class="note">추천의 효과 금액을 계산하는 가정값입니다. 실제 협상 가능 폭이 아닙니다.</span></div>
+    <div id="recBox"></div></div>
+  <div class="grid2">
+    <div class="card"><h2>손익률 비교</h2><div class="chart" id="pChart"></div><div id="pGap" class="note" style="margin-top:8px"></div></div>
+    <div class="card"><h2>계산 기준</h2><ul class="note" style="padding-left:18px">
+      <li>계약(도급) 총액 = 직접 도급금액 × (1 + 도급 간접비율), 계획 원가 = 직접 하도급금액 × (1 + 하도급 간접비율)</li>
+      <li>누계 기성 = Σ 공종별 도급 총액 × 공정율 / 계획 원가 기준 진행분 = Σ 공종별 하도급 총액 × 공정율 (공종별로 직접 수정하면 입력값을 사용, 노란 칸)</li>
+      <li>현재 손익률 = (누계 기성 − 현재 누계 원가) ÷ 누계 기성</li>
+      <li>예상 최종원가 — 추세 유지: 계획 원가 × (누계 원가 ÷ 계획 원가 기준 진행분) / 계획대로: 누계 원가 + (계획 원가 − 계획 원가 기준 진행분)</li>
+      <li>예상 최종 손익률 = (계약 총액 − 예상 최종원가) ÷ 계약 총액</li>
+      <li>입력값으로 계산한 추정이며 확정이 아닙니다. 공무담당자 대조 → 공무팀장 검토 → 현장소장 승인이 필요합니다.</li></ul></div>
+  </div>`;
+  $('#pTbl').innerHTML='<thead><tr><th class="c">포함</th><th class="l">공종</th><th>도급 총액(계약)</th><th>하도급 총액(계획 원가)</th><th>계획 손익률</th><th>공정율 (%)</th><th>누계 기성</th><th>계획 원가 기준 진행분 (수정 가능)</th></tr></thead><tbody>'+
+   DATA.gong.map(g=>`<tr data-pg="${g}"><td class="c"><input type="checkbox" data-pinc="${g}"></td><td class="l"><b>${g}</b></td><td data-o="ct"></td><td data-o="h"></td><td data-o="pl"></td><td><input type="text" style="width:70px" data-pp="${g}" inputmode="decimal" placeholder="0~100"></td><td data-o="ev"></td><td><input type="text" style="width:140px" data-pv="${g}" inputmode="numeric" placeholder="자동 계산"></td></tr>`).join('')+
+   '<tr style="font-weight:700;background:#f0f2f6"><td></td><td class="l">합계 (체크한 공종)</td><td id="tCT"></td><td id="tH"></td><td id="tPl"></td><td id="tP"></td><td id="tEV"></td><td id="tPV"></td></tr></tbody>';
+  $$('#pTbl [data-pinc]').forEach(c=>{c.checked=!!S.inc[c.dataset.pinc];c.onchange=()=>{S.inc[c.dataset.pinc]=c.checked;save();refreshProg()}});
+  $$('#pTbl [data-pp]').forEach(i=>{const g=i.dataset.pp;i.value=S.p[g];
+    i.oninput=()=>{S.p[g]=i.value;save();refreshProg()};
+    i.onblur=()=>{if(i.value.trim()===''){S.p[g]='';return}const v=E.num(i.value),c=v===null?0:Math.min(100,Math.max(0,v));i.value=String(c);S.p[g]=String(c);save();refreshProg()}});
+  $$('#pTbl [data-pv]').forEach(i=>{const g=i.dataset.pv;
+    i.oninput=()=>{const v=E.num(i.value);S.pvo[g]=(i.value.trim()===''||v===null)?'':String(v);save();refreshProg()};
+    i.onblur=()=>setTimeout(refreshProg,0)});
+  $('#pAc').value=S.ac===''?'':f(E.num(S.ac));
+  $('#pAc').oninput=()=>{S.ac=$('#pAc').value;save();refreshProg()};
+  $('#pAc').onblur=()=>{const v=acv();$('#pAc').value=v===null?'':f(v)};
+  $('#pAcAuto').checked=S.acAuto;
+  $('#pAcAuto').onchange=()=>{const c=$('#pAcAuto').checked;if(!c){const a=progModel().ac;S.ac=a===null?'':String(a)}S.acAuto=c;save();$('#pAc').value=c?'':(S.ac===''?'':f(E.num(S.ac)));refreshProg()};
+  $$('input[name=pmt]').forEach(r=>{r.checked=r.value===S.method;r.onchange=()=>{S.method=r.value;save();refreshProg()}});
+  $('#pDemo').onclick=()=>{if(!confirm('공정율과 누계 원가에 예시(가상) 값을 채웁니다. 계속할까요?'))return;
+    const demo={'흙막이가시설':90,'관로공사':60,'토공':45,'포장공사':20,'구조물공':35};
+    DATA.gong.forEach(g=>{S.p[g]=String(demo[g]??0);S.inc[g]=true});S.pvo={};S.acAuto=false;
+    const {inc}=progModel();S.ac=String(Math.round(inc.reduce((s,x)=>s+x.h*x.p,0)*1.04/1e6)*1e6);save();renderProg()};
+  $('#pPvReset').onclick=()=>{S.pvo={};save();refreshProg()};
+  $('#tgIn').value=S.tg;$('#tgIn').oninput=()=>{S.tg=$('#tgIn').value;save();refreshProg()};
+  $('#sensIn').value=S.sens;$('#sensIn').oninput=()=>{S.sens=$('#sensIn').value;save();refreshProg()};
+  $('#pCsv').onclick=csvProg;
+  refreshProg();
+}
+function refreshProg(){
+  const {all,inc,r,P,ac}=progModel();
+  const acEl=$('#pAc');acEl.disabled=S.acAuto;if(S.acAuto)acEl.value=ac===null?'':f(ac);
+  $('#pInd').textContent='간접비율: 도급 '+(r.d*100)+'% / 하도급 '+(r.h*100)+'% (전체 합계 탭에서 수정)';
+  all.forEach(x=>{const tr=$('#pTbl tr[data-pg="'+x.g+'"]');tr.className=S.inc[x.g]?'':'unused';
+    const set=(k,v)=>tr.querySelector('[data-o="'+k+'"]').textContent=v;
+    set('ct',f(x.ct));set('h',f(x.h));set('pl',pc(x.ct?(x.ct-x.h)/x.ct:null));set('ev',f(Math.round(x.ct*x.p)));{const pi=tr.querySelector('[data-pv]');pi.classList.toggle('chg',x.pvo!==null);if(document.activeElement!==pi)pi.value=f(x.pv)}});
+  $('#tCT').textContent=f(P.CT);$('#tH').textContent=f(P.BAC);$('#tPl').textContent=pc(P.plan.pr);$('#tP').textContent='종합 '+pc(P.progress);$('#tEV').textContent=f(P.EV);$('#tPV').textContent=f(P.PV);
+  $('#pCT').textContent=f(P.CT)+'원';$('#pProg').textContent='종합 공정율 '+pc(P.progress)+' (도급 총액 가중)';
+  $('#pPlan').textContent=pc(P.plan.pr);$('#pPlan').className='v'+(P.plan.pr<0?' neg':'');$('#pPlanS').textContent='계획 원가 '+f(P.BAC)+'원 · 계획 손익 '+f(P.plan.pa)+'원';
+  const msg=[];
+  if(!inc.length)msg.push('포함된 공종이 없습니다. 아래 표에서 공종을 체크하세요.');
+  $('#pAcNote').textContent=S.acAuto?'자동 입력 중: 체크한 공종의 계획 원가 기준 진행분 합계입니다. 실제 누계 원가를 알면 체크를 풀고 직접 입력하세요.':'체크한 공종 전체의 지금까지 실제 투입 원가(간접비 포함)를 입력하세요.';
+  if(S.acAuto)msg.push('누계 원가를 계획 원가 기준 진행분 합계로 자동 입력한 상태입니다. 이 경우 현재 원가율이 계획과 같다고 보는 것이라 "추세 유지" 방식의 예상 손익률은 계획 손익률과 같게 나옵니다. 실제 원가를 반영하려면 "자동 입력" 체크를 풀고 직접 입력하세요.');
+  if(ac===null)msg.push('현재 전체 누계 원가를 입력하면 현재·예상 손익률이 계산됩니다.');
+  if(inc.some(x=>!x.pset))msg.push('공정율이 비어 있는 공종은 0%로 계산합니다: '+inc.filter(x=>!x.pset).map(x=>x.g).join(', '));
+  if(inc.some(x=>x.R.needN>0))msg.push('단가가 없는 항목이 있어 계약·계획 금액에서 빠졌습니다 ('+inc.filter(x=>x.R.needN>0).map(x=>x.g+' '+x.R.needN+'건').join(', ')+'). 단가를 입력하거나 신규단가를 확정하면 반영됩니다.');
+  if(inc.some(x=>x.pvo!==null))msg.push('계획 원가 기준 진행분을 직접 입력한 공종: '+inc.filter(x=>x.pvo!==null).map(x=>x.g).join(', ')+' — 하도급 총액 × 공정율 대신 입력값을 사용합니다. 근거를 확인해 두세요.');
+  inc.filter(x=>x.pvo!==null&&x.pvo>x.h).forEach(x=>msg.push(x.g+': 계획 원가 기준 진행분이 하도급 총액(계획 원가)보다 큽니다. 입력값을 확인하세요.'));
+  if(ac!==null&&P.EV===0)msg.push('공정율이 모두 0%라 현재 손익률을 계산할 수 없습니다.');
+  if(ac!==null&&S.method==='trend'&&P.PV===0)msg.push('공정율이 0%라 추세 방식의 예상 손익률을 계산할 수 없습니다. 공정율을 입력하거나 "계획대로" 방식을 선택하세요.');
+  $('#pMsg').innerHTML=msg.map(m=>'<div style="background:var(--warnbg);color:var(--warn);border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:13px">'+m+'</div>').join('');
+  if(P.cur){$('#pCur').textContent=pc(P.cur.pr);$('#pCur').className='v'+(P.cur.pr<0?' neg':'');$('#pCurS').textContent='누계 기성 '+f(P.cur.rev)+' − 누계 원가 '+f(P.cur.cost)+' = '+f(P.cur.pa)+'원'}
+  else{$('#pCur').textContent='-';$('#pCur').className='v';$('#pCurS').textContent=ac===null?'누계 원가를 입력하세요':'공정율을 입력하세요'}
+  if(P.est){$('#pEst').textContent=pc(P.est.pr);$('#pEst').className='v'+(P.est.pr<0?' neg':'');$('#pEstS').textContent='예상 최종원가 '+f(P.est.eac)+'원 · 예상 손익 '+f(P.est.pa)+'원 · 계획 대비 '+pp(P.est.diff)}
+  else{$('#pEst').textContent='-';$('#pEst').className='v';$('#pEstS').textContent='입력이 더 필요합니다'}
+  refreshTarget({all,inc,r,P,ac});
+  const rows=[['계획',P.plan.pr],['현재',P.cur?P.cur.pr:null],['예상 최종',P.est?P.est.pr:null],['목표',tgt()]],mx=Math.max(0.1,...rows.map(x=>Math.abs(x[1]||0)));
+  $('#pChart').innerHTML=rows.map(([n,v],i)=>`<div class="row" style="grid-template-columns:130px 1fr 70px"><div>${n} 손익률</div><div class="bars"><div style="height:12px;border-radius:3px;width:${v==null?0:Math.abs(v)/mx*100}%;background:${v!=null&&v<0?'#b42318':['#a6e8c4','#03c75a','#1e1e23','#ff9f1c'][i]}"></div></div><div class="pr ${v!=null&&v<0?'neg':''}">${pc(v)}</div></div>`).join('');
+  $('#pGap').textContent=P.gap!==null&&ac!==null?('누계 원가는 계획 원가 기준 진행분보다 '+f(Math.abs(Math.round(P.gap)))+'원 '+(P.gap>0?'많습니다 (원가 초과 가능성 — 원인은 담당자가 확인).':'적습니다.')):'';
+}
+// ---- 손익 목표율 비교 · 공종별 개선 추천 (규칙 기반: 입력된 수량·단가·공정율에서 계산한 근거 수치로만 제안)
+if(S.tg===undefined)S.tg='12';if(S.sens===undefined)S.sens='3';
+const tgt=()=>{const v=E.num(S.tg);return v===null?null:Math.max(0,v)/100};
+const mu=n=>n==null?'-':(n>=0?'+':'−')+f(Math.abs(Math.round(n)))+'원';
+const LV=[['#e4f5ec','#1a7f4b'],['#fff2d9','#a15c00'],['#fde0b8','#8a4b00'],['#fde8e6','#b42318']];
+function analyzeGong(x,r,t,s){
+  const rows=x.R.rows.filter(q=>q.inA);
+  const profit=x.ct-x.h,pr=x.ct?profit/x.ct:null;
+  const need=Math.round(t*x.ct-profit);               // 목표까지 부족한 손익금액 (양수 = 미달)
+  const ha=x.R.totA.ha,cutAll=Math.round(ha*s*(1+r.h)); // 하도급 단가 s% 절감 시 손익 증가
+  const top=rows.slice().sort((a,b)=>b.ha-a.ha).slice(0,3);
+  const low=rows.filter(q=>q.pr<0.05).sort((a,b)=>a.pr-b.pr).slice(0,3);
+  const miss=x.R.rows.filter(q=>q.used&&(q.status==='need'||q.status==='partial'));
+  return{g:x.g,ct:x.ct,h:x.h,profit,pr,need,cutAll,cutPP:x.ct?cutAll/x.ct:null,ind1:Math.round(ha*0.01),top,low,miss,share:x.ct,usedN:x.R.usedN,pvo:x.pvo!==null};
+}
+function refreshTarget(m){
+  const {inc,r,P}=m,t=tgt(),s=Math.max(0,E.num(S.sens)??0)/100,box=$('#tgBox'),rec=$('#recBox');
+  if(t===null){box.innerHTML='<div class="note">목표 손익률을 입력하면 비교 결과가 나옵니다.</div>';rec.innerHTML='';return}
+  const hasEst=!!P.est,pr=hasEst?P.est.pr:P.plan.pr,basis=hasEst?'예상 최종':'계획',C=P.CT,Ec=hasEst?P.est.eac:P.BAC;
+  const diff=pr==null?null:pr-t;
+  let lvl=0,txt='비교할 수 없음';
+  if(diff!==null){if(diff>=0){lvl=0;txt='목표 달성 예상'}else if(diff>=-0.01){lvl=1;txt='목표 근접 (소폭 미달)'}else if(diff>=-0.03){lvl=2;txt='목표 미달 (주의)'}else{lvl=3;txt='목표 크게 미달 (위험)'}}
+  const short=C?Math.round(t*C-(C-Ec)):0;
+  const lines=[];
+  lines.push('<b>'+basis+' 손익률 '+pc(pr)+'</b>는 목표 '+pc(t)+'보다 '+(diff>=0?pp(diff)+' 높습니다':pp(Math.abs(diff)).replace('+','')+' 낮습니다')+' (손익금액 기준 '+(short>0?f(short)+'원 부족':f(Math.abs(short))+'원 여유')+').');
+  if(P.cur&&P.plan.pr!=null){const d=P.cur.pr-P.plan.pr;lines.push('현재 손익률 '+pc(P.cur.pr)+'는 계획 '+pc(P.plan.pr)+'보다 '+(d>=0?pp(d)+' 높아 계획 수준 이상입니다.':pp(Math.abs(d)).replace('+','')+' 낮아 원가 관리가 필요합니다.'))}
+  if(!hasEst)lines.push('공정율과 누계 원가가 입력되면 예상 최종 손익률로 다시 비교합니다. 지금은 계획(수량·단가) 기준입니다.');
+  if(short>0&&Ec>0){const rate=short/Ec,inc_=(1-t)>0?Math.round((Ec-(1-t)*C)/(1-t)):null;lines.push('목표 달성에 필요한 개선: <b>원가 약 '+(rate*100).toFixed(1)+'% ('+f(short)+'원) 절감</b>'+(inc_?' 또는 계약금액 '+f(inc_)+'원 증액(설계변경 등)':'')+' 또는 두 방법의 조합.')}
+  const rowsT=[['목표 손익률',t,null],['계획',P.plan.pr,P.BAC?P.plan.pa:null],['현재 (누계 기성 기준)',P.cur?P.cur.pr:null,P.cur?P.cur.pa:null],['예상 최종',hasEst?P.est.pr:null,hasEst?P.est.pa:null]];
+  box.innerHTML='<div style="background:'+LV[lvl][0]+';color:'+LV[lvl][1]+';border-radius:8px;padding:10px 14px;font-weight:700;font-size:16px;margin-bottom:8px">현재 상태: '+txt+'</div>'+
+   '<ul style="margin:0 0 10px;padding-left:18px">'+lines.map(l=>'<li style="margin:3px 0">'+l+'</li>').join('')+'</ul>'+
+   '<div class="tw" style="max-height:none"><table><thead><tr><th class="l">구분</th><th>손익률</th><th>목표 대비</th><th>손익금액</th></tr></thead><tbody>'+
+   rowsT.map(([n,v,a],i)=>'<tr><td class="l">'+n+'</td><td><b>'+pc(v)+'</b></td><td class="'+(i&&v!=null&&v<t?'neg':'')+'">'+(i&&v!=null?pp(v-t):'-')+'</td><td>'+(a==null?'-':f(Math.round(a))+'원')+'</td></tr>').join('')+'</tbody></table></div>';
+  // 공종별 개선 추천
+  const an=inc.map(x=>analyzeGong(x,r,t,s)).sort((a,b)=>b.need-a.need||b.h-a.h);
+  if(!an.length){rec.innerHTML='<div class="note">포함된 공종이 없습니다.</div>';return}
+  const sp=(s*100).toString().replace(/\.0$/,'');
+  const cards=an.map((a,i)=>{
+    const items=[];
+    if(a.need>0)items.push('계획 기준 손익률 <b>'+(a.pr*100).toFixed(2)+'%</b>로 목표 '+(t*100).toFixed(2)+'%보다 낮고 <b>'+f(a.need)+'원 부족</b>합니다. 하도급 단가를 '+sp+'% 줄이면 '+mu(a.cutAll)+'(손익률 '+pp(a.cutPP)+')'+(a.cutAll>=a.need?'로 목표를 넘길 수 있습니다.':'이나 목표에는 '+f(a.need-a.cutAll)+'원이 더 필요합니다.'));
+    else items.push('계획 기준 손익률 <b>'+pc(a.pr)+'</b>로 목표를 '+f(-a.need)+'원 넘습니다. 현재 수준을 지키는 관리가 우선입니다.');
+    if(a.top.length)items.push('하도급 금액이 큰 항목부터 단가 재협상·공법 대안을 검토하세요: '+a.top.map(q=>q.name+' ('+f(q.ha)+'원, '+sp+'% 절감 시 '+mu(q.ha*s*(1+r.h))+')').join(' / '));
+    if(a.low.length)items.push('손익률이 낮은 항목: '+a.low.map(q=>q.name+' '+pc(q.pr)).join(', ')+' — 하도급 단가 재협상, 수량·규격 재확인, 도급 단가 보정 가능성을 확인하세요.');
+    if(a.ind1>0)items.push('하도급 간접비율을 1%p 낮추면 '+mu(a.ind1)+'입니다.');
+    if(a.miss.length)items.push('단가가 없는 항목 '+a.miss.length+'건('+a.miss.map(q=>q.name).join(', ')+')은 합계에 빠져 있습니다. 견적을 확보해 단가를 확정하면 손익이 달라질 수 있습니다.');
+    if(a.pvo)items.push('계획 원가 기준 진행분을 직접 입력한 공종입니다. 입력 근거를 확인해 두세요.');
+    const tag=a.need>0?(i===0?['우선 개선','#fde8e6','#b42318']:['개선 필요','#fff2d9','#a15c00']):['목표 충족','#e4f5ec','#1a7f4b'];
+    return '<div class="cand"><h3>'+(i+1)+'. '+a.g+' <span class="st" style="background:'+tag[1]+';color:'+tag[2]+'">'+tag[0]+'</span> <span class="note">도급 총액 '+f(a.ct)+'원 · 계획 손익 '+f(a.profit)+'원 · 입력 '+a.usedN+'항목</span></h3><ul style="margin:6px 0 0;padding-left:18px">'+items.map(x=>'<li style="margin:3px 0">'+x+'</li>').join('')+'</ul></div>'}).join('');
+  const sumCut=an.reduce((z,a)=>z+a.cutAll,0);
+  rec.innerHTML='<div class="note" style="margin-bottom:8px">우선순위는 목표까지 부족한 손익금액이 큰 공종 순입니다. 공종별 비교는 수량·단가로 계산한 <b>계획 기준</b>이며(공종별 실제 원가는 입력되지 않음), 전체 상태 판정은 위의 '+basis+' 기준입니다. 모든 공종에서 하도급 단가를 '+sp+'% 줄이면 합계 손익이 '+mu(sumCut)+'입니다.</div>'+cards+
+   '<div class="note">※ 규칙 기반 제안입니다. 단가 협상·공법 변경의 타당성, 수량의 정확성, 원인 판단은 공무담당자 → 공무팀장 → 현장소장이 결정합니다.</div>';
+}
+function csvProg(){
+  const {all,P,r,ac}=progModel(),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const L=[['공종별 예상 손익 (공정율·누계 원가 반영)'],['예상 최종원가 산정',S.method==='trend'?'현재 원가율 추세 유지':'남은 공사는 계획 원가대로'],['도급 간접비율',(r.d*100)+'%'],['하도급 간접비율',(r.h*100)+'%'],
+   ['계약(도급) 총액',P.CT],['계획 원가(하도급 총액)',P.BAC],['계획 손익률',pc(P.plan.pr)],['종합 공정율',pc(P.progress)],['누계 기성',P.EV],['현재 전체 누계 원가',ac??''],['누계 원가 입력 방식',S.acAuto?'계획 원가 기준 진행분 합계로 자동 입력':'직접 입력'],['현재 손익률',P.cur?pc(P.cur.pr):''],
+   ['예상 최종원가',P.est?P.est.eac:''],['예상 최종 손익금액',P.est?P.est.pa:''],['예상 최종 손익률',P.est?pc(P.est.pr):''],['계획 대비',P.est?pp(P.est.diff):''],['손익 목표율',tgt()==null?'':pc(tgt())],['목표 대비 %p ('+(P.est?'예상 최종':'계획')+' 기준)',tgt()==null?'':pp((P.est?P.est.pr:P.plan.pr)-tgt())],['확인란','작성:'+S.sign.w+' / 검토:'+S.sign.r+' / 승인:'+S.sign.a],[],
+   ['공종','포함','도급 총액','하도급 총액','공정율(%)','누계 기성','계획 원가 기준 진행분','진행분 직접입력']];
+  all.forEach(x=>L.push([x.g,S.inc[x.g]?'Y':'N',x.ct,x.h,S.p[x.g]===''?'':S.p[x.g],Math.round(x.ct*x.p),x.pv,x.pvo!==null?'Y':'N']));
+  const blob=new Blob(['\ufeff'+L.map(x=>x.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='손익_예상손익.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function csvAll(){
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const all=DATA.gong.map(g=>({g,R:run(g)})).filter(x=>S.inc[x.g]);
+  const ir=indR(),da=all.reduce((s,x)=>s+x.R.totA.da,0),ha=all.reduce((s,x)=>s+x.R.totA.ha,0);
+  const w=(d,h)=>{const D=Math.round(d*(1+ir.d)),H=Math.round(h*(1+ir.h));return{D,H,P:D-H,pr:D?(D-H)/D:null,id:Math.round(d*ir.d),ih:Math.round(h*ir.h)}},T=w(da,ha);
+  const L=[['전체 합계 (직접공사비는 단가 확정 항목 기준 A)'],['손익률 식','(도급총액-하도급총액)/도급총액, 총액=직접공사비x(1+간접비율)'],['도급 간접비율',(ir.d*100)+'%'],['하도급 간접비율',(ir.h*100)+'%'],['도급 직접공사비',da],['도급 간접비',T.id],['도급 총액',T.D],['하도급 직접공사비',ha],['하도급 간접비',T.ih],['하도급 총액',T.H],['손익금액',T.P],['합계 손익률(간접 포함)',pc(T.pr)],['직접공사비만 손익률',pc(da?(da-ha)/da:null)],['확인란','작성:'+S.sign.w+' / 검토:'+S.sign.r+' / 승인:'+S.sign.a],[],['공종','도급 직접','도급 간접','도급 총액','하도급 직접','하도급 간접','하도급 총액','손익금액','손익률(간접 포함)','단가 없는 항목']];
+  all.forEach(({g,R})=>{const I=w(R.totA.da,R.totA.ha);L.push([g,R.totA.da,I.id,I.D,R.totA.ha,I.ih,I.H,I.P,pc(I.pr),R.needN])});
+  L.push([],['공종','공정그룹','코드','품명','규격','단위','수량','도급단가','도급금액','하도급단가','하도급금액','손익률','상태','변경 사유']);
+  all.forEach(({g,R})=>R.rows.filter(r=>r.used).forEach(r=>L.push([g,r.group,r.code,r.name,r.spec,r.unit,r.qty,r.dp??'',r.da??'',r.sp??'',r.ha??'',r.pr!=null?(r.pr*100).toFixed(1)+'%':'',STL[r.status],r.note])));
+  const blob=new Blob(['\ufeff'+L.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='손익_전체합계.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+// ---- CSV
+$('#bCsv').onclick=()=>{
+  const g=S.cur,R=run(g),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const L=[[`공종`,g],['손익률 식','(도급금액-하도급금액)/도급금액'],['도급금액(A)',R.totA.da],['하도급금액(A)',R.totA.ha],['손익금액(A)',R.totA.pa],['손익률(A)',pc(R.totA.pr)],['손익률(B 참고)',pc(R.totB.pr)],['확인란',`작성:${S.sign.w} / 검토:${S.sign.r} / 승인:${S.sign.a}`],[],['공정그룹','코드','품명','규격','단위','수량','도급단가','도급금액','하도급단가','하도급금액','손익률','상태','변경 사유']];
+  R.rows.filter(r=>r.used).forEach(r=>L.push([r.group,r.code,r.name,r.spec,r.unit,r.qty,r.dp??'',r.da??'',r.sp??'',r.ha??'',r.pr!=null?(r.pr*100).toFixed(1)+'%':'',STL[r.status],r.note]));
+  L.push([],['확인할 항목']);R.issues.forEach(i=>L.push([i.type,i.target,i.text,i.who]));
+  const blob=new Blob(['\ufeff'+L.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`손익_${g}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('#srcNote').textContent='데이터: 가상(교육용) 표준내역 '+DATA.gong.reduce((s,g)=>s+DATA.items[g].length,0)+'항목, 표준시장단가는 신규단가 후보에만 사용. 실제 현장·협력사·계약단가와 무관합니다.';
+buildTable();update();
+window.__app={S,run,DATA};
+})();
+</script>
+</body>
+</html>
