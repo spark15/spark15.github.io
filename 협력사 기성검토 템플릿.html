@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>협력사 기성서류 검토 대시보드</title>
+<style>
+.viz-root{color-scheme:light;--bg:#f6f7f9;--surface-1:#ffffff;--surface-2:#f0f2f5;--line:#e1e4e8;--text-primary:#191919;--text-secondary:#666666;--accent:#257de0;--bar:#257de0;--series-2:#f47230;--good:#0aac23;--good-text:#006c10;--warning:#fbb315;--warn-text:#8a5a00;--critical:#dc3c3d;--crit-text:#b42324;--chip:#eef4fd}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--bg:#111111;--surface-1:#191919;--surface-2:#222222;--line:#333333;--text-primary:#efefef;--text-secondary:#9c9c9c;--accent:#338ced;--bar:#338ced;--series-2:#e76624;--good-text:#0aac23;--warn-text:#fbb315;--crit-text:#eb6263;--chip:#1e2a3a}}
+:root[data-theme="dark"] .viz-root{color-scheme:dark;--bg:#111111;--surface-1:#191919;--surface-2:#222222;--line:#333333;--text-primary:#efefef;--text-secondary:#9c9c9c;--accent:#338ced;--bar:#338ced;--series-2:#e76624;--good-text:#0aac23;--warn-text:#fbb315;--crit-text:#eb6263;--chip:#1e2a3a}
+*{box-sizing:border-box}
+body{margin:0}
+.viz-root{min-height:100vh;background:var(--bg);color:var(--text-primary);font:14px/1.55 "Pretendard","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 24px;background:var(--surface-1);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0 12px 0 0}
+header .sp{flex:1}
+select,input[type=search],button{font:inherit;color:var(--text-primary);background:var(--surface-1);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+button{cursor:pointer}button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+main{max-width:1400px;margin:0 auto;padding:20px 24px 60px}
+.banner{background:var(--chip);border-radius:10px;padding:10px 14px;color:var(--text-secondary);font-size:13px;margin-bottom:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px}
+.tile{background:var(--surface-1);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.tile .k{color:var(--text-secondary);font-size:12px}.tile .v{font-size:24px;font-weight:700;margin-top:2px}.tile .s{font-size:12px;color:var(--text-secondary)}
+.grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;margin-bottom:18px}
+@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--surface-1);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}
+.card h2{font-size:15px;margin:0 0 10px}.card h3{font-size:14px;margin:18px 0 8px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--text-secondary);font-weight:600;white-space:nowrap;background:var(--surface-2);position:sticky;top:0}
+td.num,th.num{text-align:right}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--surface-2)}tr.sel td{background:var(--chip)}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.b-ok{color:var(--good-text)}.b-bad{color:var(--crit-text)}.b-unk{color:var(--warn-text)}
+.cell{text-align:center;font-size:12px;font-weight:600;white-space:nowrap}
+.bars .row{display:grid;grid-template-columns:110px 1fr 120px;align-items:center;gap:8px;padding:5px 0;cursor:default}
+.bars .track{height:16px;position:relative}
+.bars .fill{height:14px;background:var(--bar);border-radius:0 4px 4px 0}
+.bars .fill.prog{height:8px;margin-top:2px;background:var(--series-2)}
+.bars .track{height:auto!important}
+.bars .row:hover .fill{filter:brightness(1.1)}
+.bars .over{color:var(--crit-text);font-weight:600}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--text-secondary);margin:0 0 6px}
+.legend i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.bars .lab{font-size:13px}.bars .val{font-size:12px;color:var(--text-secondary);text-align:right}
+.tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.12);display:none;z-index:20}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.scroll{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.ai{background:var(--surface-2);border-left:3px solid var(--accent);padding:10px 12px;border-radius:6px;white-space:pre-wrap}
+.muted{color:var(--text-secondary);font-size:12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.empty{padding:40px;text-align:center;color:var(--text-secondary)}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--text-secondary);margin-top:16px}
+.drop.on{border-color:var(--accent);color:var(--accent)}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent)}
+.sign td{height:34px}
+@media print{header,.filters,.tabs,.noprint,.drop,.tiles,.grid2{display:none!important}.card{border:none}.scroll{max-height:none;overflow:visible;border:none}.viz-root{background:#fff}}
+</style>
+</head>
+<body>
+<div class="viz-root">
+<header>
+  <h1>🏗️ 협력사 기성서류 검토</h1>
+  <label class="muted">기준월 <select id="month"></select></label>
+  <span class="sp"></span>
+  <label class="muted" title="검토자 이름은 이 PC 브라우저에만 저장됩니다">검토자 <input id="reviewer" type="search" placeholder="직책 또는 이름" style="width:130px"></label>
+  <button id="exportCsv" title="사람 확인 체크 상태를 CSV로 저장">확인현황 CSV</button>
+  <button id="theme" title="화면 밝기 전환">🌓</button>
+</header>
+<main>
+  <div class="banner">이 화면은 AI 에이전트가 만든 <b>검토 초안</b>입니다. 수치는 규칙 스크립트 결과이고 <b>[AI 초안]</b> 문장만 AI가 작성했습니다.
+    기성금액 확정·잠정VO 발급·협력사 회신 발송은 결재권자가 결정합니다. 외부 서버 연결 없이 이 PC에서만 동작합니다.</div>
+  <div id="app"></div>
+  <div class="drop noprint" id="drop">다른 달 결과를 보려면 <b>output/기준월/</b> 폴더의 <code>*.json</code> 파일들을 여기로 끌어다 놓으세요 (브라우저 안에서만 읽음)</div>
+</main>
+<div class="tip" id="tip"></div>
+</div>
+<script src="data/results.js"></script>
+<script>
+(function(){
+"use strict";
+const DATA = (window.GISEONG_DATA && window.GISEONG_DATA.months) ? window.GISEONG_DATA : {months:{}};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const won = n => (Number(n)||0).toLocaleString("ko-KR");
+const eok = n => (Number(n)/1e8).toLocaleString("ko-KR",{maximumFractionDigits:1}) + "억";
+const CHECKS = ["①","②","③","④","⑤","⑥","⑦","⑧","⑨","⑩"];
+const state = {month:null, vendor:null, fCheck:"", fVerdict:"", q:"", tab:"지적"};
+
+// ---------- 저장(이 PC 브라우저에만)
+const LS = "giseong-review-v1";
+const store = JSON.parse(localStorage.getItem(LS) || "{}");
+const save = () => localStorage.setItem(LS, JSON.stringify(store));
+const key = (m,v,no) => m+"|"+v+"|"+no;
+$("#reviewer").value = store.__reviewer || "";
+$("#reviewer").addEventListener("change", e => {store.__reviewer = e.target.value; save();});
+
+// ---------- 테마
+$("#theme").onclick = () => {
+  const r = document.documentElement, cur = r.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  r.dataset.theme = cur === "dark" ? "light" : "dark";
+};
+
+// ---------- 기준월
+function months(){ return Object.keys(DATA.months).sort().reverse(); }
+function fillMonths(){
+  const sel = $("#month"); sel.innerHTML = months().map(m => `<option>${esc(m)}</option>`).join("");
+  if (!state.month || !DATA.months[state.month]) state.month = months()[0] || null;
+  sel.value = state.month || "";
+}
+$("#month").onchange = e => {state.month = e.target.value; state.vendor = null; render();};
+
+const badge = v => v==="적합"||v==="✅" ? `<span class="badge b-ok">✓ 적합</span>` :
+  v==="부적합"||v==="보완요청" ? `<span class="badge b-bad">✕ ${esc(v)}</span>` : `<span class="badge b-unk">! ${esc(v)}</span>`;
+
+// ---------- 렌더
+function render(){
+  const app = $("#app");
+  const M = DATA.months[state.month];
+  if (!M){ app.innerHTML = `<div class="card empty">결과가 없습니다. <code>/giseong-review 2026-11</code> 실행 후 <code>export_web.py</code> 로 갱신하거나, 아래에 JSON 파일을 끌어다 놓으세요.</div>`; return; }
+  const V = M.vendors;
+  const sum = (f) => V.reduce((a,v)=>a+f(v),0);
+  const verifyOk = M.검증보고 ? !/❌/.test(M.검증보고.split("## 상세")[0]) : null;
+  const tiles = [
+    ["검토 협력사", V.length+"개사", V.map(v=>v.협력사).join(" · ")],
+    ["누계기성 합계", eok(sum(v=>v.요약.누계기성금액)), `누계기성률 ${(sum(v=>v.요약.누계기성금액)/sum(v=>v.요약.계약금액)*100).toFixed(2)}% · 계약 ${eok(sum(v=>v.요약.계약금액))}`],
+    ["금회기성 합계", eok(sum(v=>v.요약.금회기성금액)), won(sum(v=>v.요약.금회기성금액))+"원 (VAT 별도)"],
+    ["지적 (부적합·미확인)", (sum(v=>v.요약.부적합건수)+sum(v=>v.요약.미확인건수))+"건", `부적합 ${sum(v=>v.요약.부적합건수)} · 미확인 ${sum(v=>v.요약.미확인건수)}`],
+    ["잠정VO 발급 요청", sum(v=>v.요약.잠정VO요청건수)+"건", "계약수량 초과"],
+    ["기성 종합판정", (()=>{const n=V.filter(v=>v.종합판정!=="적합").length; return n? `재검토 ${n}개사` : "적합";})(),
+      `보완요청 ${V.filter(v=>v.종합판정==="보완요청").length} · 확인 필요 ${V.filter(v=>v.종합판정==="확인 필요").length} · 적합 ${V.filter(v=>v.종합판정==="적합").length}`],
+  ];
+  const aiCheck = verifyOk===null ? "" : `<p class="muted" style="margin:-8px 0 14px">AI 결과서 자체검증(재현성·숫자 추적·금지 표현·결재란): ${verifyOk?"이상 없음":"확인 필요"} — 결과서가 원본대로 만들어졌는지에 대한 검증이며, 기성 적합 판정이 아닙니다.</p>`;
+  let h = `<div class="tiles">${tiles.map(t=>`<div class="tile"><div class="k">${esc(t[0])}</div><div class="v">${esc(t[1])}</div><div class="s">${esc(t[2])}</div></div>`).join("")}</div>` + aiCheck;
+
+  // 협력사 표 + 막대
+  const max = Math.max(...V.map(v=>v.요약.계약금액), 1);
+  h += `<div class="grid2"><div class="card"><h2>협력사별 판정 <span class="muted">(행을 누르면 상세)</span></h2><div class="scroll" style="max-height:none"><table>
+    <thead><tr><th>협력사</th><th>공종</th><th class="num">누계기성(원)</th><th class="num">기성률</th><th class="num">금회기성(원)</th><th class="num">부적합</th><th class="num">미확인</th><th class="num">잠정VO</th><th>종합판정</th></tr></thead><tbody>
+    ${V.map(v=>`<tr class="click ${state.vendor===v.폴더?"sel":""}" data-v="${esc(v.폴더)}"><td><b>${esc(v.협력사)}</b></td><td>${esc(v.공종)}</td><td class="num"><b>${won(v.요약.누계기성금액)}</b></td><td class="num">${v.요약.누계기성률}%</td><td class="num">${won(v.요약.금회기성금액)}</td>
+      <td class="num">${v.요약.부적합건수}</td><td class="num">${v.요약.미확인건수}</td><td class="num">${v.요약.잠정VO요청건수}</td><td>${badge(v.종합판정)}</td></tr>`).join("")}
+    </tbody></table></div>
+    <h3>누계기성률 vs 실적공정률 <span class="muted">(회색 바탕 = 계약금액 규모)</span></h3>
+    <div class="legend"><span><i style="background:var(--bar)"></i>누계기성률</span><span><i style="background:var(--series-2)"></i>실적공정률</span><span>❌ = 기성률 &gt; 공정률 (과기성)</span></div>
+    <div class="bars">${V.map(v=>{const g=v.요약.누계기성률, p=v.요약.실적공정률, over=p!=null && g>p;
+      return `<div class="row" data-tip="${esc(v.협력사)}: 누계기성 ${won(v.요약.누계기성금액)}원 / 계약 ${won(v.요약.계약금액)}원 · 누계기성률 ${g}% · 실적공정률 ${p==null?"미확인":p+"%"}${v.요약.계획공정률!=null?" (계획 "+v.요약.계획공정률+"%)":""} · 금회기성 ${won(v.요약.금회기성금액)}원"><div class="lab">${esc(v.협력사)}</div><div class="track" style="background:var(--surface-2);border-radius:0 4px 4px 0;width:${(v.요약.계약금액/max*100).toFixed(1)}%"><div class="fill" style="width:${g.toFixed(1)}%"></div>${p==null?"":`<div class="fill prog" style="width:${Math.min(p,100).toFixed(1)}%"></div>`}</div><div class="val">${eok(v.요약.누계기성금액)}<br><span class="${over?"over":""}">${over?"❌ ":""}${g}% / ${p==null?"미확인":p+"%"}</span></div></div>`;}).join("")}</div>
+  </div>`;
+  // 점검 매트릭스
+  h += `<div class="card"><h2>점검 항목별 결과</h2><table><thead><tr><th>점검</th>${V.map(v=>`<th class="cell">${esc(v.협력사.replace("(가상)",""))}</th>`).join("")}</tr></thead><tbody>
+    ${CHECKS.map(c=>{ const name = (V[0].점검.find(x=>x.id===c)||{}).이름||"";
+      return `<tr><td><b>${c}</b> <span class="muted">${esc(name)}</span></td>${V.map(v=>{const x=v.점검.find(y=>y.id===c)||{};
+        const t = x.판정==="적합"?`<span class="b-ok">✓ 없음</span>`:x.판정==="부적합"?`<span class="b-bad">✕ ${x.부적합}${x.미확인?` / !${x.미확인}`:""}</span>`:`<span class="b-unk">! ${x.미확인}</span>`;
+        return `<td class="cell click" data-v="${esc(v.폴더)}" data-c="${c}" data-tip="${esc(v.협력사)} ${c}: 대상 ${won(x.대상건수)}건 · 부적합 ${x.부적합} · 미확인 ${x.미확인}">${t}</td>`;}).join("")}</tr>`;}).join("")}
+    </tbody></table><p class="muted">✓ 없음 = 지적 없음 · ✕ 부적합 건수 · ! 미확인 건수. ①은 필수 입력 파일(협력사 8종 + 현장공통 9종)이 모두 있는지입니다. 칸을 누르면 해당 지적만 봅니다.</p>
+    ${M.총평 && M.총평.총평 ? `<h3>전체 총평</h3><div class="ai">${esc(M.총평.총평)}</div>`:""}
+  </div></div>`;
+
+  // 상세
+  const v = V.find(x=>x.폴더===state.vendor);
+  if (v) h += detail(v);
+  else h += `<div class="card empty">위 표에서 협력사를 선택하면 지적사항·잠정VO 알람·회신 문구·결재란을 볼 수 있습니다.</div>`;
+  app.innerHTML = h;
+  bind();
+}
+
+function detail(v){
+  const m = state.month, op = v.의견 || {};
+  const done = v.지적.filter(f=>store[key(m,v.폴더,f.no)]?.ok).length;
+  let h = `<div class="card" id="detail"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><h2 style="margin:0">${esc(v.협력사)} · ${esc(v.기준월)} 검토결과서</h2>${badge(v.종합판정)}
+    <span class="muted">누계기성 ${won(v.요약.누계기성금액)}원 (${v.요약.누계기성률}%) · 금회기성 ${won(v.요약.금회기성금액)}원 · 원본 대조 완료 ${done}/${v.지적.length}</span><span style="flex:1"></span><button class="noprint" id="print">🖨️ 결과서 인쇄</button></div>
+    <h3>종합의견</h3><div class="ai">${op.종합의견?esc(op.종합의견.startsWith("[AI 초안]")?op.종합의견:"[AI 초안] "+op.종합의견):"(AI 의견 작성 대기)"}</div>
+    <div class="tabs noprint">${["지적","잠정VO","참고·비고","회신 문구","결재란"].map(t=>`<button data-tab="${t}" class="${state.tab===t?"on":""}">${t}${t==="지적"?` (${v.지적.length})`:t==="잠정VO"?` (${v.잠정VO요청.length})`:""}</button>`).join("")}</div>`;
+  if (state.tab==="지적"){
+    const F = v.지적.filter(f=>(!state.fCheck||f.점검===state.fCheck)&&(!state.fVerdict||f.판정===state.fVerdict)&&
+      (!state.q || JSON.stringify(f).toLowerCase().includes(state.q.toLowerCase())));
+    h += `<div class="filters"><select id="fCheck"><option value="">전체 점검</option>${CHECKS.map(c=>`<option ${state.fCheck===c?"selected":""}>${c}</option>`).join("")}</select>
+      <select id="fVerdict"><option value="">전체 판정</option>${["부적합","미확인"].map(x=>`<option ${state.fVerdict===x?"selected":""}>${x}</option>`).join("")}</select>
+      <input type="search" id="q" placeholder="품목코드·내용 검색" value="${esc(state.q)}"><span class="muted">${F.length}건 표시 · 체크 = 공무 담당 원본 대조 완료 (이 PC에 저장)</span></div>
+      <div class="scroll"><table><thead><tr><th>대조</th><th>No</th><th>점검</th><th>판정</th><th>대상</th><th>품명·규격</th><th>구역</th><th>내용</th><th class="num">청구값</th><th class="num">확인값</th><th class="num">차이</th><th>조치요청</th><th>근거</th><th>메모</th></tr></thead><tbody>
+      ${F.map(f=>{const s=store[key(m,v.폴더,f.no)]||{};return `<tr><td><input type="checkbox" data-no="${f.no}" ${s.ok?"checked":""} title="원본 대조 완료"></td><td>${f.no}</td><td>${f.점검}</td><td>${badge(f.판정)}</td><td><b>${esc(f.대상)}</b></td>
+        <td>${esc(f.품명)} <span class="muted">${esc(f.규격)}</span></td><td>${esc(f.구역)}</td><td>${esc(f.내용)}</td><td class="num">${esc(f.청구값)}</td><td class="num">${esc(f.확인값)}</td><td class="num">${esc(f.차이)}</td>
+        <td>${esc(f.조치요청)}</td><td class="muted">${esc(f.근거)}</td><td><input type="search" data-memo="${f.no}" value="${esc(s.memo||"")}" placeholder="메모" style="width:120px"></td></tr>`;}).join("") || `<tr><td colspan="14" class="empty">해당 지적 없음</td></tr>`}
+      </tbody></table></div>`;
+  } else if (state.tab==="잠정VO"){
+    h += v.잠정VO요청.length ? `<p class="muted">계약수량 초과분은 변경계약 요청이 아니라 <b>잠정VO 발급 요청</b> 대상입니다. 발급 여부는 공무팀장·현장소장이 판단합니다.</p>
+      <div class="scroll"><table><thead><tr><th>구분</th><th>품목코드</th><th>품명·규격</th><th>단위</th><th class="num">계약수량</th><th class="num">기발급 잠정VO</th><th class="num">누계기성수량</th><th class="num">초과수량</th><th class="num">합계단가</th><th class="num">초과금액(참고)</th><th>근거</th></tr></thead><tbody>
+      ${v.잠정VO요청.map(x=>`<tr><td>${badge(x.구분)}</td><td><b>${esc(x.품목코드)}</b></td><td>${esc(x.품명)} <span class="muted">${esc(x.규격)}</span></td><td>${esc(x.단위)}</td><td class="num">${esc(x.계약수량)}</td><td class="num">${esc(x.잠정VO수량)} ${esc(x.잠정VO번호)}</td><td class="num">${esc(x.누계기성수량)}</td><td class="num">${esc(x.초과수량)}</td><td class="num">${esc(x.합계단가)}</td><td class="num">${esc(x.초과금액_참고)}</td><td class="muted">${esc(x.근거)}</td></tr>`).join("")}</tbody></table></div>`
+      : `<div class="empty">잠정VO 발급 요청 대상 없음</div>`;
+  } else if (state.tab==="참고·비고"){
+    h += `<h3>참고 (적합 처리했으나 알려 둘 사항)</h3>${v.참고.length?`<table><thead><tr><th>점검</th><th>대상</th><th>구역</th><th>내용</th></tr></thead><tbody>${v.참고.map(n=>`<tr><td>${n.점검}</td><td>${esc(n.대상)}</td><td>${esc(n.구역||"")}</td><td>${esc(n.내용)}</td></tr>`).join("")}</tbody></table>`:`<p class="muted">없음</p>`}
+      <h3>비고란 확인 필요 (AI 해석 · 판정 아님)</h3>${v.AI검토대상.length?`<table><thead><tr><th>파일·행</th><th>대상</th><th>구역</th><th>비고 원문</th><th>해석 [AI 초안]</th></tr></thead><tbody>${v.AI검토대상.map(a=>{const r=(op.비고해석||[]).find(x=>x.대상===a.대상&&(x.구역||"")===(a.구역||""));return `<tr><td class="muted">${esc(a.파일)} ${a.행}행</td><td>${esc(a.대상)}</td><td>${esc(a.구역)}</td><td>${esc(a.비고)}</td><td>${r?esc(r.해석):"(작성 대기)"}</td></tr>`;}).join("")}</tbody></table>`:`<p class="muted">없음</p>`}`;
+  } else if (state.tab==="회신 문구"){
+    h += `<p class="muted">협력사 회신 요청 초안입니다. 발송 여부와 문구는 공무 담당이 정합니다.</p><div class="ai" id="reply">${esc(op.회신요청문구||"(작성 대기)")}</div>
+      <p class="noprint"><button id="copy">📋 문구 복사</button></p>`;
+  } else {
+    h += `<table class="sign"><thead><tr><th>구분</th><th>공무 담당 (원본 대조)</th><th>공사팀장 (수량·작업 확인)</th><th>공무팀장 (계약·금액 확인)</th><th>현장소장 (결재)</th></tr></thead>
+      <tbody>${["성명","일자","서명","의견"].map(r=>`<tr><td>${r}</td><td></td><td></td><td></td><td></td></tr>`).join("")}</tbody></table><p class="muted">결재란은 출력 후 자필 서명합니다. AI는 작성하지 않습니다.</p>`;
+  }
+  return h + `</div>`;
+}
+
+// ---------- 이벤트
+function bind(){
+  document.querySelectorAll("tr.click,td.click").forEach(el=>el.onclick=()=>{state.vendor=el.dataset.v; state.fCheck=el.dataset.c||""; state.tab="지적"; render(); $("#detail")?.scrollIntoView({behavior:"smooth"});});
+  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{state.tab=b.dataset.tab; render();});
+  const fc=$("#fCheck"), fv=$("#fVerdict"), q=$("#q");
+  if(fc) fc.onchange=e=>{state.fCheck=e.target.value; render();};
+  if(fv) fv.onchange=e=>{state.fVerdict=e.target.value; render();};
+  if(q) q.oninput=e=>{state.q=e.target.value; clearTimeout(q._t); q._t=setTimeout(()=>{render(); const n=$("#q"); n.focus(); n.setSelectionRange(n.value.length,n.value.length);},250);};
+  document.querySelectorAll("input[data-no]").forEach(c=>c.onchange=e=>{const k=key(state.month,state.vendor,c.dataset.no); store[k]={...(store[k]||{}),ok:e.target.checked,by:store.__reviewer||"",at:new Date().toISOString().slice(0,16).replace("T"," ")}; save(); render();});
+  document.querySelectorAll("input[data-memo]").forEach(c=>c.onchange=e=>{const k=key(state.month,state.vendor,c.dataset.memo); store[k]={...(store[k]||{}),memo:e.target.value}; save();});
+  const p=$("#print"); if(p) p.onclick=()=>window.print();
+  const cp=$("#copy"); if(cp) cp.onclick=()=>{navigator.clipboard.writeText($("#reply").innerText).then(()=>cp.textContent="✔ 복사됨");};
+  const tip=$("#tip");
+  document.querySelectorAll("[data-tip]").forEach(el=>{
+    el.onmousemove=e=>{tip.textContent=el.dataset.tip; tip.style.display="block"; tip.style.left=(e.clientX+12)+"px"; tip.style.top=(e.clientY+12)+"px";};
+    el.onmouseleave=()=>tip.style.display="none";
+  });
+}
+
+// ---------- CSV (확인 현황)
+$("#exportCsv").onclick=()=>{
+  const M=DATA.months[state.month]; if(!M) return;
+  const rows=[["기준월","협력사","No","점검","판정","대상","구역","내용","원본대조완료","확인자","확인시각","메모"]];
+  M.vendors.forEach(v=>v.지적.forEach(f=>{const s=store[key(state.month,v.폴더,f.no)]||{};rows.push([state.month,v.협력사,f.no,f.점검,f.판정,f.대상,f.구역,f.내용,s.ok?"Y":"",s.by||"",s.at||"",s.memo||""]);}));
+  const csv="\ufeff"+rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(",")).join("\r\n");
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download=`기성검토_확인현황_${state.month}.csv`; a.click();
+};
+
+// ---------- 끌어다 놓기 (브라우저 안에서만 읽음)
+const drop=$("#drop");
+["dragover","dragenter"].forEach(t=>document.addEventListener(t,e=>{e.preventDefault(); drop.classList.add("on");}));
+document.addEventListener("dragleave",()=>drop.classList.remove("on"));
+document.addEventListener("drop",async e=>{
+  e.preventDefault(); drop.classList.remove("on");
+  const files=[...e.dataTransfer.files].filter(f=>f.name.endsWith(".json"));
+  const byName={}; for(const f of files){ try{byName[f.name]=JSON.parse(await f.text());}catch(err){} }
+  let added=null;
+  for(const [n,d] of Object.entries(byName)){
+    if(!d||!d.요약||!d.기준월) continue;
+    const M=DATA.months[d.기준월] ||= {vendors:[],총평:{},검증보고:""};
+    d.의견 = byName[n.replace(/\.json$/,"_의견.json")] || d.의견 || {};
+    M.vendors = M.vendors.filter(x=>x.폴더!==d.폴더).concat([d]).sort((a,b)=>a.폴더.localeCompare(b.폴더));
+    added=d.기준월;
+  }
+  if(byName["_전체총평.json"] && added) DATA.months[added].총평=byName["_전체총평.json"];
+  if(added){state.month=added; state.vendor=null; fillMonths(); render();}
+  else alert("검토 결과 JSON(output/기준월/협력사.json)을 찾지 못했습니다.");
+});
+
+fillMonths(); render();
+})();
+</script>
+</body>
+</html>
