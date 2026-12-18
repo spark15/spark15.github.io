@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>인허가 진행현황 취합 대시보드</title>
+<style>
+:root{--bg:#f5f5f5;--card:#fff;--ink:#222;--mute:#6b6b6b;--line:#e0e0e0;--accent:#444;--warn:#b54708;--warnbg:#fff4e5;--err:#b42318;--errbg:#fdecea;--ok:#067647;--okbg:#e8f6ee}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:16px 24px}
+h1{margin:0;font-size:20px}
+.notice{margin-top:6px;color:var(--mute);font-size:13px}
+.banner{margin-top:10px;padding:8px 12px;border-radius:6px;background:var(--warnbg);color:var(--warn);font-size:13px}
+main{padding:20px 24px;max-width:1280px;margin:0 auto}
+.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.bar label{color:var(--mute);font-size:13px}
+input,select,button{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:#fff}
+button{cursor:pointer}button:hover{border-color:var(--accent)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+.card .n{font-size:28px;font-weight:700}.card .l{color:var(--mute);font-size:13px}
+.card.e .n{color:var(--err)}.card.w .n{color:var(--warn)}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:20px}
+h2{margin:0 0 12px;font-size:16px}
+.stages{display:flex;flex-direction:column;gap:6px}
+.sr{display:grid;grid-template-columns:110px 1fr 40px;gap:8px;align-items:center}
+.sb{height:16px;background:#e6e6e6;border-radius:4px;overflow:hidden}.sb i{display:block;height:100%;background:var(--accent)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#fafafa;color:var(--mute);font-weight:600;cursor:pointer;white-space:nowrap;user-select:none}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;margin:1px 2px 1px 0}
+.t-누락,.t-불일치,.t-중복{background:var(--errbg);color:var(--err)}
+.t-기한임박,.t-미매핑{background:var(--warnbg);color:var(--warn)}
+.src{color:var(--mute);font-size:12px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.over{background:var(--errbg);color:var(--err)}
+@keyframes warnblink{0%,100%{background:var(--err);color:#fff;box-shadow:0 0 0 0 rgba(180,35,24,.6)}50%{background:var(--errbg);color:var(--err);box-shadow:0 0 0 5px rgba(180,35,24,0)}}
+@keyframes alertpulse{0%,100%{box-shadow:0 0 0 0 rgba(212,28,28,.55),inset 0 0 0 0 rgba(212,28,28,0);background:#fff0ef}50%{box-shadow:0 0 14px 4px rgba(212,28,28,.45),inset 0 0 12px 0 rgba(212,28,28,.18);background:#ffd9d6}}
+@keyframes alertshake{0%,86%,100%{transform:translateX(0)}88%{transform:translateX(-3px)}92%{transform:translateX(3px)}96%{transform:translateX(-2px)}}
+#unpct.alert,#finepct.alert,#accpct.alert{border:2px solid #d41c1c;animation:alertpulse 1.3s ease-in-out infinite,alertshake 3s ease-in-out infinite;position:relative}
+@keyframes numglow{0%,100%{color:#ff0000;text-shadow:0 0 2px rgba(255,0,0,.9),0 0 10px rgba(255,0,0,.7),0 0 22px rgba(255,0,0,.5);transform:scale(1.08)}50%{color:#8b0000;text-shadow:none;transform:scale(1)}}
+#unpct.alert .n,#finepct.alert .n,#accpct.alert .n,#penalty .amt,.card.w .n,.card.e .n{color:#e00000!important;font-weight:900;display:inline-block;animation:numglow .9s ease-in-out infinite}
+#unpct.alert .n,#finepct.alert .n,#accpct.alert .n{font-size:38px}
+#unpct.alert .l:first-child,#finepct.alert .l:first-child,#accpct.alert .l:first-child{color:#b42318;font-weight:700}
+#unpct.alert .l:first-child::before,#finepct.alert .l:first-child::before,#accpct.alert .l:first-child::before{content:"⚠ "}
+.card.alert{border:2px solid #d41c1c;animation:alertpulse 1.3s ease-in-out infinite,alertshake 3s ease-in-out infinite}
+.card.alert .l{color:#b42318;font-weight:700}
+.card.alert .l::before{content:"⚠ "}
+#sfAcc .hot{color:#e00000;font-weight:900;display:inline-block;animation:numglow .9s ease-in-out infinite}
+.tag.over{font-weight:700;border:1px solid var(--err);animation:warnblink 1.1s ease-in-out infinite}
+#overdue tr:not(:first-child){background:#fff6f5}
+#overdue section,#overdue{border-color:var(--err)}
+#overdue h2{color:var(--err)}
+@media (prefers-reduced-motion:reduce){.tag.over{animation:none;background:var(--err);color:#fff}}.ml td:first-child{white-space:nowrap}
+.empty{color:var(--mute);padding:16px;text-align:center}
+footer{color:var(--mute);font-size:12px;padding:0 24px 24px;max-width:1280px;margin:0 auto}
+#fab .stage{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+#fabsvg{display:block;width:100%;height:100%;min-height:340px}
+#fab .el{opacity:0;transition:opacity .7s ease,transform .9s ease}#fab .el.on{opacity:1}
+#fab .rise{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0)}#fab .rise.on{transform:scaleY(1)}
+#fab .drop{transform:translateY(-30px)}#fab .drop.on{transform:translateY(0)}
+#dusk{transition:opacity 1.2s ease}
+.jib{transform-box:fill-box;transform-origin:50% 50%;animation:swing 6s ease-in-out infinite alternate}
+@keyframes swing{from{transform:scaleX(1)}to{transform:scaleX(.82)}}
+.fabrow{display:flex;gap:12px;align-items:stretch}.fabmain{flex:1;min-width:0;display:flex;flex-direction:column}#fab .fabmain .stage{flex:1;min-height:0}
+.fabname{font-size:40px;font-weight:700;margin-bottom:4px;text-align:center}
+.fabtoday{text-align:center;font-size:16px;color:var(--muted,#555);margin-bottom:10px}.fabtoday b{color:inherit;font-weight:700}.fabtoday .sep{margin:0 10px;opacity:.5}
+.fabside{width:190px;flex:none;display:flex;flex-direction:column;gap:8px}
+#fabpct,#permpct,#unpct,#finepct,#accpct{border:1px solid var(--line);border-radius:8px;padding:10px;text-align:center}
+#fabpct .n,#permpct .n,#unpct .n,#finepct .n,#accpct .n{font-size:32px;font-weight:700;line-height:1.1}#fabpct .l,#permpct .l,#unpct .l,#finepct .l,#accpct .l{color:var(--mute);font-size:12px}
+#fabpct .pb,#permpct .pb{height:8px;background:#e6e6e6;border-radius:4px;overflow:hidden;margin:6px 0 4px}#fabpct .pb i,#permpct .pb i{display:block;height:100%;background:var(--accent)}
+.fabicons{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin-top:auto;padding-top:6px}
+.fabicons button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 1px;font-size:10px;word-break:keep-all;color:var(--mute);line-height:1.2;position:relative}
+.fabicons button .ic{font-size:15px;line-height:1}
+.fabicons button.mo{border-color:var(--accent)}.fabicons button.mo::after{content:"이달";position:absolute;top:1px;right:2px;font-size:8px;color:var(--accent)}
+.fabicons button.sel{background:var(--accent);color:#fff;border-color:var(--accent)}.fabicons button.sel::after{color:#fff}
+@media(max-width:760px){#fabsvg{height:auto;min-height:0}.fabicons{margin-top:6px}.fabrow{flex-direction:column}.fabside{width:auto;flex-direction:row}.fabside>div{flex:1}.fabicons{grid-template-columns:repeat(auto-fit,minmax(56px,1fr))}}
+#fabcap{margin-top:8px;color:var(--mute);font-size:13px}#fabcap b{color:var(--ink)}
+@media print{.bar,.tabs button:not(.on){display:none}}
+#safety h3{margin:14px 0 8px;font-size:14px}
+.sfgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.sfgrid{grid-template-columns:1fr}}
+.ar{display:grid;grid-template-columns:70px 1fr 90px;gap:8px;align-items:center;margin-bottom:6px}
+.ab{display:flex;height:16px;background:#eee;border-radius:4px;overflow:hidden}
+.ab i{display:block;height:100%}.ab .p{background:#333}.ab .m{background:#999}
+.lg{font-size:12px;color:var(--mute);margin-bottom:8px}.lg b{display:inline-block;width:10px;height:10px;margin:0 4px 0 10px;vertical-align:middle}
+.t-진행{background:var(--warnbg);color:var(--warn)}.t-완료{background:var(--okbg);color:var(--ok)}
+
+#penalty{border-color:var(--err)}#penalty h2{color:var(--err)}
+#penalty .amt{font-weight:700}#penalty .un{color:var(--warn)}
+</style>
+</head>
+<body>
+<header>
+  <h1>인허가 진행현황 취합 대시보드</h1>
+  <div class="notice">AI 초안입니다. 접수일·보완기한·처리 단계는 담당자가 원본과 대조해야 하며, 진행 상태 판단과 보고·발송 승인은 팀장이 합니다.</div>
+  <div class="banner" id="banner"></div>
+</header>
+<main>
+  <section id="fab"><div class="fabname">광주 P1 FAB동 건축공사</div><div class="fabtoday" id="fabtoday"></div><div class="fabrow"><div class="fabmain"><div class="stage"><svg id="fabsvg" viewBox="0 0 1000 560" role="img" aria-label="월별 공사 단계 단면 일러스트"></svg></div><div class="fabicons" id="fabicons"></div></div><div class="fabside"><div id="fabpct"></div><div id="permpct"></div><div id="unpct"></div><div id="finepct"></div><div id="accpct"></div></div></div><h2 id="fabtitle" style="margin:12px 0 0;text-align:center"></h2><div id="fabcap"></div></section>
+  <section id="month"><h2 id="mtitle"></h2><div id="msum" class="notice"></div><div style="overflow-x:auto" id="mlist"></div></section>
+  <section id="overdue"><h2 id="otitle"></h2><div id="osum" class="notice"></div><div style="overflow-x:auto" id="olist"></div></section>
+    <section id="penalty"><h2 id="ptitle"></h2><div id="psum" class="notice"></div><div style="overflow-x:auto" id="plist"></div></section>
+  <div class="bar">
+    <label>결과 파일 불러오기 <input type="file" id="file" accept=".json"></label>
+    <label>기준일 <input type="date" id="ref"></label>
+    <label>기한 임박 기준(일) <input type="number" id="days" value="7" min="1" style="width:70px"></label>
+    <button id="reset">샘플로 되돌리기</button>
+    <button onclick="window.print()">인쇄</button>
+  </div>
+
+  <div class="cards" id="cards"></div>
+
+  <section><h2>처리 단계별 건수</h2><div class="stages" id="stages"></div></section>
+
+  <section>
+    <h2>확인필요 목록</h2>
+    <div class="tabs" id="tabs"></div>
+    <div id="issues"></div>
+  </section>
+
+  <section>
+    <h2>취합표</h2>
+    <div class="bar">
+      <input type="search" id="q" placeholder="접수번호·기관·담당자 검색" style="min-width:240px">
+      <select id="fs"><option value="">단계 전체</option></select>
+      <select id="fa"><option value="">기관 전체</option></select>
+    </div>
+    <div style="overflow-x:auto"><table id="tbl"></table></div>
+  </section>
+
+  <section id="safety">
+    <h2>안전관리 현황 <span class="src" id="sfLabel"></span></h2>
+    <div class="cards" id="sfCards"></div>
+    <div class="sfgrid">
+      <div><h3>안전관리계획서 개정현황</h3><div style="overflow-x:auto" id="sfPlan"></div></div>
+      <div><h3>유해위험방지계획서 개정현황</h3><div style="overflow-x:auto" id="sfHaz"></div></div>
+    </div>
+    <h3>건설사고 신고건수 (월별)</h3>
+    <div id="sfAcc"></div>
+    <div class="src" style="margin-top:8px">개정 사유·상태와 신고건수는 원본 기재 그대로 표시한 것이며, 진행 상태 판단은 담당자·팀장이 합니다.</div>
+  </section>
+</main>
+<footer>이 화면은 외부 서버에 연결하지 않습니다. 데이터는 이 파일에 내장되었거나 불러온 JSON 파일에서만 읽습니다.</footer>
+
+<script id="penaltyData" type="application/json">{"건축허가": {"law": "건축법", "basis": "허가 없이 건축·착공 시 벌칙 규정, 시정명령 불이행 시 이행강제금(제80조)", "amount": "", "verified": false}, "가설건축물": {"law": "건축법", "basis": "가설건축물 허가·신고 위반 시 벌칙·이행강제금 규정", "amount": "", "verified": false}, "개발행위": {"law": "국토의 계획 및 이용에 관한 법률", "basis": "개발행위허가 없이 시행 시 벌칙·원상회복 명령 규정", "amount": "", "verified": false}, "소방": {"law": "소방시설 설치 및 관리에 관한 법률", "basis": "소방 관련 절차 미이행 시 과태료·벌칙 규정", "amount": "", "verified": false}, "도로점용": {"law": "도로법", "basis": "점용허가 없이 점용 시 변상금·벌칙 규정", "amount": "", "verified": false}, "환경영향": {"law": "환경영향평가법", "basis": "협의 절차 미이행 시 공사 중지 명령·벌칙 규정", "amount": "", "verified": false}, "안전관리계획서": {"law": "건설기술진흥법 제91조", "basis": "안전관리계획 미제출 또는 거짓 제출", "amount": "300만원 이하 과태료", "verified": true, "source": "국토교통부 안전관리계획 안내 자료"}, "유해위험방지계획서": {"law": "산업안전보건법 제175조", "basis": "제출기한 내 미제출 시 과태료 규정", "amount": "", "verified": false}}</script>
+<script id="data" type="application/json">
+{"meta":{"label":"가상 샘플 (교육용)","generated":"2026-12-18"},
+"construction":{"label":"가상 공사 일정 (교육용, 실제 현장 무관)","months":{"2026-05":0,"2026-06":1,"2026-07":2,"2026-08":3,"2026-09":4,"2026-10":5,"2026-11":6,"2026-12":7,"2027-01":8}},
+"rows":[
+{"id":"P-001","kind":"건축허가","agency":"OO시청","owner":"담당자A","receipt":"2026-11-02","due":"2026-12-22","stage":"보완요청","src":"담당자A.xlsx","row":3,"flags":[]},
+{"id":"P-002","kind":"개발행위","agency":"OO시청","owner":"담당자A","receipt":"2026-11-10","due":"","stage":"접수","src":"담당자A.xlsx","row":4,"flags":[{"type":"누락","msg":"보완기한 비어 있음"}]},
+{"id":"P-003","kind":"소방","agency":"OO소방서","owner":"담당자B","receipt":"2026-10-21","due":"2026-12-30","stage":"심의","src":"담당자B.xlsx","row":3,"flags":[]},
+{"id":"P-004","kind":"도로점용","agency":"OO구청","owner":"담당자B","receipt":"2026-11-15","due":"2026-12-19","stage":"보완요청","src":"담당자B.xlsx","row":4,"flags":[]},
+{"id":"P-005","kind":"환경영향","agency":"OO환경청","owner":"담당자C","receipt":"2026-09-30","due":"2027-01-15","stage":"심의","src":"담당자C.xlsx","row":3,"flags":[{"type":"불일치","msg":"접수일 2026-09-30 / 2026-09-03 (담당자C.xlsx 3행, 담당자A.xlsx 9행)"}]},
+{"id":"P-006","kind":"건축허가","agency":"OO구청","owner":"담당자C","receipt":"2026-12-01","due":"2027-01-05","stage":"접수","src":"담당자C.xlsx","row":4,"flags":[]},
+{"id":"P-007","kind":"가설건축물","agency":"OO시청","owner":"담당자A","receipt":"2026-11-25","due":"2026-12-24","stage":"보완제출","src":"담당자A.xlsx","row":5,"flags":[]},
+{"id":"P-008","kind":"소방","agency":"OO소방서","owner":"담당자B","receipt":"2026-12-03","due":"2027-01-10","stage":"검토중(?)","src":"담당자B.xlsx","row":5,"flags":[{"type":"미매핑","msg":"단계명 '검토중(?)'이 매핑표에 없음"}]},
+{"id":"P-009","kind":"건축허가","agency":"OO시청","owner":"담당자A","receipt":"2026-10-14","due":"2026-12-10","stage":"허가","src":"담당자A.xlsx","row":6,"flags":[]},
+{"id":"P-010","kind":"개발행위","agency":"OO구청","owner":"담당자C","receipt":"2026-11-20","due":"2026-12-21","stage":"보완요청","src":"담당자C.xlsx","row":5,"flags":[{"type":"중복","msg":"같은 접수번호가 담당자B.xlsx 7행에도 있음"}]},
+{"id":"P-011","kind":"도로점용","agency":"OO구청","owner":"담당자B","receipt":"","due":"2027-01-20","stage":"접수","src":"담당자B.xlsx","row":6,"flags":[{"type":"누락","msg":"접수일 비어 있음"}]},
+{"id":"P-012","kind":"환경영향","agency":"OO환경청","owner":"담당자C","receipt":"2026-12-08","due":"2027-02-01","stage":"접수","src":"담당자C.xlsx","row":6,"flags":[]}
+]}
+</script>
+
+<script>
+(function(){
+
+const PH = [
+ ["0. 부지 조성","대지 정리와 측량, 가설 울타리·현장사무소 설치. 아직 구조물은 없습니다."],
+ ["1. 터파기·흙막이","굴착기로 지하 공간을 파고 흙막이 벽과 버팀대를 설치합니다. 덤프트럭이 토사를 반출하고 타워크레인이 세워집니다."],
+ ["2. 파일·기초 매트","지반을 보강하는 말뚝(파일)을 박고 두꺼운 기초 매트 콘크리트를 타설합니다. 진동에 민감한 설비를 위해 기초가 매우 중요합니다."],
+ ["3. 지하 구조(서브팹)","지하 외벽과 기둥, 지상 바닥 슬래브를 만듭니다. 이 지하 공간은 배관·배기·전력이 지나는 서브팹이 됩니다."],
+ ["4. 철골 1~2층","철골 기둥과 보를 조립해 1~2층 골조를 올립니다. 타워크레인이 높아지고 부재를 양중합니다."],
+ ["5. 철골 3층·지붕 골조","3층(상층) 철골과 지붕 트러스를 완성해 건물 전체 높이의 골조가 갖춰집니다."],
+ ["6. 외벽·지붕 마감","외벽 패널과 창, 지붕 슬래브를 시공해 건물을 밀폐합니다. 크린룸을 위해 외부 환경을 차단하는 단계입니다."],
+ ["7. 설비·유틸리티동","옥상 공조·배기 설비, 유틸리티동(CUP), 배기 굴뚝, 저장탱크, 사무동을 설치합니다. 가설 크레인이 해체됩니다."],
+ ["8. 준공·조경","울타리와 가설물을 철거하고 조경·외부 조명을 마무리합니다. 준공 후 야간 점등 모습입니다."]
+];
+const N = PH.length-1;
+const G=400, X0=210, X1=750, STEP=60;
+const cols=[]; for(let x=X0;x<=X1;x+=STEP) cols.push(x);
+
+// element helper: s=시작단계, e=종료단계, cls=추가 클래스
+const E=(s,e,cls,inner)=>`<g class="el ${cls||''}" data-s="${s}" data-e="${e}">${inner}</g>`;
+
+function crane(x,topY,tag){
+  let lat='';
+  for(let y=topY+10;y<G-10;y+=18){ lat+=`<path d="M${x-5} ${y}L${x+5} ${y+18}M${x+5} ${y}L${x-5} ${y+18}" stroke="#e2a31b" stroke-width="1.2"/>`; }
+  return `<rect x="${x-5}" y="${topY}" width="2" height="${G-topY}" fill="#e2a31b"/><rect x="${x+3}" y="${topY}" width="2" height="${G-topY}" fill="#e2a31b"/>${lat}
+  <rect x="${x-9}" y="${topY-8}" width="18" height="10" fill="#c98a0e"/>
+  <g class="jib"><rect x="${x-34}" y="${topY-12}" width="${tag}" height="4" fill="#e2a31b"/>
+  <path d="M${x-34} ${topY-8}L${x} ${topY-30}L${x+tag-34} ${topY-8}" fill="none" stroke="#c98a0e" stroke-width="1.2"/>
+  <rect x="${x-34}" y="${topY-8}" width="12" height="9" fill="#6b7480"/>
+  <line x1="${x+tag-60}" y1="${topY-8}" x2="${x+tag-60}" y2="${topY+40}" stroke="#444" stroke-width="1"/>
+  <rect x="${x+tag-66}" y="${topY+40}" width="12" height="6" fill="#444"/></g>`;
+}
+
+let s='';
+// ---- 하늘/배경
+s+=`<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd0f2"/><stop offset="1" stop-color="#e8f4fc"/></linearGradient>
+ <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a6d4f"/><stop offset="1" stop-color="#5d4731"/></linearGradient>
+ <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8fb8d8"/><stop offset="1" stop-color="#b6d3ea"/></linearGradient>
+</defs>
+<rect width="1000" height="400" fill="url(#sky)"/>
+<circle cx="880" cy="70" r="26" fill="#fff3b8" opacity=".9"/>
+<g fill="#fff" opacity=".85"><ellipse cx="230" cy="70" rx="46" ry="12"/><ellipse cx="260" cy="62" rx="30" ry="11"/><ellipse cx="620" cy="95" rx="54" ry="13"/><ellipse cx="650" cy="86" rx="30" ry="11"/></g>
+<path d="M0 400L0 340Q120 290 240 335T470 330T700 325T1000 335L1000 400Z" fill="#a9c1b0" opacity=".6"/>
+<rect id="dusk" width="1000" height="400" fill="#16264a" opacity="0"/>
+<rect y="400" width="1000" height="160" fill="url(#soil)"/>
+<rect y="396" width="1000" height="9" fill="#6aa04c"/>
+<rect y="396" width="1000" height="3" fill="#7fb85f"/>`;
+
+// ---- 단계 0: 가설
+let fence=''; for(let x=8;x<=96;x+=11) fence+=`<line x1="${x}" y1="378" x2="${x}" y2="398" stroke="#8a8f96" stroke-width="2"/>`;
+for(let x=884;x<=996;x+=11) fence+=`<line x1="${x}" y1="378" x2="${x}" y2="398" stroke="#8a8f96" stroke-width="2"/>`;
+fence+=`<path d="M8 384H96M8 392H96M884 384H996M884 392H996" stroke="#8a8f96" stroke-width="1.5"/>`;
+s+=E(0,7,'',fence);
+s+=E(0,6,'',`<rect x="930" y="370" width="60" height="26" fill="#e8e3d3" stroke="#a49f8c"/><rect x="936" y="376" width="14" height="10" fill="#8fb8d8"/><rect x="956" y="376" width="14" height="10" fill="#8fb8d8"/>`);
+s+=E(0,0,'',`<path d="M300 396Q330 372 360 396Z M520 396Q560 366 600 396Z" fill="#7a5f43"/>
+  <g stroke="#d33" stroke-width="1.5"><line x1="215" y1="396" x2="215" y2="376"/><line x1="480" y1="396" x2="480" y2="376"/><line x1="745" y1="396" x2="745" y2="376"/></g>
+  <g fill="#e84"><path d="M215 376l12 4-12 4z"/><path d="M480 376l12 4-12 4z"/><path d="M745 376l12 4-12 4z"/></g>`);
+
+// ---- 단계 1~2: 터파기
+s+=E(1,2,'',`<path d="M178 400L214 472H746L782 400Z" fill="#6b5640"/>
+  <path d="M178 400L214 472M782 400L746 472" stroke="#3f3a34" stroke-width="3"/>`);
+let sheet=''; for(let y=410;y<470;y+=14) sheet+=`<line x1="${178+(y-400)*.5}" y1="${y}" x2="${182+(y-400)*.5}" y2="${y+10}" stroke="#7d8793" stroke-width="3"/>`;
+s+=E(1,2,'',sheet);
+s+=E(1,1,'',`<path d="M240 408L720 408M300 445L660 445M300 445L240 408M660 445L720 408" stroke="#8a95a2" stroke-width="2.5" fill="none"/>`);
+// 굴착기(오른쪽) + 덤프트럭(왼쪽)
+s+=E(1,2,'',`<g><rect x="796" y="382" width="42" height="14" fill="#f0b323"/><rect x="822" y="370" width="16" height="14" fill="#f0b323"/><rect x="824" y="373" width="10" height="7" fill="#bfe0f3"/>
+ <rect x="792" y="394" width="52" height="8" rx="4" fill="#333"/>
+ <path d="M798 384L772 368L752 398" stroke="#d99a12" stroke-width="5" fill="none"/><path d="M752 398l-8 8 12 2z" fill="#444"/></g>
+ <g><rect x="104" y="376" width="48" height="16" fill="#e8ecef" stroke="#8a95a2"/><rect x="152" y="380" width="22" height="12" fill="#f0b323"/><circle cx="116" cy="396" r="6" fill="#333"/><circle cx="140" cy="396" r="6" fill="#333"/><circle cx="164" cy="396" r="6" fill="#333"/></g>`);
+
+// ---- 단계 2: 파일·매트
+let piles=''; for(let x=225;x<=735;x+=45) piles+=`<rect x="${x}" y="470" width="8" height="52" fill="#8a8f96"/>`;
+s+=E(2,99,'rise',piles);
+s+=E(2,99,'',`<rect x="205" y="462" width="550" height="11" fill="#9aa1aa"/><rect x="205" y="462" width="550" height="3" fill="#b4bac2"/>`);
+
+// ---- 단계 3: 지하 서브팹
+let sub=`<rect x="200" y="400" width="560" height="62" fill="#aeb3ba"/><rect x="214" y="412" width="532" height="46" fill="#3a4049"/>`;
+for(const x of cols) sub+=`<rect x="${x-5}" y="412" width="10" height="46" fill="#7c838d"/>`;
+sub+=`<g stroke="#46a0d8" stroke-width="3"><line x1="222" y1="425" x2="738" y2="425"/></g><g stroke="#d9873a" stroke-width="3"><line x1="222" y1="437" x2="738" y2="437"/></g><g stroke="#8fcf6a" stroke-width="2"><line x1="222" y1="448" x2="738" y2="448"/></g>
+<rect x="200" y="398" width="560" height="14" fill="#c4c9d0"/><rect x="200" y="398" width="560" height="3" fill="#d9dde2"/>`;
+s+=E(3,99,'',sub);
+
+// ---- 단계 4~5: 철골
+let fr1='',fr2='',fr3='';
+for(const x of cols){
+  fr1+=`<rect x="${x-3}" y="330" width="6" height="68" fill="#4f78a8"/>`;
+  fr2+=`<rect x="${x-3}" y="260" width="6" height="70" fill="#4f78a8"/>`;
+  fr3+=`<rect x="${x-3}" y="190" width="6" height="70" fill="#4f78a8"/>`;
+}
+fr1+=`<rect x="${X0-4}" y="326" width="${X1-X0+8}" height="6" fill="#3b5f8a"/>`;
+fr2+=`<rect x="${X0-4}" y="256" width="${X1-X0+8}" height="6" fill="#3b5f8a"/>`;
+fr3+=`<rect x="${X0-4}" y="186" width="${X1-X0+8}" height="6" fill="#3b5f8a"/>`;
+let br=''; for(let i=0;i<cols.length-1;i+=2){ const a=cols[i],b=cols[i+1];
+  br+=`<path d="M${a} 398L${b} 330M${b} 398L${a} 330" stroke="#6d93c0" stroke-width="1.2"/>`; }
+let tr='';for(let i=0;i<cols.length-1;i++){const a=cols[i],b=cols[i+1];tr+=`<path d="M${a} 186L${(a+b)/2} 168L${b} 186" fill="none" stroke="#3b5f8a" stroke-width="2"/>`;}
+s+=E(4,99,'rise',fr1+br);
+s+=E(4,99,'rise',fr2);
+s+=E(5,99,'rise',fr3);
+s+=E(5,5,'',tr);   // 트러스는 지붕 마감 전까지만 노출
+
+// ---- 단계 6: 외벽·지붕
+let wall=`<rect x="${X0}" y="190" width="${X1-X0}" height="208" fill="#e3e7ec"/>`;
+for(const x of cols) wall+=`<line x1="${x}" y1="190" x2="${x}" y2="398" stroke="#c8cfd7" stroke-width="2"/>`;
+for(const y of [260,330]) wall+=`<line x1="${X0}" y1="${y}" x2="${X1}" y2="${y}" stroke="#c8cfd7" stroke-width="2"/>`;
+for(const y of [360,290,220]) wall+=`<rect x="${X0+10}" y="${y}" width="${X1-X0-20}" height="14" fill="url(#glass)"/>`;
+wall+=`<rect x="${X0}" y="182" width="${X1-X0}" height="10" fill="#8e97a2"/><rect x="${X0-6}" y="178" width="${X1-X0+12}" height="5" fill="#a5adb7"/>`;
+wall+=`<rect x="470" y="364" width="40" height="34" fill="#707b88"/><line x1="490" y1="364" x2="490" y2="398" stroke="#53606e"/>`;
+s+=E(6,99,'',wall);
+
+// ---- 단계 7: 설비·유틸리티동·사무동
+let roof='';
+[[250,340],[380,480],[520,620],[650,730]].forEach(([a,b],i)=>{
+  roof+=`<rect x="${a}" y="152" width="${b-a}" height="28" fill="#c9d0d8" stroke="#8e97a2"/>`;
+  roof+=`<circle cx="${a+(b-a)/2}" cy="166" r="9" fill="#6f7a87"/><path d="M${a+(b-a)/2-7} 166h14M${a+(b-a)/2} 159v14" stroke="#cfd5db" stroke-width="2"/>`;
+});
+roof+=`<path d="M340 166H380M480 166H520M620 166H650" stroke="#8e97a2" stroke-width="5"/>`;
+s+=E(7,99,'drop',roof);
+// CUP
+s+=E(7,99,'rise',`<rect x="770" y="330" width="100" height="68" fill="#d6dbe1" stroke="#aab2bc"/>
+  <rect x="780" y="345" width="80" height="12" fill="url(#glass)"/><rect x="785" y="368" width="26" height="30" fill="#707b88"/>
+  <rect x="750" y="344" width="22" height="5" fill="#8a95a2"/><rect x="750" y="354" width="22" height="3" fill="#d9873a"/>`);
+let stacks=''; [792,815,838].forEach(x=>{ stacks+=`<rect x="${x}" y="200" width="12" height="132" fill="#e8ebef" stroke="#b6bdc6"/><rect x="${x}" y="200" width="12" height="12" fill="#d64545"/><rect x="${x}" y="226" width="12" height="9" fill="#d64545"/>`;});
+s+=E(7,99,'rise',stacks);
+s+=E(7,99,'rise',`<rect x="878" y="352" width="22" height="46" rx="3" fill="#cfd6de" stroke="#a5adb7"/><rect x="904" y="364" width="22" height="34" rx="3" fill="#cfd6de" stroke="#a5adb7"/>
+  <path d="M870 380H878M900 384H904" stroke="#8a95a2" stroke-width="3"/>`);
+// 사무동
+s+=E(7,99,'rise',`<rect x="96" y="344" width="102" height="54" fill="#dde1e6" stroke="#aab2bc"/>
+  <rect x="96" y="338" width="102" height="8" fill="#9aa3ad"/>
+  <g fill="url(#glass)"><rect x="106" y="354" width="18" height="12"/><rect x="132" y="354" width="18" height="12"/><rect x="158" y="354" width="18" height="12"/><rect x="106" y="374" width="18" height="12"/><rect x="132" y="374" width="18" height="12"/><rect x="158" y="374" width="18" height="12"/></g>
+  <rect x="180" y="368" width="14" height="30" fill="#707b88"/>`);
+
+// ---- 크레인
+s+=E(1,3,'',crane(40,260,300));
+s+=E(4,6,'',crane(40,90,360));
+s+=E(7,7,'',`<g opacity=".0"></g>`);
+
+// ---- 단계 8: 조경, 조명
+let trees=''; [[28,60],[72,50],[205,44],[330,52],[450,44],[600,48],[770,44],[950,56],[985,46]].forEach(([x,r],i)=>{ if(i%1==0){ const h=r*0.9; trees+=`<rect x="${x-2}" y="${396-h*0.5}" width="4" height="${h*0.5}" fill="#6a4a2a"/><circle cx="${x}" cy="${396-h*0.5-r*0.28}" r="${r*0.3}" fill="#4f9a45"/>`;}});
+s+=E(8,99,'',trees);
+let poles=''; [190,330,430,570,690,760,935].forEach(x=>{ poles+=`<line x1="${x}" y1="396" x2="${x}" y2="368" stroke="#586270" stroke-width="2"/><circle cx="${x}" cy="366" r="4" fill="#ffe9a8"/><circle cx="${x}" cy="366" r="12" fill="#ffe9a8" opacity=".25"/>`;});
+s+=E(8,99,'',poles);
+let lit=''; for(const y of [360,290,220]) for(let x=X0+12;x<X1-24;x+=36) lit+=`<rect x="${x}" y="${y+2}" width="24" height="10" fill="#ffe9a8" opacity=".95"/>`;
+lit+=`<g fill="#ffe9a8"><rect x="106" y="354" width="18" height="12"/><rect x="132" y="354" width="18" height="12"/><rect x="158" y="354" width="18" height="12"/><rect x="106" y="374" width="18" height="12"/><rect x="132" y="374" width="18" height="12"/><rect x="158" y="374" width="18" height="12"/></g>`;
+lit+=`<rect x="780" y="345" width="80" height="12" fill="#ffe9a8"/>`;
+s+=E(8,99,'',lit);
+s+=E(8,99,'',`<g fill="#ffd94a"><circle cx="798" cy="205" r="2.5"/><circle cx="821" cy="205" r="2.5"/><circle cx="844" cy="205" r="2.5"/></g>`);
+
+// 지하/흙 단면 라벨
+s+=`<g font-size="12" fill="#f2e9dc" opacity=".8"><text x="16" y="430">지반</text></g>`;
+s+=E(3,99,'',`<text x="222" y="474" font-size="11" fill="#e8e3d8" opacity=".0"></text><text x="604" y="500" font-size="12" fill="#f2e9dc" opacity=".85">서브팹(지하 배관·배기층)</text>`);
+s+=E(2,99,'',`<text x="236" y="500" font-size="12" fill="#f2e9dc" opacity=".85">기초 파일</text>`);
+s+=E(6,99,'',`<text x="470" y="140" font-size="12" fill="#33404e" text-anchor="middle" opacity="0"></text>`);
+s+=E(7,99,'',`<g font-size="12" fill="#1d2733"><text x="470" y="144" text-anchor="middle">옥상 공조·배기 설비</text><text x="820" y="188" text-anchor="middle">배기 굴뚝</text><text x="820" y="324" text-anchor="middle" fill="#1d2733"></text><text x="146" y="334" text-anchor="middle">사무동</text><text x="820" y="418" text-anchor="middle" fill="#f2e9dc">유틸리티동(CUP)</text></g>`);
+s+=E(6,99,'',`<text x="480" y="278" font-size="13" fill="#4d5a68" text-anchor="middle">FAB (크린룸)</text>`);
+
+
+document.getElementById('fabsvg').innerHTML=s;
+const els=[...document.querySelectorAll('#fabsvg .el')],dusk=document.getElementById('dusk');
+window.fabPhases=PH;
+window.fabSet=function(p){
+  p=Math.max(0,Math.min(N,p));
+  els.forEach(e=>{const a=+e.dataset.s,b=+e.dataset.e;e.classList.toggle('on',p>=a&&p<=b);});
+  dusk.setAttribute('opacity',p===N?0.55:0);
+  return p;
+};
+})();
+</script>
+
+<script>
+const $=id=>document.getElementById(id);
+const SAMPLE=JSON.parse($('data').textContent);
+let DATA=SAMPLE, tab='전체', sortKey='id', sortDir=1;
+const STAGE_ORDER=['접수','보완요청','보완제출','심의','허가'];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+$('ref').value=today();
+
+function dueSoon(r){
+  if(!r.due||r.stage==='허가')return false;
+  const d=(new Date(r.due)-new Date($('ref').value))/864e5;
+  return d>=0&&d<=+$('days').value;
+}
+function allFlags(r){
+  const f=[...(r.flags||[])];
+  if(dueSoon(r))f.push({type:'기한임박',msg:'보완기한 '+r.due+' (기준일 '+$('ref').value+')'});
+  return f;
+}
+function rows(){return DATA.rows.map(r=>({...r,_f:allFlags(r)}))}
+
+function render(){
+  const R=rows();
+  $('banner').textContent='데이터: '+(DATA.meta?.label||'불러온 파일')+(DATA.meta?.generated?' · 생성일 '+DATA.meta.generated:'');
+  const issues=R.flatMap(r=>r._f.map(f=>({r,f})));
+  const cnt=t=>issues.filter(x=>x.f.type===t).length;
+  $('cards').innerHTML=[
+    ['전체 인허가',R.length,''],['확인필요 항목',issues.length,'e'],
+    ['누락',cnt('누락'),'e'],['불일치·중복',cnt('불일치')+cnt('중복'),'e'],
+    ['기한 임박',cnt('기한임박'),'w'],['단계 미매핑',cnt('미매핑'),'w'],['기한 경과 미완료',R.filter(r=>r.stage!=='허가'&&r.due&&r.due<$('ref').value).length,'e']
+  ].map(([l,n,c])=>`<div class="card ${c}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+
+  renderMonth(R);renderOverdue(R);renderPenalty(R);renderFab();
+  const sc={};R.forEach(r=>sc[r.stage]=(sc[r.stage]||0)+1);
+  const keys=[...STAGE_ORDER.filter(s=>sc[s]),...Object.keys(sc).filter(s=>!STAGE_ORDER.includes(s))];
+  const max=Math.max(1,...Object.values(sc));
+  $('stages').innerHTML=keys.map(s=>`<div class="sr"><span>${esc(s)}</span><div class="sb"><i style="width:${sc[s]/max*100}%"></i></div><b>${sc[s]}</b></div>`).join('')||'<div class="empty">데이터 없음</div>';
+
+  const types=['전체','누락','불일치','중복','기한임박','미매핑'];
+  $('tabs').innerHTML=types.map(t=>`<button class="${t===tab?'on':''}" data-t="${t}">${t} ${t==='전체'?issues.length:cnt(t)}</button>`).join('');
+  const list=issues.filter(x=>tab==='전체'||x.f.type===tab);
+  $('issues').innerHTML=list.length?`<table><tr><th>접수번호</th><th>유형</th><th>내용</th><th>출처</th></tr>${list.map(({r,f})=>`<tr><td>${esc(r.id)}</td><td><span class="tag t-${f.type}">${f.type}</span></td><td>${esc(f.msg)}</td><td class="src">${esc(r.src)} ${r.row}행</td></tr>`).join('')}</table>`:'<div class="empty">해당 항목 없음</div>';
+
+  fill('fs',[...new Set(R.map(r=>r.stage))]);fill('fa',[...new Set(R.map(r=>r.agency))]);
+  const q=$('q').value.trim().toLowerCase(),fs=$('fs').value,fa=$('fa').value;
+  let L=R.filter(r=>(!fs||r.stage===fs)&&(!fa||r.agency===fa)&&(!q||[r.id,r.kind,r.agency,r.owner].join(' ').toLowerCase().includes(q)));
+  L.sort((a,b)=>String(a[sortKey]||'').localeCompare(String(b[sortKey]||''))*sortDir);
+  const cols=[['id','접수번호'],['kind','종류'],['agency','기관'],['owner','담당자'],['receipt','접수일'],['due','보완기한'],['stage','처리 단계']];
+  $('tbl').innerHTML=`<tr>${cols.map(([k,l])=>`<th data-k="${k}">${l}${sortKey===k?(sortDir>0?' ▲':' ▼'):''}</th>`).join('')}<th>표시</th><th>출처</th></tr>`+
+   (L.length?L.map(r=>`<tr><td>${esc(r.id)}</td><td>${esc(r.kind)}</td><td>${esc(r.agency)}</td><td>${esc(r.owner)}</td><td>${esc(r.receipt)||'<span class="tag t-누락">없음</span>'}</td><td>${esc(r.due)||'<span class="tag t-누락">없음</span>'}</td><td>${esc(r.stage)}</td><td>${r._f.map(f=>`<span class="tag t-${f.type}" title="${esc(f.msg)}">${f.type}</span>`).join('')}</td><td class="src">${esc(r.src)} ${r.row}행</td></tr>`).join(''):`<tr><td colspan="9" class="empty">결과 없음</td></tr>`);
+}
+const FABIC=['🚧','⛏️','🧱','🕳️','🏗️','📐','🏢','⚙️','🌳'];
+let fabSel=null,fabYm='';
+function startInfo(M,ks,p,ym){
+  const k=ks.find(x=>M[x]===p), fm=x=>x.slice(0,4)+'년 '+(+x.slice(5))+'월';
+  if(!k)return '<b>착수 일정</b>: 일정표에 없음 (미정)';
+  const nx=ks.find(x=>M[x]>p), end=nx?fm(nx)+' 직전까지':'';
+  const st=ym<k?'착수 전 (착수까지 '+((+k.slice(0,4)-+ym.slice(0,4))*12+(+k.slice(5)-+ym.slice(5)))+'개월)':(nx&&ym>=nx?'완료':'진행 중');
+  return '<b>착수 일정</b>: '+fm(k)+' 착수'+(end?' · '+end:'')+' · 기준월 기준 <b>'+st+'</b> <span class="src">(월 단위 일정)</span>';
+}
+function renderFab(){
+  const ref=$('ref').value||today(), ym=ref.slice(0,7), C=DATA.construction||SAMPLE.construction, M=C.months, ks=Object.keys(M).sort();
+  if(ym!==fabYm){fabYm=ym;fabSel=null}
+  let mp,note='';
+  if(M[ym]!==undefined)mp=M[ym];
+  else if(ym<ks[0]){mp=M[ks[0]];note=' (공사 일정 시작 전: 첫 단계 표시)';}
+  else if(ym>ks[ks.length-1]){mp=M[ks[ks.length-1]];note=' (공사 일정 종료 후: 마지막 단계 표시)';}
+  else{const prev=ks.filter(k=>k<ym).pop();mp=M[prev];note=' (일정표에 없는 달: '+prev+' 단계 유지)';}
+  const PH=window.fabPhases, p=window.fabSet(fabSel??mp), ph=PH[p];
+  const ml=ym.slice(0,4)+'년 '+(+ym.slice(5))+'월';
+  $('fabtitle').textContent=ml+' 공사현황'+(p!==mp?' — 단계 미리보기':'');
+  const pc=Math.round(p/(PH.length-1)*100);
+  $('fabpct').innerHTML='<div class="l">공사 진행율'+(p!==mp?' (미리보기)':'')+'</div><div class="n">'+pc+'%</div><div class="pb"><i style="width:'+pc+'%"></i></div><div class="l">단계 기준 · '+(p)+'/'+(PH.length-1)+'단계</div>';
+  const tot=DATA.rows.length,dn=DATA.rows.filter(r=>r.stage==='허가').length,pp=tot?Math.round(dn/tot*100):0;
+  $('permpct').innerHTML='<div class="l">인허가 진행율</div><div class="n">'+pp+'%</div><div class="pb"><i style="width:'+pp+'%"></i></div><div class="l">허가 완료 '+dn+' / 전체 '+tot+'건 기준</div>';
+  const un=DATA.rows.filter(r=>r.stage!=='허가').length,ps=window.penStat||{n:0,sum:0,unk:0};
+  $('unpct').innerHTML='<div class="l">미진행 인허가</div><div class="n">'+un+'건</div><div class="l">허가 전 건수 · 기한 경과 '+ps.n+'건</div>';
+  $('finepct').innerHTML='<div class="l">과태료 합(확인된 금액)</div><div class="n">'+(ps.sum?ps.sum+'만원':'0원')+'</div><div class="l">'+(ps.unk?'금액 원문 확인 필요 '+ps.unk+'건 제외':'전 건 금액 확인')+' · 상한 기준</div>';
+  $('unpct').classList.toggle('alert',un>0);
+  $('finepct').classList.toggle('alert',(ps.sum||0)>0||(ps.unk||0)>0);
+  $('fabicons').innerHTML=PH.map((x,i)=>`<button type="button" data-p="${i}" class="${i===p?'sel':''} ${i===mp?'mo':''}" title="${esc(x[0])}"><span class="ic">${FABIC[i]||'•'}</span>${esc(x[0].replace(/^\d+\.\s*/,''))}</button>`).join('');
+  $('fabcap').innerHTML='<b>'+esc(ph[0])+'</b> · 진행 '+Math.round(p/(PH.length-1)*100)+'% · '+esc(ph[1])+'<br>'+startInfo(M,ks,p,ym)+'<br>'+(p!==mp?'※ 선택한 단계 미리보기입니다. '+ml+' 일정상 단계는 "'+esc(PH[mp][0])+'"이며 "이달" 표시된 아이콘입니다. <a href="#" id="fabback">이달 단계로 돌아가기</a><br>':'')+'일정 출처: '+esc(C.label)+note+' · 개념 설명용 일러스트입니다.';
+}
+$('fabicons').onclick=e=>{const b=e.target.closest('button[data-p]');if(b){fabSel=+b.dataset.p;renderFab()}};
+$('fabcap').onclick=e=>{if(e.target.id==='fabback'){e.preventDefault();fabSel=null;renderFab()}};
+function renderMonth(R){
+  const ref=$('ref').value||today(), ym=ref.slice(0,7);
+  const L=R.filter(r=>r.stage!=='허가'&&r.due&&r.due.slice(0,7)===ym).sort((a,b)=>a.due.localeCompare(b.due));
+  const nodue=R.filter(r=>r.stage!=='허가'&&!r.due).length;
+  /* 안전관리계획서·유해위험방지계획서: 이달 개정일이거나 이전 개정이 아직 미완료인 차수를 원본 기재 그대로 추가 */
+  const sfEl=document.getElementById('safetyData'),SF=[];
+  if(sfEl){const D=JSON.parse(sfEl.textContent);
+    [['plan','안전관리계획서'],['haz','유해위험방지계획서']].forEach(([k,nm])=>(D[k]||[]).forEach(x=>{
+      const xm=x.date.slice(0,7);
+      if(xm===ym||(!x.done&&xm<ym))SF.push({name:nm,rev:x.rev,date:x.date,reason:x.reason,status:x.status});
+    }));}
+  $('mtitle').textContent=ym.slice(0,4)+'년 '+(+ym.slice(5))+'월 진행 대상 인허가 ('+(L.length+SF.length)+'건)';
+  const bs={};L.forEach(r=>bs[r.stage]=(bs[r.stage]||0)+1);
+  const over=L.filter(r=>r.due<ref).length;
+  $('msum').textContent='보완기한이 이달인 미완료(허가 전) 건 기준 · '+(Object.entries(bs).map(([s,n])=>s+' '+n).join(' · ')||'해당 없음')+(over?' · 기준일 경과 '+over+'건':'')+(nodue?' · 보완기한 없음 '+nodue+'건은 제외(확인필요 참고)':'')+(SF.length?' · 안전관리계획서·유해위험방지계획서 '+SF.length+'건 포함(보완기한 없이 개정일·상태를 원본 그대로 표시)':'');
+  $('mlist').innerHTML=(L.length||SF.length)?`<table class="ml"><tr><th>보완기한</th><th>접수번호</th><th>종류</th><th>기관</th><th>담당자</th><th>처리 단계</th><th>표시</th><th>출처</th></tr>${L.map(r=>{const d=Math.round((new Date(r.due)-new Date(ref))/864e5);return `<tr><td>${esc(r.due)} <span class="tag ${d<0?'over':'t-기한임박'}">${d<0?'경과 '+(-d)+'일':d===0?'오늘':'D-'+d}</span></td><td>${esc(r.id)}</td><td>${esc(r.kind)}</td><td>${esc(r.agency)}</td><td>${esc(r.owner)}</td><td>${esc(r.stage)}</td><td>${r._f.map(f=>`<span class="tag t-${f.type}" title="${esc(f.msg)}">${f.type}</span>`).join('')}</td><td class="src">${esc(r.src)} ${r.row}행</td></tr>`}).join('')+SF.map(x=>`<tr><td><span class="src">보완기한 없음 · 개정일 ${esc(x.date)}</span></td><td>-</td><td>${esc(x.name)} ${esc(x.rev)} 개정</td><td>-</td><td>-</td><td>${esc(x.status)}</td><td><span class="src" title="개정 사유">${esc(x.reason)}</span></td><td class="src">안전관리 현황 데이터(내장)</td></tr>`).join('')}</table>`:'<div class="empty">이번 달 해당 항목 없음</div>';
+}
+function renderOverdue(R){
+  const ref=$('ref').value||today();
+  const L=R.filter(r=>r.stage!=='허가'&&r.due&&r.due<ref).sort((a,b)=>a.due.localeCompare(b.due));
+  const sfEl=document.getElementById('safetyData'),SF=[];
+  if(sfEl){const D=JSON.parse(sfEl.textContent);
+    [['plan','안전관리계획서'],['haz','유해위험방지계획서']].forEach(([k,nm])=>(D[k]||[]).forEach(x=>{
+      if(!x.done&&x.date<ref)SF.push({name:nm,rev:x.rev,date:x.date,reason:x.reason,status:x.status});
+    }));}
+  SF.sort((a,b)=>a.date.localeCompare(b.date));
+  const days=d=>Math.round((new Date(ref)-new Date(d))/864e5);
+  $('otitle').textContent='기한 경과 미완료 인허가 ('+(L.length+SF.length)+'건)';
+  $('osum').textContent='기준일 '+ref+' 이전에 보완기한(개정일)이 지났고 허가·완료 전인 건입니다. 원본 기재 값 기준이며, 진행 여부 판단은 담당자·팀장이 합니다.'+(L.length?'':' · 보완기한 경과 건 없음');
+  const t1=L.length?`<table class="ml"><tr><th>보완기한</th><th>경과</th><th>접수번호</th><th>종류</th><th>기관</th><th>담당자</th><th>처리 단계</th><th>표시</th><th>출처</th></tr>${L.map(r=>`<tr><td>${esc(r.due)}</td><td><span class="tag over">${days(r.due)}일 경과</span></td><td>${esc(r.id)}</td><td>${esc(r.kind)}</td><td>${esc(r.agency)}</td><td>${esc(r.owner)}</td><td>${esc(r.stage)}</td><td>${r._f.map(f=>`<span class="tag t-${f.type}" title="${esc(f.msg)}">${f.type}</span>`).join('')}</td><td class="src">${esc(r.src)} ${r.row}행</td></tr>`).join('')}</table>`:'';
+  const t2=SF.length?`<h3 style="font-size:14px;margin:14px 0 6px">개정일 경과·미완료 (안전관리)</h3><table class="ml"><tr><th>개정일</th><th>경과</th><th>구분</th><th>차수</th><th>사유</th><th>상태(원본 기재)</th></tr>${SF.map(x=>`<tr><td>${esc(x.date)}</td><td><span class="tag over">${days(x.date)}일 경과</span></td><td>${esc(x.name)}</td><td>${esc(x.rev)}</td><td>${esc(x.reason)}</td><td>${esc(x.status)}</td></tr>`).join('')}</table>`:'';
+  $('olist').innerHTML=(t1+t2)||'<div class="empty">해당 항목 없음</div>';
+}
+
+function renderPenalty(R){
+  const ref=$('ref').value||today(), P=JSON.parse($('penaltyData').textContent);
+  const days=d=>Math.round((new Date(ref)-new Date(d))/864e5);
+  const L=R.filter(r=>r.stage!=='허가'&&r.due&&r.due<ref).map(r=>({id:r.id,kind:r.kind,date:r.due,src:esc(r.src)+' '+r.row+'행'}));
+  const sfEl=document.getElementById('safetyData');
+  if(sfEl){const D=JSON.parse(sfEl.textContent);
+    [['plan','안전관리계획서'],['haz','유해위험방지계획서']].forEach(([k,nm])=>(D[k]||[]).forEach(x=>{
+      if(!x.done&&x.date<ref)L.push({id:'-',kind:nm,date:x.date,src:nm+' '+esc(x.rev)+' 개정'});}));}
+  L.sort((a,b)=>a.date.localeCompare(b.date));
+  /* 과태료 합: 출처 확인(verified)된 '만원' 금액 상한만 합산, 나머지는 미확인 건수로 표시 */
+  let sum=0,unk=0;L.forEach(x=>{const p=P[x.kind],m=p&&p.verified&&p.amount&&p.amount.match(/(\d+)만원/);if(m)sum+=+m[1];else unk++;});
+  window.penStat={n:L.length,sum:sum,unk:unk};
+  $('ptitle').textContent='미완료에 따른 과태료·벌칙 안내 ('+L.length+'건)';
+  $('psum').innerHTML='기한 경과 미완료 건의 인허가 종류별 관련 법령입니다. <b>보완기한 경과 자체가 곧 과태료 사유는 아니며</b>, 허가 없이 착공·시행·영업하거나 시정명령을 따르지 않을 때 적용됩니다. 금액은 출처로 확인된 값만 적었고 나머지는 <span class="un">원문 확인 필요</span>입니다. 해당 여부 판단은 담당자·팀장이 하며, 법령 원문(law.go.kr)으로 대조하세요.';
+  $('plist').innerHTML=L.length?`<table class="ml"><tr><th>접수번호</th><th>종류</th><th>경과</th><th>관련 법령</th><th>적용 내용</th><th>과태료·벌칙 금액</th><th>출처</th></tr>${L.map(x=>{const p=P[x.kind];return `<tr><td>${esc(x.id)}</td><td>${esc(x.kind)}</td><td><span class="tag over">${days(x.date)}일 경과</span></td>`+(p?`<td>${esc(p.law)}</td><td>${esc(p.basis)}</td><td>${p.amount?`<span class="amt">${esc(p.amount)}</span>`:'<span class="un">원문 확인 필요</span>'}</td>`:'<td colspan="3"><span class="un">참조표에 없는 종류 · 확인필요</span></td>')+`<td class="src">${x.src}</td></tr>`}).join('')}</table>`:'<div class="empty">해당 항목 없음</div>';
+}
+function fill(id,vals){
+  const el=$(id),cur=el.value,first=el.options[0].outerHTML;
+  el.innerHTML=first+vals.sort().map(v=>`<option${v===cur?' selected':''}>${esc(v)}</option>`).join('');
+}
+$('tabs').onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;render()}};
+$('tbl').onclick=e=>{const k=e.target.dataset.k;if(k){sortDir=sortKey===k?-sortDir:1;sortKey=k;render()}};
+['q','fs','fa','ref','days'].forEach(i=>$(i).addEventListener('input',render));
+$('reset').onclick=()=>{DATA=SAMPLE;$('file').value='';render()};
+$('file').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{try{const j=JSON.parse(rd.result);if(!Array.isArray(j.rows))throw 0;DATA=j;render()}catch{alert('형식이 맞지 않는 파일입니다. {"meta":..., "rows":[...]} 형태의 JSON이 필요합니다.')}};
+  rd.readAsText(f,'utf-8');
+};
+render();
+</script>
+<style>
+#bgmbox{position:fixed;right:14px;bottom:14px;z-index:50;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #c9ced6;border-radius:8px;padding:6px 10px;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+#bgmbox button{border:1px solid #888;background:#fff;border-radius:6px;padding:4px 10px;font:inherit;cursor:pointer}
+#bgmbox input{width:80px}
+@media print{#bgmbox{display:none}}
+</style>
+<div id="bgmbox"><button id="bgm" aria-pressed="false">♪ 배경음악 켜기</button><input id="vol" type="range" min="0" max="100" value="40" aria-label="배경음악 볼륨"></div>
+<script id="safetyData" type="application/json">
+{"label":"가상 샘플 (교육용, 실제 현장 무관)","month":"2026-12",
+"plan":[
+{"rev":"최초","date":"2026-05-12","reason":"최초 작성","status":"승인","done":1},
+{"rev":"1차","date":"2026-07-20","reason":"굴착 공법 변경 반영","status":"승인","done":1},
+{"rev":"2차","date":"2026-10-06","reason":"철골 양중 계획 변경 반영","status":"승인","done":1},
+{"rev":"3차","date":"2026-12-10","reason":"외부 마감 공정 추가","status":"검토중","done":0}],
+"haz":[
+{"rev":"최초","date":"2026-05-20","reason":"최초 제출","status":"심사 완료","done":1},
+{"rev":"1차","date":"2026-08-14","reason":"크레인 설치 위치 변경","status":"심사 완료","done":1},
+{"rev":"2차","date":"2026-11-18","reason":"고소작업 장비 변경","status":"심사중","done":0}],
+"acc":{"2026-05":[0,0],"2026-06":[0,1],"2026-07":[1,1],"2026-08":[0,2],"2026-09":[1,1],"2026-10":[0,3],"2026-11":[1,2],"2026-12":[0,1]}}
+</script>
+<script>
+(function(){
+  const D=JSON.parse(document.getElementById('safetyData').textContent);
+  const $=id=>document.getElementById(id);
+  $('sfLabel').textContent='· '+D.label;
+  const tbl=a=>'<table><tr><th>차수</th><th>개정일</th><th>개정 사유</th><th>상태</th></tr>'+a.map(r=>`<tr><td>${r.rev}</td><td>${r.date}</td><td>${r.reason}</td><td><span class="tag t-${r.done?'완료':'진행'}">${r.status}</span></td></tr>`).join('')+'</table>';
+  $('sfPlan').innerHTML=tbl(D.plan); $('sfHaz').innerHTML=tbl(D.haz);
+  const ms=Object.keys(D.acc).sort(), mx=Math.max(1,...ms.map(m=>D.acc[m][0]+D.acc[m][1]));
+  const tp=ms.reduce((s,m)=>s+D.acc[m][0],0), tm=ms.reduce((s,m)=>s+D.acc[m][1],0), cur=D.acc[D.month]||[0,0];
+  const openN=a=>a.filter(r=>!r.done).length;
+  $('sfCards').innerHTML=[
+    ['안전관리계획서 개정',D.plan.length-1+'회','검토중 '+openN(D.plan)+'건'],
+    ['유해위험방지계획서 개정',D.haz.length-1+'회','심사중 '+openN(D.haz)+'건'],
+    ['건설사고 신고 누계',(tp+tm)+'건','인명피해 '+tp+' · 물적피해 '+tm],
+    [D.month.replace('-','년 ')+'월 신고',(cur[0]+cur[1])+'건','인명피해 '+cur[0]+' · 물적피해 '+cur[1]]
+  ].map((c,i)=>`<div class="card${(i==2&&(tp+tm)>0)||(i==3&&(cur[0]+cur[1])>0)?' w alert':''}"><div class="n">${c[1]}</div><div class="l">${c[0]}</div><div class="src">${c[2]}</div></div>`).join('');
+  $('accpct').classList.toggle('alert',(tp+tm)>0);
+  $('accpct').innerHTML='<div class="l">건설사고 신고 누계</div><div class="n">'+(tp+tm)+'건</div><div class="l">인명피해 '+tp+' · 물적피해 '+tm+'</div>';
+  $('sfAcc').innerHTML='<div class="lg"><b style="background:#333"></b>인명피해<b style="background:#999"></b>물적피해</div>'+ms.map(m=>{const a=D.acc[m];return `<div class="ar"><span>${m}</span><div class="ab"><i class="p" style="width:${a[0]/mx*100}%"></i><i class="m" style="width:${a[1]/mx*100}%"></i></div><span class="${a[0]+a[1]>0?'hot':''}">${a[0]+a[1]}건 (${a[0]}/${a[1]})</span></div>`}).join('');
+
+  if(typeof render==='function')render();
+})();
+</script>
+<script>
+const volEl=document.getElementById('vol');
+/* ===== 배경음악: 크린룸 팬 소음 + 저음 드론 + 느린 패드 + 드문 전자 핑 (Web Audio 합성, 외부 파일 없음) ===== */
+const BGM=(()=>{
+  let ac,master,sg,nodes=[],tick=null,on=false,alarm=false;
+  const volNow=()=>+volEl.value/100;
+  function apply(t){
+    if(!ac)return;const now=ac.currentTime,v=on?volNow():0;
+    [[master,alarm?0:v],[sg,alarm?v*.6:0]].forEach(([g,x])=>{g.gain.cancelScheduledValues(now);g.gain.setValueAtTime(g.gain.value,now);g.gain.linearRampToValueAtTime(x,now+t);});
+  }
+  const hz=m=>440*Math.pow(2,(m-69)/12);
+  // 느리게 순환하는 코드 (A 마이너 계열, 차분한 분위기) — MIDI 번호
+  const CH=[[57,64,69,72],[53,60,65,69],[55,62,67,71],[52,59,64,67]];
+  let ci=0;
+  function noiseBuf(){
+    const len=ac.sampleRate*4,b=ac.createBuffer(1,len,ac.sampleRate),d=b.getChannelData(0);
+    let b0=0,b1=0,b2=0;
+    for(let i=0;i<len;i++){const w=Math.random()*2-1;b0=.99765*b0+w*.099;b1=.963*b1+w*.2965;b2=.57*b2+w*1.05;d[i]=(b0+b1+b2+w*.1848)*.12;}
+    return b;
+  }
+  function build(){
+    ac=new (window.AudioContext||window.webkitAudioContext)();
+    master=ac.createGain(); master.gain.value=0;
+    const comp=ac.createDynamicsCompressor(); master.connect(comp); comp.connect(ac.destination);
+    // 비상 알람(사이렌): 경고효과 발생 시 앰비언트 대신 재생
+    sg=ac.createGain(); sg.gain.value=0; sg.connect(comp);
+    const sf=ac.createBiquadFilter(); sf.type='lowpass'; sf.frequency.value=3200; sf.connect(sg);
+    const so=ac.createOscillator(); so.type='sawtooth'; so.frequency.value=850;
+    const sl=ac.createOscillator(); sl.type='triangle'; sl.frequency.value=.9;
+    const slg=ac.createGain(); slg.gain.value=280; sl.connect(slg); slg.connect(so.frequency);
+    const so2=ac.createOscillator(); so2.type='square'; so2.frequency.value=425; slg.connect(so2.frequency);
+    const g2=ac.createGain(); g2.gain.value=.35; so.connect(sf); so2.connect(g2); g2.connect(sf);
+    so.start(); so2.start(); sl.start();
+    // 간단한 리버브(지연 피드백)
+    const rv=ac.createDelay(1); rv.delayTime.value=.37;
+    const fb=ac.createGain(); fb.gain.value=.45;
+    const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=2200;
+    rv.connect(lp); lp.connect(fb); fb.connect(rv);
+    const wet=ac.createGain(); wet.gain.value=.5; lp.connect(wet); wet.connect(master);
+    const bus=ac.createGain(); bus.gain.value=1; bus.connect(master); bus.connect(rv);
+    // 1) 크린룸 공조 팬 소음
+    const n=ac.createBufferSource(); n.buffer=noiseBuf(); n.loop=true;
+    const nf=ac.createBiquadFilter(); nf.type='bandpass'; nf.frequency.value=420; nf.Q.value=.6;
+    const ng=ac.createGain(); ng.gain.value=.5;
+    const lfo=ac.createOscillator(); lfo.frequency.value=.07;
+    const lg=ac.createGain(); lg.gain.value=140; lfo.connect(lg); lg.connect(nf.frequency);
+    n.connect(nf); nf.connect(ng); ng.connect(master); n.start(); lfo.start();
+    // 2) 저음 드론 (설비 웅웅거림)
+    [55,55.35,110].forEach((f,i)=>{
+      const o=ac.createOscillator(); o.type=i<2?'sawtooth':'sine'; o.frequency.value=f;
+      const g=ac.createGain(); g.gain.value=i<2?.05:.04;
+      const fl=ac.createBiquadFilter(); fl.type='lowpass'; fl.frequency.value=180;
+      o.connect(fl); fl.connect(g); g.connect(bus); o.start(); nodes.push(o);
+    });
+    // 3) 패드 (코드 전환 시 재생)
+    ac._pad=(notes)=>{
+      const t=ac.currentTime;
+      notes.forEach((m,i)=>{
+        const o=ac.createOscillator(); o.type='triangle'; o.frequency.value=hz(m)+(i%2?.6:-.6);
+        const g=ac.createGain(); const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=900;
+        g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.05,t+4); g.gain.linearRampToValueAtTime(0,t+10);
+        o.connect(f); f.connect(g); g.connect(bus); o.start(t); o.stop(t+10.5);
+      });
+    };
+    // 4) 전자 핑 (장비 알림음 느낌, 드물게)
+    ac._ping=(m)=>{
+      const t=ac.currentTime;
+      const o=ac.createOscillator(); o.type='sine'; o.frequency.value=hz(m);
+      const g=ac.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.06,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+2.4);
+      o.connect(g); g.connect(bus); o.start(t); o.stop(t+2.5);
+    };
+  }
+  let beat=0;
+  function loop(){
+    if(beat%8===0){ac._pad(CH[ci]);ci=(ci+1)%CH.length;}
+    if(Math.random()<.45){const c=CH[(ci+3)%CH.length];ac._ping(c[Math.floor(Math.random()*c.length)]+12);}
+    beat++;
+  }
+  return{
+    get on(){return on},
+    async start(){
+      if(!ac)build();
+      // 사용자 조작 전에는 브라우저가 소리를 막으므로, 막혀 있으면 재생하지 않고 false 반환
+      await Promise.race([ac.resume(),new Promise(r=>setTimeout(r,300))]);
+      if(ac.state!=='running')return false;
+      on=true;
+      apply(alarm?.3:2);
+      if(!tick){loop();tick=setInterval(loop,2500);}
+      return true;
+    },
+    stop(){
+      on=false; if(!ac)return;
+      apply(1);
+      clearInterval(tick);tick=null;
+      setTimeout(()=>{if(!on)ac.suspend()},1200);
+    },
+    vol(v){ if(ac&&on)apply(.1); },
+    setAlarm(a){ if(alarm===a)return; alarm=a; if(on)apply(.4); },
+    get alarm(){return alarm}
+  };
+})();
+/* 미진행 인허가·과태료·건설사고 신고누계 카드에 경고효과(.alert)가 켜져 있으면 배경음악을 비상알람으로 전환 */
+(()=>{
+  const els=['unpct','finepct','accpct'].map(i=>document.getElementById(i)).filter(Boolean);
+  let dismissed=false; // 사용자가 '알람 끄기'를 눌렀으면 경고가 해제됐다가 다시 켜질 때까지 울리지 않음
+  const label=()=>{const b=document.getElementById('bgm');if(!b)return;
+    b.textContent=BGM.on?(BGM.alarm?'■ 알람 끄기':'■ 배경음악 끄기'):'♪ 배경음악 켜기';
+    b.setAttribute('aria-pressed',BGM.on?'true':'false');b.classList.toggle('alarming',BGM.on&&BGM.alarm);};
+  const auto=async()=>{ if(BGM.alarm&&!dismissed&&!BGM.on){await BGM.start();} label(); };
+  const sync=()=>{
+    const a=els.some(e=>e.classList.contains('alert'));
+    if(!a)dismissed=false;
+    BGM.setAlarm(a); auto();
+  };
+  const mo=new MutationObserver(sync);
+  els.forEach(e=>mo.observe(e,{attributes:true,attributeFilter:['class']}));
+  // 자동재생이 막힌 경우 첫 화면 조작(버튼 영역 제외) 때 알람 시작
+  ['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,e=>{
+    if(e.target.closest&&e.target.closest('#bgmbox'))return; auto();},{capture:true}));
+  window.__alarmDismiss=()=>{dismissed=BGM.alarm;};
+  window.__alarmLabel=label;
+  window.__alarmSync=sync; sync();
+})();
+const bgmBtn=document.getElementById('bgm');
+bgmBtn.onclick=async()=>{
+  if(BGM.on){window.__alarmDismiss();BGM.stop();}
+  else{await BGM.start();}
+  window.__alarmLabel();
+};
+volEl.oninput=()=>BGM.vol(+volEl.value/100);
+</script>
+<script id="weatherData" type="application/json">
+{"date":"","sky":"","temp":"","wind":"","rain":"","source":""}
+</script>
+<script>
+/* 오늘 날짜(PC 날짜 자동) + 날씨(위 weatherData에 담당자가 입력, 외부 서버 연결 없음) */
+(function(){
+  const el=document.getElementById('fabtoday'); if(!el)return;
+  const n=new Date(), p=v=>String(v).padStart(2,'0');
+  const iso=n.getFullYear()+'-'+p(n.getMonth()+1)+'-'+p(n.getDate());
+  const ds=n.getFullYear()+'년 '+(n.getMonth()+1)+'월 '+n.getDate()+'일 ('+'일월화수목금토'[n.getDay()]+')';
+  let w={}; try{w=JSON.parse(document.getElementById('weatherData').textContent)}catch(e){}
+  const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  let h='<b>오늘 '+ds+'</b>';
+  if(w.date===iso && (w.sky||w.wind||w.rain||w.temp)){
+    if(w.sky)h+='<span class="sep">|</span>날씨 '+esc(w.sky);
+    if(w.temp)h+='<span class="sep">|</span>기온 '+esc(w.temp);
+    if(w.wind)h+='<span class="sep">|</span>바람 '+esc(w.wind);
+    if(w.rain)h+='<span class="sep">|</span>강수 '+esc(w.rain);
+    if(w.source)h+='<span class="sep">|</span>출처 '+esc(w.source);
+  }else{
+    h+='<span class="sep">|</span>날씨 정보 미입력'+(w.date&&w.date!==iso?' (입력값은 '+esc(w.date)+' 기준)':'');
+  }
+  el.innerHTML=h;
+  /* 광주 실시간 날씨: Open-Meteo(키 불필요). 실패 시 위 수동 입력/미입력 표시 유지 */
+  const WC={0:'맑음',1:'대체로 맑음',2:'구름 조금',3:'흐림',45:'안개',48:'안개',51:'이슬비',53:'이슬비',55:'이슬비',56:'어는 이슬비',57:'어는 이슬비',61:'비',63:'비',65:'강한 비',66:'어는 비',67:'어는 비',71:'눈',73:'눈',75:'강한 눈',77:'싸락눈',80:'소나기',81:'소나기',82:'강한 소나기',85:'눈 소나기',86:'눈 소나기',95:'뇌우',96:'뇌우(우박)',99:'뇌우(우박)'};
+  const DIR=['북','북동','동','남동','남','남서','서','북서'];
+  const u='https://api.open-meteo.com/v1/forecast?latitude=35.1595&longitude=126.8526&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation&wind_speed_unit=ms&timezone=Asia%2FSeoul';
+  fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+    const c=j.current; if(!c)throw 0;
+    const sky=WC[c.weather_code]||('코드 '+c.weather_code);
+    const wd=DIR[Math.round(c.wind_direction_10m/45)%8]+'풍 '+c.wind_speed_10m+'m/s (순간 '+c.wind_gusts_10m+'m/s)';
+    const rain=c.precipitation>0?c.precipitation+'mm':'없음';
+    el.innerHTML='<b>오늘 '+ds+'</b><span class="sep">|</span>광주 '+esc(sky)+'<span class="sep">|</span>기온 '+c.temperature_2m+'℃<span class="sep">|</span>바람 '+esc(wd)+'<span class="sep">|</span>강수 '+esc(rain)+'<span class="sep">|</span>'+esc(c.time.replace('T',' '))+' 기준 · Open-Meteo';
+  }).catch(()=>{});
+})();
+</script>
+</body>
+</html>
