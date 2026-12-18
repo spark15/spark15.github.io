@@ -1,0 +1,201 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>통합 상황판 - 장비 대기 에이전트와 공장 크레인 작업</title>
+<style>
+:root{--line:#e9eaf3;--mut:#92949c;--pri:#41539b;--pur:#7b5cf0;--grad:linear-gradient(109deg,#4891ff 3%,#5b67da 71%)}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 SUIT,"BIZ UDPGothic","Malgun Gothic",system-ui,sans-serif;background:#f8f9fb;color:#222428}
+header{background:linear-gradient(160deg,#7452ec,#8b7be3 60%,#9a92ea);color:#fff;padding:18px 28px 40px}header b{letter-spacing:.14em}header h1{margin:12px 0 2px;font-size:24px}header p{margin:0;opacity:.9}
+main{max-width:1300px;margin:-22px auto 0;padding:0 24px 40px;display:grid;grid-template-columns:1fr 330px;gap:16px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:linear-gradient(#fff,#fcfcff);border:1px solid var(--line);border-radius:22px;padding:16px 18px;box-shadow:0 12px 30px rgba(15,23,42,.06)}
+#wrap{position:relative;border-radius:18px;overflow:hidden;background:linear-gradient(#bfd8f5 0%,#e8f1fb 55%,#cfd8c7 55%,#b9c4b0 100%);height:620px;touch-action:none;cursor:grab}
+canvas{width:100%;height:100%;display:block}.hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:#44506a;background:rgba(255,255,255,.75);padding:3px 10px;border-radius:999px}
+#badge{position:absolute;left:12px;top:12px;padding:6px 14px;border-radius:999px;color:#fff;font-weight:700;background:#4aa84a}
+#phase{position:absolute;right:12px;top:12px;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.85);color:#41539b;font-weight:700}
+h2{font-size:15px;margin:0 0 8px}h2:before{content:"";display:inline-block;width:5px;height:15px;border-radius:3px;background:var(--grad);margin-right:8px;vertical-align:-2px}
+.ctl{display:grid;grid-template-columns:78px 1fr 44px;gap:6px 8px;align-items:center;margin-bottom:6px}.ctl output{font-variant-numeric:tabular-nums;color:var(--mut);text-align:right;font-size:12px}
+input[type=range]{width:100%;accent-color:var(--pur)}button{font:inherit;font-weight:600;padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;cursor:pointer;margin:2px 4px 2px 0}button:hover{background:#ebe7ff}
+.kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}.kv b{color:var(--pri)}.warn{color:#d9830b}.note{color:var(--mut);font-size:12px}
+label.chk{display:flex;gap:8px;align-items:center;margin:4px 0}
+
+.docs{max-width:1300px;margin:0 auto;padding:0 24px 50px}
+.flow{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;margin:4px 0 16px}.flow .st{flex:1;min-width:170px;border:1px solid var(--line);border-radius:18px;padding:10px 14px;background:linear-gradient(135deg,#fff,#f4f1ff);cursor:pointer}
+.flow .st:hover{border-color:#7b5cf0}.flow .st b{display:block}.flow .ar{align-self:center;color:#8b97c9}
+.tag{display:inline-block;padding:1px 10px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;margin-right:4px}.r{background:#3257a8}.a{background:#7b5cf0}.h{background:#1f9d57}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:14px}.tabs button{border:0;background:none;border-radius:0;border-bottom:3px solid transparent;margin:0 0 -1px;color:#92949c;padding:9px 14px}
+.tabs button.on{color:#41539b;border-color:#41539b;background:none}
+.md{line-height:1.7}.md h1{font-size:20px;margin:6px 0 10px}.md h2{font-size:17px;margin:18px 0 6px}.md h3{font-size:15px;margin:14px 0 4px}.md p{margin:6px 0}.md ul{margin:4px 0 4px 18px;padding:0}.md li{margin:2px 0}
+.md code{background:#f1f2f8;border-radius:6px;padding:0 5px;font-size:13px}.md pre{background:#1d2033;color:#e8eaf6;border-radius:12px;padding:12px 14px;overflow:auto;font-size:12.5px}.md pre code{background:none;padding:0}
+.md blockquote{margin:8px 0;padding:6px 14px;border-left:4px solid #8b7be3;background:#f6f4ff;color:#444}.md table{width:100%;border-collapse:collapse;margin:8px 0}.md th,.md td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.md th{background:#f6f7fb;font-size:12px;color:#6b7280}
+table.t{width:100%;border-collapse:collapse}table.t th,table.t td{padding:8px;border-bottom:1px solid var(--line);text-align:left}table.t th{background:#f6f7fb;font-size:12px;color:#6b7280}.n{text-align:right}.ok{color:#1f9d57}.bad{color:#eb445a}
+.sub{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.sub button{padding:4px 12px;font-size:13px}.sub button.on{background:#ebe7ff;border-color:#7b5cf0}
+</style></head><body>
+<header><b>자동화 대시보드</b><h1>통합 상황판 · 장비 대기 에이전트 + 공장 크레인 작업</h1><p>에이전트 기획서·CLAUDE.md·스킬·실행 결과와, 장비 일지 상태를 반영한 공장 건물 하이드로 크레인 3D 작업 화면을 한 곳에 모았습니다. (가상 샘플 데이터)</p></header>
+<main>
+<div class="card"><div id="wrap"><canvas id="cv"></canvas><div id="badge">가동</div><div id="phase"></div><div class="hint">드래그: 회전 · 휠: 확대/축소 · 붉은 점선: 크레인 작업 반경</div></div></div>
+<div>
+<div class="card" style="margin-bottom:16px"><h2>장비 상태 연동 <span class="note" id="eq"></span></h2>
+<div class="ctl"><span>일자</span><input type="range" id="day" min="1" max="10" value="1"><output id="dayo">12/01</output></div>
+<label class="chk"><input type="checkbox" id="link" checked> 날짜 연동 (가동=작업 반복, 대기=격납)</label>
+<div class="kv"><span>일지 상태</span><b id="st"></b></div><div class="kv"><span>확인 상태</span><b id="cf"></b></div>
+<div class="kv"><span>누적 대기 일수</span><b id="wd"></b></div><div class="kv"><span>누적 대기 금액</span><b id="wa"></b></div>
+<div class="kv"><span>오늘 설치 완료</span><b id="done">0 / 3</b></div>
+<p class="note" style="margin:8px 0 0">대기 인정·금액 확정은 사람(현장소장)이 합니다. 이 화면은 상태를 보여 주는 참고용입니다.</p></div>
+<div class="card"><h2>보기·수동 조작</h2>
+<label class="chk"><input type="checkbox" id="roof"> 지붕 패널 전체 덮기</label>
+<div class="ctl"><span>선회</span><input type="range" id="slew" min="-180" max="180" value="0"><output id="slewo"></output></div>
+<div class="ctl"><span>붐 각도</span><input type="range" id="boom" min="8" max="80" value="45"><output id="boomo"></output></div>
+<div class="ctl"><span>붐 신축</span><input type="range" id="ext" min="0" max="100" value="40"><output id="exto"></output></div>
+<div class="ctl"><span>와이어</span><input type="range" id="rope" min="1" max="12" step="0.1" value="4"><output id="ropeo"></output></div>
+<button id="demo">작업 시연</button><button id="orbit">자동 회전</button><button id="wire">와이어프레임</button><button id="view">시점 초기화</button></div>
+</div></main>
+<div class="docs"><div class="card">
+<h2>에이전트 구조 한눈에 <span class="note">단계를 누르면 해당 문서로 이동</span></h2>
+<div class="flow">
+<div class="st" data-go="skills:대기-취합"><b>1 취합</b><span class="tag r">규칙</span>가동일지·사유·단가표 읽기</div><div class="ar">➔</div>
+<div class="st" data-go="skills:대기-대조"><b>2 대조 ★</b><span class="tag r">규칙</span>중복·상태·사유 대조, 대기일수·금액</div><div class="ar">➔</div>
+<div class="st" data-go="skills:대기-초안"><b>3 초안</b><span class="tag r">규칙</span><span class="tag a">AI 판단</span>표 + 요약 3문장</div><div class="ar">➔</div>
+<div class="st" data-go="plan"><b>검토·승인</b><span class="tag h">사람</span>공무 담당자 · 장비 담당자 · 현장소장</div></div>
+<div class="tabs" id="dtabs"></div><div id="dbody" class="md"></div></div></div>
+<script>
+const DATA={"장비": "E03 크레인", "단가": 80, "단위": "만원", "일": {"1": {"상태": "가동", "확인": "정상"}, "2": {"상태": "가동", "확인": "정상"}, "3": {"상태": "가동", "확인": "정상"}, "4": {"상태": "가동", "확인": "정상"}, "5": {"상태": "대기", "확인": "정상"}, "6": {"상태": "미확인", "확인": "상태 미확인"}, "7": {"상태": "대기", "확인": "정상"}, "8": {"상태": "대기", "확인": "정상"}, "9": {"상태": "가동", "확인": "정상"}, "10": {"상태": "가동", "확인": "정상"}}, "docs": {"plan": "# [에이전트 기획서] 장비별 대기 일수 정리 (대기 금액 포함)\n\n> 근거: `06-1_자동화_후보_선정표_60p.xlsx` 4번 '장비별 대기 일수 정리'. 선정표에는 1순위가 다른 2개 행에 표시되어 있으나, 담당자가 이 업무를 1순위로 확정함. 업무 범위는 담당자 답변으로 **대기 일수 집계 + 대기 금액(단가 적용) 계산**까지 확장.\n> 이름·회사명·실제 단가는 직책/OO로 표기. 답이 없는 값은 `미확인`.\n\n## 1. 사용자 및 한 문장 성공 정의\n- 사용자: 현장 공무 담당자 (지금 이 일을 하는 사람). 선정표 기준 최근 2주 7회, 회당 120분.\n- 성공 기준: \"AI가 장비 가동일지·대기 사유 기록·단가표를 취합·대조해 장비별 대기 일수와 대기 금액표 초안, 불일치·미확인 목록을 만들고, 공무 담당자가 원본 대조·확정한 뒤 현장소장이 대기 인정과 금액을 결재하면 성공이다. 취합에 걸리는 전후 시간은 실측해 기록한다.\"\n- 정답을 이미 아는 과거 사례: 0건 — 첫 실행 결과를 담당자가 검토해 정답으로 삼음 (개발 확인용으로는 `data/golden`의 가상 정답 1건 사용)\n- 합격선: 첫 실행 3건 중 2건. 같아야 할 것: ① 장비별 대기 일수 ② 적용 단가·금액(만원) ③ 합계 ④ 미확인·불일치 표시 ⑤ 결재란\n\n## 2. 입력 자산 및 판단 기준\n- 필수 입력 파일명 (가상 샘플 기준, 실제 파일명·머리글 확인 후 교체):\n  - `data/sample/장비가동일지_샘플.xlsx` — 일자, 장비번호, 장비명, 상태(가동/대기), 비고 — 값이 이상할 때 되물을 직책: 장비 담당자\n  - `data/sample/대기사유기록_샘플.xlsx` — 일자, 장비번호, 대기사유, 장비담당 확인\n  - `data/sample/단가기준표_샘플.xlsx` — 장비번호, 장비명, 대기단가(만원/일) — 되물을 직책: 공무 담당자\n- 절차 근거: `내_SOP` 파일 없음 → 인터뷰\n- 고정 판단 기준: 대기 일수는 장비 가동일지 원본 날짜 기준. 날짜·상태가 없거나 충돌하면 `미확인`/`불일치`로 표시. 금액 단위 만원, 단가는 일 기준. 대기 원인은 AI가 단정하지 않음. 웹 검색·추정 금지. 빈칸을 0으로 채우지 않음. [확인 필요] 실제 파일의 머리글·단가 기준(일/시간)\n\n## 3. 처리 절차 및 출력 구조\n- 단계별 순서:\n  - 1단계 취합: 가동일지·대기 사유·단가표 읽기\n  - 2단계 대조 ★: 일지 상태와 사유 기록 대조, 중복 제외, 장비별 대기 일수 집계, 단가 적용·합계. 불일치·결측 표시\n  - 3단계 초안: 정해진 양식의 대기 일수·금액표와 요약 작성\n  - 검토·승인: 사람 단계 (4항)\n- 지금 걸리는 시간: 회당 120분(선정표). 단계별 분은 `미확인` [확인 필요]. ★ 2단계 — 서류를 반복해서 확인하는 작업이 가장 오래 걸림(이유: 반복·손작업)\n- 이번에 뺄 범위: 없음 (전체 대상)\n- 최종 출력 형식 (이 순서로 고정):\n  1. 장비별 대기 일수·금액표 (장비, 대기 일수, 대기 구간, 금액(만원), 확인 상태, 근거 파일 행) + 합계 행\n  2. 상세 내역 (일자, 장비, 일지 상태, 단가, 금액, 확인 상태, 근거)\n  3. 불일치·누락·미확인·정제 내역\n  4. 요약 3문장\n  5. 검토자(원본 대조) / 승인자(대기 인정·결재) 확인란 — 비워 둠\n\n## 4. 사람 확인 지점 (Human Gate)\n- AI 금지 사항: 임의 날짜·단가 추정, 빈칸을 0으로 채우기, 일지와 사유가 다를 때 어느 쪽이 맞는지 판단, 대기 원인 단정, 대기 인정·비용 인정, 금액 결재, 자동 발송·대외 전달.\n- 최종 검토 및 승인자: 원본 대조와 불일치 확정은 공무 담당자, 대기 사실·기간 확인은 장비 담당자, 대기 사유 판단·비용 인정·결재는 현장소장.\n\n## 5. 규칙/AI 영역 판별\n- 1단계 취합 → [규칙(프로그램)]: 정해진 시트·열에서 읽기. 읽을 칸이 고정됨\n- 2단계 중복 제외·상태 대조·대기 일수 집계 → [규칙(프로그램)]: 같은 입력이면 같은 결과\n- 2단계 단가 적용·금액 합계 → [규칙(프로그램)]: 비용 인정·정산 근거라 AI 판단 불가\n- 3단계 표 채우기 → [규칙(프로그램)]: 대조한 값을 고정 서식에 입력\n- 3단계 요약 문장 → [AI 판단]: 사유·비고 표현이 매번 달라 고정 문장 틀로 쓸 수 없음. 표 값 인용만\n- 검토·승인 → [사람]: 불일치 확정, 대기 인정, 결재\n- 결제·정산·클레임 근거 단계: 2·3단계 표와 합계 전부 [규칙]\n- [규칙] 재현 확인: 확인함 — 가상 샘플로 두 번 실행해 결과 동일 (실무 데이터는 첫 실행 뒤 다시 확인) [확인 필요]\n", "claude": "# 장비별 대기 일수·금액 정리 에이전트\n\n에이전트는 초안을 만들고, 사람이 확인·승인·발송한다. 근거: `에이전트_기획서_장비대기.md`\n\n## 사용자·승인\n- 사용자: 공무 담당자 (원본 대조·불일치 확정)\n- 대기 사실·기간 확인: 장비 담당자 / 대기 사유 판단·비용 인정·결재: 현장소장\n\n## 입력 (data/sample 은 가상, 실무 파일은 같은 머리글로 교체)\n- 장비 가동일지: 일자, 장비번호, 장비명, 상태(가동/대기), 비고\n- 대기 사유 기록: 일자, 장비번호, 대기사유, 장비담당 확인\n- 단가 기준표: 장비번호, 장비명, 대기단가(만원/일)\n- `data/golden` 은 채점용. 에이전트 입력으로 읽지 않는다.\n\n## 규칙\n- 출처 없는 날짜·상태·단가는 `미확인`. 빈칸을 0으로 채우지 않는다. 웹 검색·추정 금지.\n- 대기 일수·금액·불일치 판정은 반드시 `scripts/` 실행 결과를 쓴다. 직접 계산하지 않는다. (정산 근거 = [규칙])\n- 일지와 사유가 다를 때 어느 쪽이 맞는지, 대기 원인을 단정하지 않는다. 대기 인정·비용 인정은 사람이 한다.\n- 자동 발송·대외 전달·결재란 작성 금지. 확인란은 비워 둔다.\n- 실명·현장명·협력사명·실제 단가는 쓰지 않고 OO로 둔다. 금액 단위는 만원.\n\n## 단계 (스킬)\n1. 대기-취합 [규칙] → 2. 대기-대조 [규칙] ★서류 반복 확인 → 3. 대기-초안 (표 [규칙], 요약 3문장 [AI 판단]) → 검토·승인 [사람]\n- 전체 실행: `장비대기-일수금액정리` 스킬\n- 요약은 `data/output/요약문장.txt` 3문장, 표 값만 인용.\n- 실행: `python scripts/pipeline.py` → `python scripts/score.py` → `python scripts/build_web.py` → `python scripts/build_dashboard.py`\n- 재현 확인: `python scripts/check_repro.py`\n\n## 미확인 (실무 확인 후 scripts/pipeline.py 상단 수정)\n- 실제 파일명·머리글, 단가 기준(일/시간), 단계별 소요 분\n", "skills": {"대기-대조": "---\nname: 대기-대조\ndescription: 장비 대기 일수·금액 정리 2단계(★서류 반복 확인). 중복 제외, 일지·사유 대조, 대기 일수 집계, 단가 적용을 스크립트로 실행한다.\n---\n1. `python scripts/pipeline.py [입력폴더]` 실행. 계산은 스크립트 결과만 쓴다.\n2. `data/output/result.json`의 확인상태와 정제내역을 읽어 건수를 보고한다.\n3. 정답이 있으면 `python scripts/score.py`로 채점한다.\n4. 불일치·미확인은 표시만 한다. 어느 쪽이 맞는지, 대기 원인이 무엇인지 판단하지 않는다.\n", "대기-초안": "---\nname: 대기-초안\ndescription: 장비 대기 일수·금액 정리 3단계. result.json 값으로 요약 3문장을 쓰고 web 화면을 갱신한다. 확인란은 비운다.\n---\n1. `data/output/result.json` 값만 인용해 `data/output/요약문장.txt`에 3문장을 쓴다. 원인 단정 금지.\n2. `python scripts/pipeline.py && python scripts/score.py && python scripts/build_web.py && python scripts/build_dashboard.py` 로 반영한다.\n3. `web/index.html`, `web/dashboard.html`과 주의 건 목록을 보여 주고 검수를 요청한다. 검토·승인란은 비워 둔다.\n", "대기-취합": "---\nname: 대기-취합\ndescription: 장비 대기 일수·금액 정리 1단계. 가동일지·대기사유·단가표를 읽고 행 수와 누락 열을 보고한다.\n---\n1. 입력 폴더의 3개 파일 존재와 머리글을 확인한다. CLAUDE.md와 다르면 중단하고 사용자에게 묻는다.\n2. 읽은 행 수와 공란(특히 상태 칸) 수만 보고한다. 값을 고치거나 채우지 않는다.\n3. 실제 취합은 `scripts/pipeline.py` 안에서 수행되므로 다음 스킬로 넘어간다.\n", "장비대기-일수금액정리": "---\nname: 장비대기-일수금액정리\ndescription: 장비별 대기 일수 정리와 대기 금액 계산 전체 실행. 장비 가동일지·대기 사유 기록·단가 기준표를 취합·대조해 장비별 대기 일수·금액표 초안, 불일치·미확인 목록, 요약 3문장, 빈 검토·승인란을 만든다. \"장비 대기 일수\", \"대기 금액 정리\", \"장비 대기 정산 초안\" 요청 시 사용. 대기 인정·결재·발송은 하지 않는다.\n---\n\n# 장비별 대기 일수·금액 정리 (근거: `에이전트_기획서_장비대기.md`)\n\n에이전트는 초안을 만들고, 사람이 확인·승인한다.\n\n## 사용자·승인\n- 공무 담당자: 원본 대조·불일치 확정 / 장비 담당자: 대기 사실·기간 확인 / 현장소장: 대기 사유 판단·비용 인정·결재\n\n## 입력 (`data/sample` 또는 지정 폴더)\n| 파일 | 머리글 |\n|---|---|\n| 장비 가동일지 | 일자, 장비번호, 장비명, 상태(가동/대기), 비고 |\n| 대기 사유 기록 | 일자, 장비번호, 대기사유, 장비담당 확인 |\n| 단가 기준표 | 장비번호, 장비명, 대기단가(만원/일) |\n- 머리글이 다르거나 파일이 없으면 중단하고 사용자에게 묻는다. `data/golden`은 읽지 않는다.\n\n## 절차\n1. **취합 [규칙]**: 3개 파일 존재·머리글·행 수·공란 수 확인 보고. 값은 고치지 않는다.\n2. **대조·집계 ★ [규칙]**: `python scripts/pipeline.py [입력폴더]`. 중복 제외, 상태·사유 대조, 장비별 대기 일수·구간, 단가 적용 금액(만원), 합계. 금액은 직접 계산하지 말고 스크립트 결과만 쓴다.\n3. **채점 [규칙]** (정답 있을 때): `python scripts/score.py`\n4. **요약 [AI 판단]**: `data/output/result.json` 값만 인용해 `data/output/요약문장.txt`에 3문장(건수·확정 합계·주의 건과 필요한 확인). 원인 단정 금지.\n5. `python scripts/pipeline.py && python scripts/score.py && python scripts/build_web.py && python scripts/build_dashboard.py`\n6. 합계·주의 건·채점 결과를 보여 주고 검수를 요청한다.\n\n## 출력 순서 (고정)\n장비별 대기 일수·금액표(+합계) → 상세 내역 → 불일치·미확인·정제 내역 → 요약 3문장 → 검토·승인란(비워 둠)\n\n## 금지 사항\n- 날짜·상태·단가 추정, 빈칸 0 채우기, 웹 검색\n- 일지와 사유가 다를 때 어느 쪽이 맞는지 판단, 대기 원인 단정, 대기·비용 인정\n- 결재, 자동 발송·대외 전달, 확인란 작성, 실명·현장명·실제 단가 기재\n\n## 판별\n취합·대조·집계·금액·표 → [규칙] (비용 인정·정산 근거) / 요약 3문장 → [AI 판단]: 사유·비고 표현이 매번 달라 틀로 못 씀 / 불일치 확정·대기 인정·결재 → [사람]\n\n## 완료 기준\n같은 입력 2회 실행 결과 동일(`python scripts/check_repro.py` → 확인함). 합격선: 첫 실행 3건 중 2건이 담당자 검토 결과와 같음(대기 일수·금액·합계·미확인 표시·결재란).\n"}}, "res": {"장비별": [{"장비번호": "E01", "장비명": "굴착기", "대기일수": 3, "금액합_만원": 90, "금액미확인건": 0, "주의건": 1, "대기구간": "12/03~12/05"}, {"장비번호": "E02", "장비명": "덤프트럭", "대기일수": 3, "금액합_만원": 75, "금액미확인건": 0, "주의건": 1, "대기구간": "12/02, 12/07~12/08"}, {"장비번호": "E03", "장비명": "크레인", "대기일수": 3, "금액합_만원": 240, "금액미확인건": 1, "주의건": 1, "대기구간": "12/05, 12/07~12/08"}, {"장비번호": "E04", "장비명": "펌프카", "대기일수": 2, "금액합_만원": 120, "금액미확인건": 0, "주의건": 1, "대기구간": "12/09~12/10"}, {"장비번호": "E05", "장비명": "로더", "대기일수": 2, "금액합_만원": null, "금액미확인건": 2, "주의건": 2, "대기구간": "12/04~12/05"}], "상세": [{"일자": "2026-12-09", "장비번호": "E01", "장비명": "굴착기", "일지상태": "가동", "단가": null, "금액_만원": null, "확인상태": "불일치(사유 기록은 있으나 일지는 가동)", "근거": "장비가동일지_샘플.xlsx 10행"}, {"일자": "2026-12-08", "장비번호": "E02", "장비명": "덤프트럭", "일지상태": "대기", "단가": 25, "금액_만원": 25, "확인상태": "장비담당 확인 미완", "근거": "장비가동일지_샘플.xlsx 19행"}, {"일자": "2026-12-06", "장비번호": "E03", "장비명": "크레인", "일지상태": "미확인", "단가": null, "금액_만원": null, "확인상태": "상태 미확인", "근거": "장비가동일지_샘플.xlsx 27행"}, {"일자": "2026-12-10", "장비번호": "E04", "장비명": "펌프카", "일지상태": "대기", "단가": 60, "금액_만원": 60, "확인상태": "대기사유 기록 없음", "근거": "장비가동일지_샘플.xlsx 42행"}, {"일자": "2026-12-04", "장비번호": "E05", "장비명": "로더", "일지상태": "대기", "단가": null, "금액_만원": null, "확인상태": "단가 미확인", "근거": "장비가동일지_샘플.xlsx 46행"}, {"일자": "2026-12-05", "장비번호": "E05", "장비명": "로더", "일지상태": "대기", "단가": null, "금액_만원": null, "확인상태": "단가 미확인", "근거": "장비가동일지_샘플.xlsx 47행"}], "합계": 525, "단위": "만원", "요약": "기준 가상 샘플 12월 1~10일 가동일지 50행(중복 1행 제외)을 집계했으며, 단가가 있는 장비 4종의 확정 대기 금액 합계는 525만원이고 장비별 대기일수는 굴착기 3일, 덤프트럭 3일, 크레인 3일, 펌프카 2일, 로더 2일입니다.\n크레인 12월 6일은 일지 상태가 비어 있어 미확인으로 두었고, 로더는 단가가 없어 대기 2일의 금액을 미확인으로 두었습니다.\n굴착기 12월 9일은 사유 기록은 있으나 일지는 가동이어서 불일치이고, 덤프트럭 12월 8일은 장비담당 확인이 끝나지 않았고, 펌프카 12월 10일은 대기사유 기록이 없어 공무 담당자의 원본 대조가 필요합니다.", "정제": [{"근거": "장비가동일지_샘플.xlsx 41행", "내용": "2026-12-09 E04 중복 행 - 1건만 집계"}], "일지행수": 50}, "score": {"전체일치": true, "항목": [{"장비번호": "E01", "일치": true}, {"장비번호": "E02", "일치": true}, {"장비번호": "E03", "일치": true}, {"장비번호": "E04", "일치": true}, {"장비번호": "E05", "일치": true}, {"장비번호": "합계", "일치": true}]}};
+const T=(x,y,z)=>[1,0,0,x,0,1,0,y,0,0,1,z,0,0,0,1];
+const RX=a=>{const c=Math.cos(a),s=Math.sin(a);return[1,0,0,0,0,c,-s,0,0,s,c,0,0,0,0,1]};
+const RY=a=>{const c=Math.cos(a),s=Math.sin(a);return[c,0,s,0,0,1,0,0,-s,0,c,0,0,0,0,1]};
+const RZ=a=>{const c=Math.cos(a),s=Math.sin(a);return[c,-s,0,0,s,c,0,0,0,0,1,0,0,0,0,1]};
+const mul=(a,b)=>{const r=new Array(16).fill(0);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[i*4+k]*b[k*4+j];r[i*4+j]=s}return r};
+const ap=(m,p)=>[m[0]*p[0]+m[1]*p[1]+m[2]*p[2]+m[3],m[4]*p[0]+m[5]*p[1]+m[6]*p[2]+m[7],m[8]*p[0]+m[9]*p[1]+m[10]*p[2]+m[11]];
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(a[0],a[1],a[2]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l,a[2]/l]};
+function box(w,h,d){const x=w/2,y=h/2,z=d/2;return{v:[[-x,-y,-z],[x,-y,-z],[x,y,-z],[-x,y,-z],[-x,-y,z],[x,-y,z],[x,y,z],[-x,y,z]],f:[[0,1,2,3],[4,5,6,7],[0,1,5,4],[3,2,6,7],[0,3,7,4],[1,2,6,5]]}}
+function cyl(r,h,n=14){const v=[],f=[];for(let i=0;i<n;i++){const a=2*Math.PI*i/n;v.push([r*Math.cos(a),-h/2,r*Math.sin(a)])}for(let i=0;i<n;i++){const a=2*Math.PI*i/n;v.push([r*Math.cos(a),h/2,r*Math.sin(a)])}
+for(let i=0;i<n;i++)f.push([i,(i+1)%n,n+(i+1)%n,n+i]);f.push([...Array(n).keys()]);f.push([...Array(n).keys()].map(i=>n+i));return{v,f}}
+function between(a,b,r,t0=0,t1=1){const d=sub(b,a),L=len(d),y=nrm(d),h=Math.abs(y[1])<.9?[0,1,0]:[1,0,0],x=nrm(cross(h,y)),z=cross(x,y);const p0=add(a,d.map(q=>q*t0)),p1=add(a,d.map(q=>q*t1)),m=p0.map((q,i)=>(q+p1[i])/2);
+return{m:[x[0],y[0],z[0],m[0],x[1],y[1],z[1],m[1],x[2],y[2],z[2],m[2],0,0,0,1],mesh:cyl(r,L*(t1-t0),8)}}
+const COL={steel:[150,156,168],dark:[58,63,74],tire:[32,33,38],glass:[110,165,205],hook:[210,60,50],pad:[90,95,105],crate:[196,140,70],wall:[214,217,224]};
+// ---------- 공장 건물(정적) ----------
+const CX=9,CZ=0,G=mul(T(CX,0,CZ),RY(Math.PI)),inv=p=>[-(p[0]-CX),p[1],-(p[2]-CZ)];
+const PAD=[6,0,-9],DROPX=[3.5,6,8.5],PICK=[16,0,4];
+const FACT=[];(function(){const A=(m,mesh,c,bg)=>FACT.push({m,mesh,c,bg});
+A(T(0,.1,-19),box(34,.2,26),[196,198,204],true);A(T(8,.02,2),box(28,.04,22),[176,180,172],true);
+const tiles=(x1,z1,x2,z2,h)=>{const L=Math.hypot(x2-x1,z2-z1),n=Math.ceil(L/4),ax=Math.abs(x2-x1)>Math.abs(z2-z1);for(let i=0;i<n;i++){const cx=x1+(i+.5)*(x2-x1)/n,cz=z1+(i+.5)*(z2-z1)/n,w=L/n+.02;
+A(T(cx,h/4,cz),ax?box(w,h/2,.4):box(.4,h/2,w),COL.wall);A(T(cx,h*.75,cz),ax?box(w,h/2,.4):box(.4,h/2,w),i%2?[170,196,220]:COL.wall)}};
+tiles(-17,-32,17,-32,10);tiles(-17,-32,-17,-6,10);tiles(17,-32,17,-6,10);
+for(const z of[-8,-13,-18,-23,-28])A(T(0,10.2,z),box(34,.45,.4),COL.steel);
+for(const x of[-15,-9,-3,3,9,15])A(T(x,10.6,-19),box(.25,.25,26),COL.dark);
+for(const x of[-8,8])for(const z of[-12,-20,-28])A(T(x,5,z),box(.6,10,.6),COL.steel);
+for(const x of[-17,17])A(T(x,5,-6),box(.9,10,.9),COL.steel);A(T(0,10,-6),box(34,.6,.5),[200,70,55]);
+A(T(-11,1.3,-26),box(6,2.6,3),[60,110,190]);A(T(-11,2.9,-26),box(3,.8,2),COL.dark);A(T(-11,1.3,-19),box(6,2.6,3),[60,110,190]);A(T(-11,2.9,-19),box(3,.8,2),COL.dark);
+A(T(8,.6,-28),box(14,1.2,1.8),COL.pad);A(T(-1,.9,-29),box(3,1.8,1.5),[220,150,50]);A(T(-14.5,2.2,-12),box(1.2,4.4,5),[90,95,105]);
+A(T(PAD[0],.275,PAD[2]),box(8,.15,3.6),[225,200,70]);A(T(PAD[0],.2,PAD[2]),box(8.6,.1,4.2),COL.pad);
+for(const[x,z]of[[1.2,-7.1],[10.8,-7.1],[1.2,-11],[10.8,-11]])A(T(x,.35,z),cyl(.22,.7,8),[235,110,40]);
+A(T(19,.7,8),box(2.2,1.4,2.2),COL.crate);A(T(19,.7,10.6),box(2.2,1.4,2.2),COL.crate);A(T(19,2.1,9.2),box(2.2,1.4,2.2),COL.crate);
+const person=(x,z,hc)=>{A(T(x,.45,z),box(.5,.9,.3),[50,60,90]);A(T(x,1.3,z),box(.6,.8,.36),[240,150,40]);A(T(x,1.85,z),box(.3,.3,.3),[230,190,160]);A(T(x,2.08,z),box(.4,.18,.4),hc)};
+person(-1,-7.6,[250,250,250]);person(13,9,[250,220,40]);person(12.2,-9.5,[250,250,250])})();
+const ROOF=[];ROOF.push({m:T(0,10.8,-19),mesh:box(34,.2,26),c:[118,126,140]});
+const ROOFREAR={m:T(0,10.75,-28.5),mesh:box(34,.2,7),c:[118,126,140]};
+// ---------- 크레인 ----------
+function craneItems(P,body,carry){const it=[];const A=(m,mesh,c)=>it.push({m:mul(G,m),mesh,c});
+A(T(0,1.15,0),box(2.4,.5,9.4),COL.dark);A(T(0,2.45,3.75),box(2.3,1.9,1.8),body);A(T(0,2.7,4.66),box(2,.9,.05),COL.glass);A(T(0,1.7,4.7),box(2.3,.35,.3),COL.dark);
+for(const z of[3.7,2.5,-2.5,-3.7])for(const sx of[-1,1])A(mul(T(sx*1.25,.55,z),RZ(Math.PI/2)),cyl(.55,.5,16),COL.tire);
+for(const z of[2.3,-2.9])for(const sx of[-1,1]){const l=.15+P.outr*2.6,cx=sx*(1.2+l/2),ex=sx*(1.2+l);A(T(cx,.95,z),box(l,.28,.36),COL.steel);if(P.outr>.05){A(T(ex,.5,z),cyl(.13,.95,8),COL.steel);A(T(ex,.07,z),cyl(.42,.14,12),COL.pad)}}
+A(T(0,1.55,-1.2),cyl(1.3,.35,20),COL.dark);const S=mul(T(0,1.72,-1.2),RY(P.slew));
+A(mul(S,T(0,.25,-.3)),box(2.3,.5,3.2),body);A(mul(S,T(.85,1.15,1.0)),box(.8,1.3,1.1),body);A(mul(S,T(.85,1.3,1.56)),box(.7,.7,.05),COL.glass);
+A(mul(S,T(0,.95,-1.55)),box(2.1,1.2,.9),COL.dark);A(mul(S,T(0,.95,.05)),box(1.2,1.4,.45),body);
+const B=mul(mul(S,T(0,1.55,.25)),RX(-P.boom)),s2=.8+P.ext*3.6,s3=1.6+P.ext*7.2,tip=s3+4.4;
+A(mul(B,T(0,0,2.5)),box(.95,.85,5),body);A(mul(B,T(0,0,s2+2.5)),box(.76,.66,5),body.map(q=>q*.95));A(mul(B,T(0,0,s3+2.2)),box(.58,.5,4.4),COL.steel);
+A(mul(mul(B,T(0,0,tip)),RZ(Math.PI/2)),cyl(.28,.7,12),COL.dark);A(mul(B,RZ(Math.PI/2)),cyl(.3,1.2,12),COL.dark);
+const a=ap(S,[0,.55,.95]),b=ap(B,[0,-.5,2.4]);let c=between(a,b,.24,0,.55);A(c.m,c.mesh,COL.dark);c=between(a,b,.13,.5,1);A(c.m,c.mesh,[205,210,220]);
+const tp=ap(B,[0,0,tip]);A(T(tp[0],tp[1]-P.rope/2,tp[2]),box(.06,P.rope,.06),COL.dark);A(T(tp[0],tp[1]-P.rope-.3,tp[2]),box(.45,.6,.45),COL.hook);A(T(tp[0],tp[1]-P.rope-.7,tp[2]),cyl(.12,.45,8),COL.dark);
+if(carry){const hp=[tp[0],tp[1]-P.rope-.93,tp[2]];for(const sx of[-.9,.9])for(const sz of[-.9,.9]){const w=between(hp,[tp[0]+sx,tp[1]-P.rope-1.5-0,tp[2]+sz],.03);it.push({m:mul(G,w.m),mesh:w.mesh,c:[40,40,45]})}}
+return it}
+function tipWorld(P){const S=mul(T(0,1.72,-1.2),RY(P.slew)),B=mul(mul(S,T(0,1.55,.25)),RX(-P.boom));return ap(G,ap(B,[0,0,6+7.2*P.ext]))}
+function ik(H){const l=inv(H),dx=l[0],dz=l[2]+1.2,slew=Math.atan2(dx,dz),d=Math.hypot(dx,dz)-.25;let rope=4.2,h=l[1]+rope-3.27,L=Math.hypot(d,h);
+if(L<6.05){h=Math.sqrt(Math.max(0,6.05*6.05-d*d));rope=h+3.27-l[1];L=6.05}else if(L>13.1){h=Math.sqrt(Math.max(1,13.1*13.1-d*d));rope=h+3.27-l[1];L=Math.hypot(d,h)}
+return{slew,boom:Math.max(.14,Math.min(1.4,Math.atan2(h,d))),ext:Math.max(0,Math.min(1,(L-6)/7.2)),rope:Math.max(1,rope),outr:1}}
+// ---------- 렌더 ----------
+const cv=document.getElementById('cv'),g=cv.getContext('2d');let W,H;
+const V0={yaw:.78,pitch:.45,dist:54};const V={...V0,auto:false,wire:false,roof:false};const TGT=[4,3,-6];
+function fit(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;W=cv.width;H=cv.height}
+function draw(items){g.clearRect(0,0,W,H);const cp=[TGT[0]+V.dist*Math.cos(V.pitch)*Math.sin(V.yaw),TGT[1]+V.dist*Math.sin(V.pitch),TGT[2]+V.dist*Math.cos(V.pitch)*Math.cos(V.yaw)];
+const fw=nrm(sub(TGT,cp)),rt=nrm(cross(fw,[0,1,0])),up=cross(rt,fw),F=H*1.05;const prj=p=>{const q=sub(p,cp),z=dot(q,fw);return[W/2+F*dot(q,rt)/z,H*.55-F*dot(q,up)/z,z]};
+g.strokeStyle='rgba(70,90,70,.22)';g.lineWidth=1;for(let i=-40;i<=40;i+=4){for(const[a,b]of[[[i,0,-40],[i,0,40]],[[-40,0,i],[40,0,i]]]){const p=prj(a),q=prj(b);if(p[2]>.5&&q[2]>.5){g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke()}}}
+const L=nrm([.45,.9,.35]),faces=[];
+for(const o of items){const wv=o.mesh.v.map(p=>ap(o.m,p));const ctr=wv.reduce((s,p)=>add(s,p),[0,0,0]).map(q=>q/wv.length);
+for(const f of o.mesh.f){const vs=f.map(i=>wv[i]);const cen=vs.reduce((s,p)=>add(s,p),[0,0,0]).map(q=>q/vs.length);let n=nrm(cross(sub(vs[1],vs[0]),sub(vs[2],vs[0])));if(dot(n,sub(cen,ctr))<0)n=n.map(q=>-q);
+if(dot(n,sub(cp,cen))<=0)continue;const pr=vs.map(prj);if(pr.some(p=>p[2]<.5))continue;const sd=.4+.6*Math.max(0,dot(n,L));faces.push({pr,bg:o.bg?1:0,d:len(sub(cen,cp)),col:o.c.map(q=>Math.min(255,q*sd))})}}
+faces.sort((a,b)=>b.bg-a.bg||b.d-a.d);g.lineJoin='round';
+let ringDone=false;const ring=()=>{g.save();g.setLineDash([10,8]);g.strokeStyle='rgba(220,60,50,.85)';g.lineWidth=2.2;g.beginPath();let first=true;for(let i=0;i<=64;i++){const a=i/64*Math.PI*2,p=prj([CX+Math.sin(a)*13,.06,CZ+1.2+Math.cos(a)*13]);if(p[2]<.5){first=true;continue}first?g.moveTo(p[0],p[1]):g.lineTo(p[0],p[1]);first=false}g.stroke();g.restore()};
+for(const f of faces){if(!ringDone&&!f.bg){ring();ringDone=true}g.beginPath();f.pr.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();
+if(V.wire){g.strokeStyle='rgba(35,45,80,.8)';g.lineWidth=1;g.stroke()}else{g.fillStyle=`rgb(${f.col.map(Math.round)})`;g.fill();g.strokeStyle='rgba(20,25,40,.3)';g.lineWidth=.7;g.stroke()}}}
+// ---------- 상태·작업 사이클 ----------
+const $=id=>document.getElementById(id);
+const P={slew:0,boom:.28,ext:0,outr:.15,rope:.8},TG={...P};let cycleOn=false,body=[245,190,40];
+const POSE={가동:{col:[245,190,40],tag:'#4aa84a'},대기:{boom:.16,ext:0,outr:.15,rope:.8,slew:0,col:[140,150,176],tag:'#7a86a8'},미확인:{boom:.16,ext:0,outr:.15,rope:.8,slew:0,col:[150,120,220],tag:'#7b5cf0'}};
+const HI=7.5,HP=2.9,HD=3.175,NAMES=['설비 박스 위로 이동','하강','슬링 체결','인양','공장 안으로 선회·이송','기초 패드 위 하강','슬링 해제','복귀 상승'];
+const DUR=[4,2,.9,2,4.5,2.5,.9,1.5];let C={ph:0,t:0,placed:0,carry:false,from:null,crate:true,done:0};
+const hookNow=Pa=>{const tp=tipWorld(Pa);return[tp[0],tp[1]-Pa.rope,tp[2]]};
+const dropH=k=>[DROPX[k%3],0,PAD[2]];
+function cycleStep(dt){C.t+=dt;if(!C.from)C.from=hookNow(P);const u=Math.min(1,C.t/DUR[C.ph]),e=u*u*(3-2*u),k=C.placed%3,pk=[PICK[0],0,PICK[2]],dp=dropH(k);let H;
+const lerp=(a,b)=>a.map((q,i)=>q+(b[i]-q)*e),pt=(p,y)=>[p[0],y,p[2]];
+switch(C.ph){case 0:H=lerp(C.from,pt(pk,HI));C.crate=true;C.carry=false;break;case 1:H=pt(pk,HI+(HP-HI)*e);break;case 2:H=pt(pk,HP);if(u>=1)C.carry=true;break;
+case 3:H=pt(pk,HP+(HI-HP)*e);break;case 4:H=lerp(pt(pk,HI),pt(dp,HI));break;case 5:H=pt(dp,HI+(HD-HI)*e);break;case 6:H=pt(dp,HD);break;case 7:H=pt(dp,HD+(HI-HD)*e);break}
+if(C.carry)C.crate=false;
+if(C.t>=DUR[C.ph]){if(C.ph===6){C.carry=false;C.placed++;C.done=C.placed%3||3;if(C.placed%3===0)C.done=3}C.t=0;C.ph=(C.ph+1)%8;C.from=C.ph===0?H:null;if(C.ph===0)C.from=H}
+Object.assign(P,ik(H));C.H=H;$('phase').textContent=NAMES[C.ph]}
+function info(){const d=+$('day').value,x=DATA.일[d];$('dayo').textContent='12/'+String(d).padStart(2,'0');$('eq').textContent=DATA.장비;$('st').textContent=x.상태;$('cf').textContent=x.확인;$('cf').className=x.확인==='정상'?'':'warn';
+let w=0;for(let i=1;i<=d;i++)if(DATA.일[i].상태==='대기')w++;$('wd').textContent=w+'일';$('wa').textContent=DATA.단가==null?'미확인':(w*DATA.단가)+' '+DATA.단위;
+const p=POSE[x.상태]||POSE.미확인;$('badge').textContent=DATA.장비.split(' ')[1]+' · '+x.상태;$('badge').style.background=p.tag;
+if($('link').checked){cycleOn=x.상태==='가동';if(!cycleOn){C={ph:0,t:0,placed:C.placed,carry:false,from:null,crate:true,done:C.done};Object.assign(TG,{boom:p.boom,ext:p.ext,outr:p.outr,rope:p.rope,slew:p.slew});sync();$('phase').textContent='격납(대기)'}}}
+function sync(){$('slew').value=Math.round(TG.slew*180/Math.PI);$('boom').value=Math.round(TG.boom*180/Math.PI);$('ext').value=Math.round(TG.ext*100);$('rope').value=TG.rope;lab()}
+function lab(){$('slewo').textContent=$('slew').value+'°';$('boomo').textContent=$('boom').value+'°';$('exto').textContent=$('ext').value+'%';$('ropeo').textContent=(+$('rope').value).toFixed(1)+'m'}
+function manual(){TG.slew=$('slew').value*Math.PI/180;TG.boom=$('boom').value*Math.PI/180;TG.ext=$('ext').value/100;TG.rope=+$('rope').value;TG.outr=1;lab()}
+['slew','boom','ext','rope'].forEach(i=>$(i).oninput=()=>{$('link').checked=false;cycleOn=false;manual()});
+$('day').oninput=info;$('link').onchange=info;$('roof').onchange=()=>V.roof=$('roof').checked;
+$('demo').onclick=()=>{$('link').checked=false;cycleOn=!cycleOn;if(!cycleOn)$('phase').textContent=''};
+$('orbit').onclick=()=>V.auto=!V.auto;$('wire').onclick=()=>V.wire=!V.wire;$('view').onclick=()=>Object.assign(V,V0);
+let drag=null;const wrap=$('wrap');wrap.onpointerdown=e=>{drag=[e.clientX,e.clientY];wrap.setPointerCapture(e.pointerId);wrap.style.cursor='grabbing'};
+wrap.onpointermove=e=>{if(!drag)return;V.yaw-=(e.clientX-drag[0])*.008;V.pitch=Math.max(.03,Math.min(1.45,V.pitch+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY]};
+wrap.onpointerup=()=>{drag=null;wrap.style.cursor='grab'};wrap.onwheel=e=>{e.preventDefault();V.dist=Math.max(14,Math.min(90,V.dist*(1+Math.sign(e.deltaY)*.08)))};
+addEventListener('resize',fit);
+let t0=performance.now();function loop(t){const dt=Math.min(.05,(t-t0)/1000);t0=t;
+if(cycleOn)cycleStep(dt);else{const k=1-Math.pow(.001,dt);for(const key of['slew','boom','ext','outr','rope'])P[key]+=(TG[key]-P[key])*k}
+const want=(POSE[DATA.일[+$('day').value].상태]||POSE.미확인).col;body=body.map((q,i)=>q+(want[i]-q)*(1-Math.pow(.001,dt)));
+if(V.auto)V.yaw+=dt*.3;
+const items=[...FACT];if(V.roof)items.push(...ROOF);else items.push(ROOFREAR);
+const placedN=Math.min(C.placed%3||(C.placed&&C.ph>=0&&C.done===3&&C.placed%3===0?3:0),3);
+for(let k=0;k<placedN;k++)items.push({m:T(DROPX[k],.975,PAD[2]),mesh:box(2.2,1.4,2.2),c:COL.crate});
+if(C.crate&&cycleOn)items.push({m:T(PICK[0],.7,PICK[2]),mesh:box(2.2,1.4,2.2),c:COL.crate});
+if(C.carry&&C.H)items.push({m:T(C.H[0],C.H[1]-2.2,C.H[2]),mesh:box(2.2,1.4,2.2),c:COL.crate});
+items.push(...craneItems(P,body,C.carry));$('done').textContent=(C.placed%3||(C.placed?3:0))+' / 3';
+draw(items);requestAnimationFrame(loop)}
+fit();manual();info();requestAnimationFrame(loop);
+
+const DOC=DATA.docs,RES=DATA.res;
+const E_=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const inl=s=>E_(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+function md(src){src=src.replace(/^---\n[\s\S]*?\n---\n/,m=>{const d=(m.match(/description:\s*(.*)/)||[])[1]||'';return '> '+d+'\n'});const L=src.split('\n'),o=[];let i=0,ul=false;const cu=()=>{if(ul){o.push('</ul>');ul=false}};
+while(i<L.length){const l=L[i];
+if(l.startsWith('```')){cu();const b=[];i++;while(i<L.length&&!L[i].startsWith('```')){b.push(L[i]);i++}o.push('<pre><code>'+E_(b.join('\n'))+'</code></pre>');i++;continue}
+if(/^\|/.test(l)&&/^\|[-| :]+\|?$/.test(L[i+1]||'')){cu();const hd=l.split('|').slice(1,-1);o.push('<table><tr>'+hd.map(h=>'<th>'+inl(h.trim())+'</th>').join('')+'</tr>');i+=2;while(i<L.length&&/^\|/.test(L[i])){o.push('<tr>'+L[i].split('|').slice(1,-1).map(c=>'<td>'+inl(c.trim())+'</td>').join('')+'</tr>');i++}o.push('</table>');continue}
+let m;if(m=l.match(/^(#{1,3}) (.*)/)){cu();o.push(`<h${m[1].length}>${inl(m[2])}</h${m[1].length}>`)}
+else if(m=l.match(/^(\s*)[-*] (.*)/)){if(!ul){o.push('<ul>');ul=true}o.push(`<li style="margin-left:${Math.floor(m[1].length/2)*16}px">${inl(m[2])}</li>`)}
+else if(l.startsWith('> ')){cu();o.push('<blockquote>'+inl(l.slice(2))+'</blockquote>')}
+else if(l.trim()){cu();o.push('<p>'+inl(l)+'</p>')}else cu();i++}cu();return o.join('')}
+const num=v=>v==null?'<span style="color:#d9830b">미확인</span>':Number(v).toLocaleString();
+function resView(){const s=DATA.score,r=RES;return `<div class="note">기준: 가상 샘플 · 일지 ${r.일지행수}행 · 중복 제외 ${r.정제.length}건 · 합격선 <b class="${s.전체일치?'ok':'bad'}">${s.전체일치?'통과':'미달'}</b></div>
+<h3>요약 (AI 판단 · 표 값 인용만)</h3>${r.요약.split('\n').map(x=>'<p>'+E_(x)+'</p>').join('')}
+<h3>장비별 대기 일수·금액 (${r.단위})</h3><table class="t"><tr><th>장비</th><th class="n">대기일수</th><th>대기 구간</th><th class="n">금액</th><th class="n">미확인</th><th class="n">주의</th></tr>
+${r.장비별.map(x=>`<tr><td>${x.장비번호} ${E_(x.장비명)}</td><td class="n">${x.대기일수}</td><td>${E_(x.대기구간)}</td><td class="n">${num(x.금액합_만원)}</td><td class="n">${x.금액미확인건}</td><td class="n">${x.주의건}</td></tr>`).join('')}
+<tr><th>합계</th><th></th><th></th><th class="n">${num(r.합계)}</th><th></th><th></th></tr></table>
+<h3>주의 건 (사람이 확인)</h3><table class="t"><tr><th>일자</th><th>장비</th><th>일지 상태</th><th>확인 상태</th><th>근거</th></tr>${r.상세.map(x=>`<tr><td>${x.일자}</td><td>${x.장비번호} ${E_(x.장비명)}</td><td>${E_(x.일지상태)}</td><td style="color:#d9830b">${E_(x.확인상태)}</td><td class="note">${E_(x.근거)}</td></tr>`).join('')}</table>
+<h3>검토·승인란 (AI가 채우지 않음)</h3><table class="t"><tr><th style="width:280px">원본 대조 (공무 담당자)</th><td style="height:34px"></td></tr><tr><th>대기 사실 확인 (장비 담당자)</th><td style="height:34px"></td></tr><tr><th>대기 인정·결재 (현장소장)</th><td style="height:34px"></td></tr><tr><th>확인일</th><td style="height:34px"></td></tr></table>`}
+const TABS=[['plan','에이전트 기획서'],['claude','CLAUDE.md'],['skills','스킬'],['res','실행 결과']];let curTab='plan',curSkill=Object.keys(DOC.skills)[0];
+function showDoc(){dtabs.innerHTML=TABS.map(t=>`<button data-t="${t[0]}" class="${t[0]===curTab?'on':''}">${t[1]}</button>`).join('');let h='';
+if(curTab==='plan')h=md(DOC.plan);else if(curTab==='claude')h=md(DOC.claude);else if(curTab==='res')h=resView();
+else{h='<div class="sub">'+Object.keys(DOC.skills).map(k=>`<button data-s="${k}" class="${k===curSkill?'on':''}">${k}</button>`).join('')+'</div>'+md(DOC.skills[curSkill])}
+dbody.innerHTML=h}
+dtabs.onclick=e=>{if(e.target.dataset.t){curTab=e.target.dataset.t;showDoc()}};
+dbody.onclick=e=>{if(e.target.dataset.s){curSkill=e.target.dataset.s;showDoc()}};
+document.querySelector('.flow').onclick=e=>{const s=e.target.closest('.st');if(!s)return;const[g,k]=s.dataset.go.split(':');curTab=g;if(k)curSkill=k;showDoc();dbody.scrollIntoView({behavior:'smooth',block:'start'})};
+showDoc();
+</script></body></html>
