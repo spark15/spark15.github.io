@@ -1,0 +1,3319 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>하이테크 평택 현장(가상) · 토목구조물 체험형 점검</title>
+<meta name="claude:search" content="가상의 평택 반도체 단지에서 토목구조물 8종을 3D로 둘러보며 점검하는 체험형 페이지입니다. 보호구 착용을 확인한 뒤 조망이나 워크스루로 점검 지점을 눌러 문제, 해결 제안, 국가건설기준 근거를 봅니다. 지하구조물은 반투명으로 보이며 점검 의견을 남기고 내보낼 수 있습니다. 현장 안전점검 시뮬레이터, 설계도서 검토 결과 뷰어.">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:14px;color:#1d2733;background:#eef2f6}
+body{display:grid;grid-template-columns:270px 1fr 400px;grid-template-rows:52px 1fr;height:100vh;overflow:hidden}
+#top{grid-column:1/4;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#14283f;color:#fff;gap:10px}
+.brand{display:flex;align-items:baseline;gap:8px;white-space:nowrap;overflow:hidden}
+.brand b{font-size:17px}.brand .sub{color:#a9bdd3;font-size:12px}
+.tag{background:#f0c419;color:#14283f;font-size:11px;font-weight:700;padding:1px 6px;border-radius:8px}
+.tools{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}
+.tools button,.btnlink,.filebtn{background:#23405f;color:#fff;border:1px solid #36597e;border-radius:6px;padding:6px 10px;cursor:pointer;font:inherit;font-size:13px;text-decoration:none;white-space:nowrap}
+.tools button:hover,.btnlink:hover,.filebtn:hover{background:#2e5279}
+.filebtn input{display:none}
+.seg{display:flex}.seg button{border-radius:0}.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}
+.seg button.on{background:#f0c419;color:#14283f;border-color:#f0c419;font-weight:700}
+aside{overflow:auto;background:#fff;border-right:1px solid #d6dde5}
+#right{border-left:1px solid #d6dde5;border-right:none;padding:14px 16px}
+#left section{padding:12px 14px;border-bottom:1px solid #edf0f3}
+h3{margin:0 0 8px;font-size:13px;color:#4a5a6c;letter-spacing:.02em}
+.muted{color:#6b7a8a;font-size:12px}
+.progress{height:8px;background:#e5eaf0;border-radius:4px;overflow:hidden}#prog-bar{height:100%;background:#2e9e5b;width:0;transition:width .3s}
+#prog-text{margin-top:6px}
+#struct-list{list-style:none;margin:0;padding:0}
+#struct-list li{padding:7px 8px;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:6px}
+#struct-list li:hover{background:#f0f4f8}#struct-list li.on{background:#e3eefb}
+#struct-list .nm{font-weight:600}#struct-list .lv{font-size:11px;color:#6b7a8a;margin-left:4px}
+.cnt{font-size:11px;background:#fde2e2;color:#b42318;border-radius:9px;padding:1px 7px;white-space:nowrap}.cnt.ok{background:#dcf5e5;color:#1f7a45}
+#struct-list ul{list-style:none;padding:0 0 4px 10px;margin:0}
+#struct-list ul li{font-size:12px;padding:4px 6px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0;font-size:12px}
+.row input[type=range]{width:110px}
+.chk{display:block;font-size:12px;margin:5px 0}
+.legend div{font-size:12px;display:flex;align-items:center;gap:4px;margin:4px 0}.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-left:6px}
+#stage{position:relative;overflow:hidden;background:#cfe0ef}
+#gl{width:100%;height:100%;display:block;cursor:grab}#gl:active{cursor:grabbing}
+#overlay{position:absolute;inset:0;pointer-events:none}
+.hs{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;background:#e5383b;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);pointer-events:auto;cursor:pointer}
+.hs::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid #e5383b;animation:pulse 1.6s infinite}
+.hs.ai{background:#7b3fe4}.hs.ai::after{border-color:#7b3fe4}
+.hs.done{background:#2e9e5b}.hs.done::after{display:none}
+.hs.sel{outline:3px solid #f0c419;z-index:5}
+.hs.under{border-style:dashed}
+@keyframes pulse{0%{transform:scale(.8);opacity:1}100%{transform:scale(1.6);opacity:0}}
+.lbl{position:absolute;transform:translate(-50%,-100%);background:rgba(20,40,63,.85);color:#fff;font-size:12px;padding:3px 8px;border-radius:4px;white-space:nowrap;pointer-events:auto;cursor:pointer}
+.lbl small{color:#f0c419;margin-left:4px}
+#hud{position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.88);padding:6px 10px;border-radius:6px;font-size:12px;color:#334}
+#prompt{position:absolute;left:50%;bottom:60px;transform:translateX(-50%);background:#14283f;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;box-shadow:0 3px 12px rgba(0,0,0,.3)}
+#prompt kbd{background:#f0c419;color:#14283f;padding:1px 7px;border-radius:4px;font-weight:700}
+#toast{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:#b42318;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;box-shadow:0 3px 12px rgba(0,0,0,.3);max-width:80%}
+#toast.info{background:#14283f}
+.warn{background:#fff6dd;border:1px solid #f0d58a;color:#6b4e00;border-radius:6px;padding:8px 10px;font-size:12px}
+.warn:empty{display:none}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#e5383b;vertical-align:middle}
+ol{padding-left:18px;line-height:1.7}
+#detail h2{font-size:17px;margin:2px 0 4px}
+.crumb{font-size:12px;color:#6b7a8a}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{font-size:11px;padding:2px 8px;border-radius:10px;background:#eef2f6;color:#334}
+.chip.bad{background:#fde2e2;color:#b42318}.chip.ai{background:#ece3fc;color:#5b2bb5}.chip.rule{background:#e3eefb;color:#1f4f8a}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.cmp div{background:#f6f8fa;border-radius:8px;padding:8px 10px}.cmp b{display:block;font-size:11px;color:#6b7a8a;font-weight:600}.cmp span{font-size:15px;font-weight:700}
+.cmp .bad span{color:#b42318}
+.blk{margin:12px 0}.blk h4{margin:0 0 4px;font-size:12px;color:#4a5a6c}
+.blk p{margin:0;line-height:1.6}
+.basis{border:1px solid #cdd9e6;border-left:4px solid #1f4f8a;border-radius:6px;padding:10px 12px;background:#f7faff}
+.basis .code{font-weight:700;color:#14283f}.basis .sum{margin-top:4px;line-height:1.55}
+.badge{font-size:11px;padding:1px 7px;border-radius:9px;font-weight:600}
+.b-num{background:#e3eefb;color:#1f4f8a}.b-unk{background:#fff0d6;color:#9a5b00}.b-na{background:#eef2f6;color:#4a5a6c}
+.field{font-size:12px;background:#f1f8f3;border-radius:6px;padding:8px 10px;border:1px solid #cfe8d7}
+.gate{font-size:12px;color:#6b4e00;background:#fff6dd;border-radius:6px;padding:8px 10px;margin-top:10px}
+.act{border-top:1px solid #e5eaf0;margin-top:14px;padding-top:12px}
+.act .opts{display:flex;gap:6px;margin:6px 0}
+.act .opts label{flex:1;text-align:center;border:1px solid #cdd6e0;border-radius:6px;padding:6px 0;cursor:pointer;font-size:12px}
+.act .opts input{display:none}.act .opts input:checked+span{font-weight:700;color:#14283f}
+.act .opts label:has(input:checked){background:#f0c419;border-color:#f0c419}
+textarea{width:100%;min-height:56px;border:1px solid #cdd6e0;border-radius:6px;padding:6px;font:inherit;font-size:12px}
+button.primary{background:#14283f;color:#fff;border:none;border-radius:8px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;width:100%;margin-top:8px}
+button.primary:disabled{background:#9aa7b5;cursor:not-allowed}
+button.ghost{background:#fff;border:1px solid #cdd6e0;border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit;font-size:12px}
+.modal{position:fixed;inset:0;background:rgba(10,20,35,.65);display:flex;align-items:center;justify-content:center;z-index:50}
+.modal[hidden]{display:none}
+.modal .card{background:#fff;border-radius:12px;padding:22px 24px;width:min(620px,92vw);max-height:92vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.modal h2{margin:0 0 6px;font-size:19px}
+.ppe-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0}
+.ppe{border:2px solid #d6dde5;border-radius:10px;padding:10px 4px;text-align:center;cursor:pointer;user-select:none;transition:.15s}
+.ppe .ic{font-size:30px;display:block}.ppe .nm{font-size:12px;font-weight:700;margin-top:4px;display:block}.ppe .rq{font-size:10px;color:#b42318}.ppe .rq.opt{color:#6b7a8a}
+.ppe.on{border-color:#2e9e5b;background:#eefaf2}.ppe.on .nm::after{content:" ✓";color:#2e9e5b}
+.kv{border-collapse:collapse;width:100%;font-size:13px}.kv th{text-align:left;width:90px;vertical-align:top;padding:6px 8px 6px 0;color:#4a5a6c}.kv td{padding:6px 0;line-height:1.5}
+.sumtbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}.sumtbl td,.sumtbl th{border-bottom:1px solid #edf0f3;padding:5px 4px;text-align:left}
+@media (max-width:1100px){body{grid-template-columns:220px 1fr 330px}.brand .sub{display:none}}
+
+</style>
+</head>
+<body>
+<header id="top">
+  <div class="brand"><b>하이테크 평택 현장</b><span class="tag">가상</span><span class="sub">토목구조물 체험형 점검 · 설계도서 검토 에이전트 결과</span></div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="보기 모드">
+      <button id="mode-orbit" class="on" title="마우스로 단지를 돌려 보기">조망</button>
+      <button id="mode-walk" title="점검자로 걸어 다니며 점검 (WASD)">워크스루</button>
+    </div>
+    <button id="btn-ppe" title="보호구 다시 확인">🦺 보호구</button>
+    <button id="btn-export">점검결과 CSV</button>
+    <button id="btn-json">JSON 저장</button>
+    <label class="filebtn">JSON 불러오기<input type="file" id="file-import" accept=".json"></label>
+    
+    <button id="btn-help">?</button>
+  </div>
+</header>
+
+<aside id="left">
+  <section>
+    <h3>점검 진행</h3>
+    <div class="progress"><div id="prog-bar"></div></div>
+    <div id="prog-text" class="muted"></div>
+    <div id="inspector" class="muted"></div>
+  </section>
+  <section>
+    <h3>토목구조물 8종</h3>
+    <ul id="struct-list"></ul>
+  </section>
+  <section>
+    <h3>보기 설정</h3>
+    <label class="row">지표면 투명도 <input type="range" id="rng-ground" min="0" max="100" value="55"></label>
+    <label class="row">지하구조물 불투명도 <input type="range" id="rng-under" min="10" max="100" value="50"></label>
+    <label class="chk"><input type="checkbox" id="chk-building" checked> 건물·조경</label>
+    <label class="chk"><input type="checkbox" id="chk-under" checked> 지하구조물(반투명)</label>
+    <label class="chk"><input type="checkbox" id="chk-labels" checked> 이름표</label>
+    <label class="chk"><input type="checkbox" id="chk-done"> 점검 완료 지점 숨기기</label>
+  </section>
+  <section class="legend">
+    <h3>매설관로 색</h3>
+    <div><i style="background:#1e6fd9"></i>상수 <i style="background:#8a5a2b"></i>오수 <i style="background:#2e9e5b"></i>우수</div>
+    <div><i style="background:#d62828"></i>전기 <i style="background:#f28c28"></i>통신 <i style="background:#e5383b;border-radius:50%"></i>지적 위치</div>
+  </section>
+</aside>
+
+<main id="stage">
+  <canvas id="gl"></canvas>
+  <div id="overlay"></div>
+  <div id="prompt" hidden></div>
+  <div id="hud"></div>
+  <div id="toast" hidden></div>
+</main>
+
+<aside id="right">
+  <div id="detail-empty">
+    <h3>점검 방법</h3>
+    <ol>
+      <li>왼쪽 목록에서 구조물을 고르거나 3D 화면의 <span class="dot"></span> 점검 지점을 누릅니다.</li>
+      <li>에이전트가 찾은 <b>문제</b>와 <b>해결 제안</b>, <b>국가건설기준 근거</b>가 바로 나타납니다.</li>
+      <li>현장 확인 후 의견(동의·이견·추가확인)을 남기고 <b>점검 완료</b>를 누릅니다.</li>
+      <li>결과는 이 브라우저에 저장되며, CSV/JSON으로 내보내 팀원과 공유합니다.</li>
+    </ol>
+    <p class="warn">이 화면은 <b>초안 검토용</b>입니다. 판정 확정·설계 변경·대외 회신은 검토 담당과 현장 토목팀장이 합니다.</p>
+    <div id="summary"></div>
+  </div>
+  <div id="detail" hidden></div>
+</aside>
+
+<div id="ppe-modal" class="modal">
+  <div class="card">
+    <h2>🚧 현장 진입 전 보호구 착용 확인</h2>
+    <p class="muted">필수 보호구를 모두 착용해야 현장에 들어갈 수 있습니다. 착용한 보호구는 점검자 캐릭터에 표시됩니다.</p>
+    <div class="ppe-grid" id="ppe-grid"></div>
+    <label class="row">점검자 직책
+      <select id="ppe-role">
+        <option>검토 담당(토목 엔지니어)</option><option>공사 담당</option><option>안전 담당</option><option>품질 담당</option><option>현장 토목팀장</option><option>팀원(교육)</option>
+      </select>
+    </label>
+    <label class="chk"><input type="checkbox" id="ppe-tbm"> 오늘 TBM(작업 전 안전점검 회의)에 참석했습니다</label>
+    <div id="ppe-msg" class="warn"></div>
+    <button id="ppe-enter" class="primary" disabled>현장 진입</button>
+  </div>
+</div>
+
+<div id="help-modal" class="modal" hidden>
+  <div class="card">
+    <h2>조작법</h2>
+    <table class="kv">
+      <tr><th>조망</th><td>왼쪽 드래그 회전 · 오른쪽 드래그(또는 Shift+드래그) 이동 · 휠 확대/축소</td></tr>
+      <tr><th>워크스루</th><td>W/S 앞뒤 · A/D 방향 전환 · Shift 빠르게 · 드래그 시점 · <b>E</b> 가까운 지점 점검</td></tr>
+      <tr><th>지하구조물</th><td>왼쪽 "지표면 투명도"를 올리면 땅속 구조물(PHC말뚝, 암거, 관로, 흙막이)이 보입니다</td></tr>
+      <tr><th>고소 구간</th><td>보도육교 점검은 <b>안전대</b> 착용자만 가능합니다</td></tr>
+      <tr><th>근거 상태</th><td><span class="badge b-num">번호확인</span> 기준 번호·명칭만 확인, 조항·수치는 원문 대조 필요 · <span class="badge b-unk">미확인</span> 모두 원문 대조 필요 · <span class="badge b-na">해당없음</span> 도면↔계산서 일치 원칙</td></tr>
+    </table>
+    <p class="muted">모든 데이터는 가상(교육용)입니다. 외부 서버로 아무것도 보내지 않습니다.</p>
+    <button class="primary" onclick="document.getElementById('help-modal').hidden=true">닫기</button>
+  </div>
+</div>
+
+<div id="copy-modal" class="modal" hidden>
+  <div class="card">
+    <h2 id="copy-title">점검결과</h2>
+    <p class="muted">파일 다운로드가 막힌 화면에서는 아래 내용을 복사해 메모장(.json) 또는 엑셀(.csv)에 붙여넣어 저장하세요.</p>
+    <textarea id="copy-text" style="min-height:220px" readonly></textarea>
+    <div style="display:flex;gap:8px"><button class="primary" id="copy-btn">복사</button><button class="primary" id="copy-close" style="background:#6b7a8a">닫기</button></div>
+  </div>
+</div>
+
+<script>
+// 자동 생성 파일 — build_web_data.py 로 다시 만드세요. 직접 수정 금지
+window.SITE_DATA = {
+ "site": {
+  "name": "하이테크 평택 현장(가상)",
+  "address": "경기도 평택시 고덕면 일원(가상 부지)",
+  "center_lat": 37.03,
+  "center_lon": 127.05,
+  "crs_note": "장면좌표 x=동(+), z=남(+), 단위 m",
+  "buildings": [
+   {
+    "id": "B01",
+    "name": "FAB-1",
+    "center": [
+     -150,
+     0,
+     -60
+    ],
+    "size": [
+     180,
+     45,
+     110
+    ]
+   },
+   {
+    "id": "B02",
+    "name": "FAB-2",
+    "center": [
+     50,
+     0,
+     -60
+    ],
+    "size": [
+     180,
+     45,
+     110
+    ]
+   },
+   {
+    "id": "B03",
+    "name": "CUB",
+    "center": [
+     215,
+     0,
+     -70
+    ],
+    "size": [
+     70,
+     25,
+     80
+    ]
+   },
+   {
+    "id": "B04",
+    "name": "사무동",
+    "center": [
+     225,
+     0,
+     105
+    ],
+    "size": [
+     60,
+     30,
+     40
+    ]
+   },
+   {
+    "id": "B05",
+    "name": "폐수처리동(WWT, 공사중)",
+    "center": [
+     -150,
+     0,
+     125
+    ],
+    "size": [
+     60,
+     0,
+     40
+    ]
+   }
+  ],
+  "roads": [
+   {
+    "name": "단지 순환도로(동서)",
+    "from_": [
+     -280,
+     40
+    ],
+    "to": [
+     280,
+     40
+    ],
+    "width": 20
+   },
+   {
+    "name": "단지 순환도로(서측)",
+    "from_": [
+     -280,
+     -150
+    ],
+    "to": [
+     -280,
+     40
+    ],
+    "width": 14
+   },
+   {
+    "name": "단지 순환도로(동측)",
+    "from_": [
+     280,
+     -150
+    ],
+    "to": [
+     280,
+     40
+    ],
+    "width": 14
+   },
+   {
+    "name": "단지 순환도로(북측)",
+    "from_": [
+     -280,
+     -150
+    ],
+    "to": [
+     280,
+     -150
+    ],
+    "width": 14
+   },
+   {
+    "name": "진입도로",
+    "from_": [
+     0,
+     40
+    ],
+    "to": [
+     0,
+     215
+    ],
+    "width": 20
+   }
+  ],
+  "boundary": [
+   [
+    -300,
+    -200
+   ],
+   [
+    300,
+    -200
+   ],
+   [
+    300,
+    200
+   ],
+   [
+    -300,
+    200
+   ]
+  ]
+ },
+ "structures": [
+  {
+   "id": "S01",
+   "name": "흙막이가시설",
+   "type": "가설구조물",
+   "level": "지하",
+   "spec": "CIP(Φ500)+어스앵커 4단, 굴착깊이 12.0 m, 60×40 m",
+   "location": "FAB-1 남측 폐수처리동(WWT) 굴착부",
+   "center": [
+    -150,
+    -6,
+    125
+   ],
+   "points": {
+    "S01.anchor_free_margin": [
+     -120,
+     -4,
+     125
+    ],
+    "S01.water_pressure": [
+     -150,
+     -10,
+     142
+    ],
+    "S01.monitoring_limit": [
+     -178,
+     1,
+     107
+    ]
+   },
+   "lat": 37.028874,
+   "lon": 127.048307,
+   "design_doc": "OO-C-0100 시리즈(가상)"
+  },
+  {
+   "id": "S02",
+   "name": "PC옹벽",
+   "type": "옹벽",
+   "level": "지상",
+   "spec": "L형 PC블록, 높이 6.0 m, 연장 560 m",
+   "location": "단지 북측 경계",
+   "center": [
+    0,
+    3,
+    -197
+   ],
+   "points": {
+    "S02.fs_sliding": [
+     -100,
+     3,
+     -195
+    ],
+    "S02.weep_hole": [
+     0,
+     1.5,
+     -193
+    ],
+    "S02.footing_width": [
+     100,
+     0.5,
+     -192
+    ]
+   },
+   "lat": 37.031775,
+   "lon": 127.05,
+   "design_doc": "OO-C-0200 시리즈(가상)"
+  },
+  {
+   "id": "S03",
+   "name": "RC암거",
+   "type": "암거",
+   "level": "지하",
+   "spec": "2련 B3.0×H3.0 m 우수암거, 연장 40 m",
+   "location": "순환도로 횡단부(x=-60)",
+   "center": [
+    -60,
+    -3.5,
+    40
+   ],
+   "points": {
+    "S03.cover": [
+     -60,
+     -3,
+     24
+    ],
+    "S03.joint_spacing": [
+     -60,
+     -3,
+     40
+    ],
+    "S03.drawing_note": [
+     -60,
+     -3,
+     56
+    ]
+   },
+   "lat": 37.02964,
+   "lon": 127.049323,
+   "design_doc": "OO-C-0300 시리즈(가상)"
+  },
+  {
+   "id": "S04",
+   "name": "PC 지하암거(공동구)",
+   "type": "암거",
+   "level": "지하",
+   "spec": "PC박스 B2.5×H2.5 m 전력·통신 공동구, 연장 400 m",
+   "location": "순환도로 남측 보도 하부",
+   "center": [
+    0,
+    -4,
+    64
+   ],
+   "points": {
+    "S04.buoyancy_fs": [
+     -100,
+     -4,
+     64
+    ],
+    "S04.waterstop_spec": [
+     0,
+     -4,
+     64
+    ],
+    "S04.main_rebar": [
+     100,
+     -4,
+     64
+    ]
+   },
+   "lat": 37.029423,
+   "lon": 127.05,
+   "design_doc": "OO-C-0400 시리즈(가상)"
+  },
+  {
+   "id": "S05",
+   "name": "보도육교",
+   "type": "교량",
+   "level": "지상",
+   "spec": "강상형 단경간 40 m, 유효폭 3.0 m, 형하고 6.0 m",
+   "location": "CUB↔사무동 연결(순환도로 횡단)",
+   "center": [
+    220,
+    6,
+    40
+   ],
+   "points": {
+    "S05.natural_freq": [
+     220,
+     7,
+     40
+    ],
+    "S05.railing_height": [
+     221.8,
+     7.5,
+     30
+    ],
+    "S05.ramp_slope": [
+     232,
+     3,
+     66
+    ]
+   },
+   "lat": 37.02964,
+   "lon": 127.052483,
+   "design_doc": "OO-C-0500 시리즈(가상)"
+  },
+  {
+   "id": "S06",
+   "name": "PHC말뚝",
+   "type": "기초",
+   "level": "지하",
+   "spec": "PHC Φ600 A종, 근입 25 m, 864본(FAB-1·2)",
+   "location": "FAB-1·FAB-2 하부",
+   "center": [
+    -50,
+    -12,
+    -60
+   ],
+   "points": {
+    "S06.pdt_ratio": [
+     -150,
+     -10,
+     -60
+    ],
+    "S06.head_detail": [
+     50,
+     -2,
+     -60
+    ],
+    "S06.final_set": [
+     50,
+     -12,
+     -18
+    ]
+   },
+   "lat": 37.030541,
+   "lon": 127.049436,
+   "design_doc": "OO-C-0600 시리즈(가상)"
+  },
+  {
+   "id": "S07",
+   "name": "임시배수로",
+   "type": "가설배수",
+   "level": "지표",
+   "spec": "U형 측구 B1.0×H0.8 m + 침사지, 연장 1.8 km",
+   "location": "단지 외곽 및 내부",
+   "center": [
+    0,
+    0,
+    -180
+   ],
+   "points": {
+    "S07.rain_frequency": [
+     -200,
+     0,
+     -180
+    ],
+    "S07.capacity_ratio": [
+     288,
+     0,
+     0
+    ],
+    "S07.outlet_note": [
+     282,
+     0,
+     186
+    ]
+   },
+   "lat": 37.031622,
+   "lon": 127.05,
+   "design_doc": "OO-C-0700 시리즈(가상)"
+  },
+  {
+   "id": "S08",
+   "name": "매설관로",
+   "type": "관로",
+   "level": "지하",
+   "spec": "상수 DCIP Φ300 · 우수 Φ1000 · 오수 Φ400 · 전기 · 통신",
+   "location": "순환도로 하부",
+   "center": [
+    0,
+    -1.5,
+    40
+   ],
+   "points": {
+    "S08.pipe_order": [
+     -150,
+     -1.2,
+     35
+    ],
+    "S08.water_cover": [
+     0,
+     -0.8,
+     34
+    ],
+    "S08.elec_comm_clearance": [
+     150,
+     -1,
+     47
+    ]
+   },
+   "lat": 37.02964,
+   "lon": 127.05,
+   "design_doc": "OO-C-0800 시리즈(가상)"
+  }
+ ],
+ "rules": [
+  {
+   "rule_id": "R01",
+   "code": "KDS 21 30 00",
+   "title": "가설흙막이 설계기준",
+   "clause": "미확인(앵커 자유장)",
+   "summary": "앵커 자유장은 가정 활동면을 넘어 충분한 여유를 두어 정착부가 안정 지반에 위치해야 함",
+   "check": {
+    "item_key": "S01.anchor_free_margin",
+    "op": ">=",
+    "value": 1.5,
+    "unit": "m"
+   },
+   "status": "번호확인"
+  },
+  {
+   "rule_id": "R02",
+   "code": "KDS 21 30 00",
+   "title": "가설흙막이 설계기준",
+   "clause": "미확인(설계하중-수압)",
+   "summary": "지하수위 이하 굴착 시 벽체 설계에 수압을 고려",
+   "check": {
+    "item_key": "S01.water_pressure",
+    "op": "==",
+    "value": "적용",
+    "unit": ""
+   },
+   "status": "번호확인"
+  },
+  {
+   "rule_id": "R03",
+   "code": "KCS 21 30 00",
+   "title": "가설흙막이공사",
+   "clause": "미확인(계측관리)",
+   "summary": "계측 항목별 관리기준치(1차·2차)를 정하고 초과 시 조치 절차를 수립",
+   "check": {
+    "item_key": "S01.monitoring_limit",
+    "op": "required",
+    "value": null,
+    "unit": ""
+   },
+   "status": "번호확인"
+  },
+  {
+   "rule_id": "R04",
+   "code": "KDS 11 80 05",
+   "title": "콘크리트옹벽 설계기준",
+   "clause": "미확인(안정조건-활동)",
+   "summary": "상시 활동에 대한 안전율 1.5 이상",
+   "check": {
+    "item_key": "S02.fs_sliding",
+    "op": ">=",
+    "value": 1.5,
+    "unit": ""
+   },
+   "status": "번호확인"
+  },
+  {
+   "rule_id": "R05",
+   "code": "KDS 11 80 05",
+   "title": "콘크리트옹벽 설계기준",
+   "clause": "미확인(안정조건-전도)",
+   "summary": "상시 전도에 대한 안전율 2.0 이상",
+   "check": {
+    "item_key": "S02.fs_overturning",
+    "op": ">=",
+    "value": 2.0,
+    "unit": ""
+   },
+   "status": "번호확인"
+  },
+  {
+   "rule_id": "R06",
+   "code": "KDS 11 80 05",
+   "title": "콘크리트옹벽 설계기준",
+   "clause": "미확인(안정조건-지지력)",
+   "summary": "상시 기초 지지력에 대한 안전율 3.0 이상",
+   "check": {
+    "item_key": "S02.fs_bearing",
+    "op": ">=",
+    "value": 3.0,
+    "unit": ""
+   },
+   "status": "번호확인"
+  },
+  {
+   "rule_id": "R07",
+   "code": "KDS 11 80 05",
+   "title": "콘크리트옹벽 설계기준",
+   "clause": "미확인(배수)",
+   "summary": "옹벽 배면 배수를 위해 배수공(물빼기 구멍)·배수층을 설치",
+   "check": {
+    "item_key": "S02.weep_hole",
+    "op": "required",
+    "value": null,
+    "unit": ""
+   },
+   "status": "번호확인"
+  },
+  {
+   "rule_id": "R08",
+   "code": "KDS 14 20 50",
+   "title": "콘크리트구조 철근상세 설계기준",
+   "clause": "미확인(최소 피복두께)",
+   "summary": "흙에 접하거나 옥외 공기에 노출되는 콘크리트(D19 이상) 최소 피복 50 mm",
+   "check": {
+    "item_key": "S03.cover",
+    "op": ">=",
+    "value": 50,
+    "unit": "mm"
+   },
+   "status": "미확인"
+  },
+  {
+   "rule_id": "R09",
+   "code": "미확인",
+   "title": "암거 신축이음 간격(발주처 지침 등 확인 필요)",
+   "clause": "미확인",
+   "summary": "암거 신축이음 간격 20 m 이하(가정값)",
+   "check": {
+    "item_key": "S03.joint_spacing",
+    "op": "<=",
+    "value": 20,
+    "unit": "m"
+   },
+   "status": "미확인"
+  },
+  {
+   "rule_id": "R10",
+   "code": "KDS 14 20 01",
+   "title": "콘크리트구조 설계(강도설계법) 일반",
+   "clause": "미확인(재료)",
+   "summary": "도면 주기의 철근 강도 표기는 KS 규격 명칭(SD400 등)과 일치",
+   "check": {
+    "item_key": "S03.drawing_note",
+    "op": "ai",
+    "value": null,
+    "unit": ""
+   },
+   "status": "미확인"
+  },
+  {
+   "rule_id": "R11",
+   "code": "미확인",
+   "title": "부력 검토(지하구조물)",
+   "clause": "미확인",
+   "summary": "최고 지하수위 조건에서 부력 안전율 1.2 이상(가정값)",
+   "check": {
+    "item_key": "S04.buoyancy_fs",
+    "op": "required",
+    "value": null,
+    "unit": ""
+   },
+   "status": "미확인"
+  },
+  {
+   "rule_id": "R12",
+   "code": "KDS 14 20 62",
+   "title": "프리캐스트 콘크리트 설계기준",
+   "clause": "미확인(접합부)",
+   "summary": "PC 부재 접합부의 지수·방수 상세(지수재 규격)를 명시",
+   "check": {
+    "item_key": "S04.waterstop_spec",
+    "op": "required",
+    "value": null,
+    "unit": ""
+   },
+   "status": "미확인"
+  },
+  {
+   "rule_id": "R13",
+   "code": "KDS 24 (교량 설계기준 계열)",
+   "title": "보도교 사용성(보행 진동)",
+   "clause": "미확인",
+   "summary": "연직 고유진동수가 보행 진동수 대역(약 1.5~2.3 Hz)에 들면 사용성 검토 필요",
+   "check": {
+    "item_key": "S05.natural_freq",
+    "op": "not_between",
+    "value": [
+     1.5,
+     2.3
+    ],
+    "unit": "Hz"
+   },
+   "status": "미확인"
+  },
+  {
+   "rule_id": "R14",
+   "code": "미확인",
+   "title": "보도육교 난간 높이(관련 지침 확인 필요)",
+   "clause": "미확인",
+   "summary": "보행자 추락 방지 난간 높이 1.1 m 이상(가정값)",
+   "check": {
+    "item_key": "S05.railing_height",
+    "op": ">=",
+    "value": 1.1,
+    "unit": "m"
+   },
+   "status": "미확인"
+  },
+  {
+   "rule_id": "R15",
+   "code": "장애인등편의법 시행규칙 별표1",
+   "title": "경사로 기울기",
+   "clause": "미확인",
+   "summary": "경사로 기울기 1/12(8.33 %) 이하",
+   "check": {
+    "item_key": "S05.ramp_slope",
+    "op": "<=",
+    "value": 8.33,
+    "unit": "%"
+   },
+   "status": "미확인"
+  },
+  {
+   "rule_id": "R16",
+   "code": "KDS 11 50 15",
+   "title": "깊은기초 설계기준",
+   "clause": "미확인(재하시험)",
+   "summary": "시공 말뚝 수에 비례한 동재하시험 수량 확보(가정 1 % 이상)",
+   "check": {
+    "item_key": "S06.pdt_ratio",
+    "op": ">=",
+    "value": 1.0,
+    "unit": "%"
+   },
+   "status": "번호확인"
+  },
+  {
+   "rule_id": "R17",
+   "code": "KCS 11 50 15",
+   "title": "기성말뚝",
+   "clause": "미확인(말뚝머리 처리)",
+   "summary": "말뚝 두부 정리·보강 상세를 도면에 명시",
+   "check": {
+    "item_key": "S06.head_detail",
+    "op": "required",
+    "value": null,
+    "unit": ""
+   },
+   "status": "미확인"
+  },
+  {
+   "rule_id": "R18",
+   "code": "KCS 11 50 15",
+   "title": "기성말뚝",
+   "clause": "미확인(항타 관리)",
+   "summary": "최종 관입량이 시공관리기준을 넘는 말뚝은 기록·보고하고 조치",
+   "check": {
+    "item_key": "S06.final_set",
+    "op": "field<=",
+    "value": null,
+    "unit": "mm/회"
+   },
+   "status": "미확인"
+  },
+  {
+   "rule_id": "R19",
+   "code": "미확인",
+   "title": "가설 배수시설 설계강우빈도",
+   "clause": "미확인",
+   "summary": "설계 강우빈도(재현기간)를 계산서에 명기",
+   "check": {
+    "item_key": "S07.rain_frequency",
+    "op": "required",
+    "value": null,
+    "unit": ""
+   },
+   "status": "미확인"
+  },
+  {
+   "rule_id": "R20",
+   "code": "미확인",
+   "title": "배수시설 통수능",
+   "clause": "미확인",
+   "summary": "통수능 ≥ 설계유량 (통수능/설계유량 ≥ 1.0)",
+   "check": {
+    "item_key": "S07.capacity_ratio",
+    "op": ">=",
+    "value": 1.0,
+    "unit": ""
+   },
+   "status": "미확인"
+  },
+  {
+   "rule_id": "R21",
+   "code": "KCS 61 40 10",
+   "title": "맨홀, 측구 및 표면배수시설 공사",
+   "clause": "미확인",
+   "summary": "공사 중 토사 유출 방지를 위해 방류 전 침사시설을 두는지 확인",
+   "check": {
+    "item_key": "S07.outlet_note",
+    "op": "ai",
+    "value": null,
+    "unit": ""
+   },
+   "status": "번호확인"
+  },
+  {
+   "rule_id": "R22",
+   "code": "KDS 57 (상수도 설계기준)",
+   "title": "상수도 관로",
+   "clause": "미확인(타 매설물과 관계)",
+   "summary": "상수관은 오수관보다 위에 배치해 오염을 방지",
+   "check": {
+    "item_key": "S08.pipe_order",
+    "op": "==",
+    "value": "상수관 상부",
+    "unit": ""
+   },
+   "status": "번호확인"
+  },
+  {
+   "rule_id": "R23",
+   "code": "KDS 57 (상수도 설계기준)",
+   "title": "상수도 관로",
+   "clause": "미확인(매설깊이)",
+   "summary": "상수관 최소 토피 1.2 m 이상(가정값, 동결심도·하중 고려)",
+   "check": {
+    "item_key": "S08.water_cover",
+    "op": ">=",
+    "value": 1.2,
+    "unit": "m"
+   },
+   "status": "번호확인"
+  },
+  {
+   "rule_id": "R24",
+   "code": "KEC(한국전기설비규정)",
+   "title": "지중전선로",
+   "clause": "미확인(타 매설물 이격)",
+   "summary": "지중 전선로와 통신선·타 관로 간 이격거리 확보·표기",
+   "check": {
+    "item_key": "S08.elec_comm_clearance",
+    "op": "required",
+    "value": null,
+    "unit": ""
+   },
+   "status": "미확인"
+  },
+  {
+   "rule_id": "R90",
+   "code": "도서일치",
+   "title": "설계도서 상호 일치(도면↔계산서·Rev)",
+   "clause": "해당없음",
+   "summary": "같은 항목은 도면과 구조계산서(최신 Rev)의 값이 같아야 함",
+   "check": {
+    "item_key": "*",
+    "op": "match",
+    "value": null,
+    "unit": ""
+   },
+   "status": "해당없음"
+  }
+ ],
+ "review": {
+  "project": "하이테크 평택 현장(가상)",
+  "date": "20261218",
+  "generated_by": "설계도서 검토 에이전트(초안)",
+  "human_gate": "원본·기준 원문 대조: 검토 담당(토목 엔지니어) / 확정·회신: 현장 토목팀장",
+  "findings": [
+   {
+    "id": "F01",
+    "structure_id": "S01",
+    "item_key": "S01.anchor_free_margin",
+    "rule_id": "R01",
+    "kind": "기준미달",
+    "verdict": "부적합",
+    "design_value": "0.5 m",
+    "criterion": "≥ 1.5 m",
+    "docs": [
+     "구조계산서 OO-CAL-01 Rev.2"
+    ],
+    "item": "앵커 자유장 여유(가정 활동면 이후)",
+    "source": "규칙",
+    "basis": {
+     "code": "KDS 21 30 00",
+     "title": "가설흙막이 설계기준",
+     "clause": "미확인(앵커 자유장)",
+     "summary": "앵커 자유장은 가정 활동면을 넘어 충분한 여유를 두어 정착부가 안정 지반에 위치해야 함",
+     "status": "번호확인"
+    },
+    "evidence": [],
+    "structure_name": "흙막이가시설",
+    "problem": "3단 어스앵커의 자유장이 가정 활동면을 0.5 m만 넘어 끝나, 기준 DB 값(1.5 m 이상)에 못 미칩니다. 정착부 일부가 활동 토체 안에 놓일 수 있습니다.",
+    "solution": "앵커 자유장 연장 또는 설치 각도 조정 재검토를 설계사에 요청하고, 각 단 앵커의 활동면 이후 여유를 계산서에 명기했는지 확인.",
+    "field_link": "앵커 하중계 LC-1~3 실측 약 400~450 kN(설계 450 kN) — 하중 추이 함께 확인",
+    "position": [
+     -120,
+     -4,
+     125
+    ]
+   },
+   {
+    "id": "F02",
+    "structure_id": "S01",
+    "item_key": "S01.monitoring_limit",
+    "rule_id": "R03",
+    "kind": "누락",
+    "verdict": "부적합",
+    "design_value": "(기재 없음)",
+    "criterion": "도서에 명기",
+    "docs": [
+     "시방서 OO-SPEC-01 Rev.1"
+    ],
+    "item": "계측 관리기준치(1차/2차)",
+    "source": "규칙",
+    "basis": {
+     "code": "KCS 21 30 00",
+     "title": "가설흙막이공사",
+     "clause": "미확인(계측관리)",
+     "summary": "계측 항목별 관리기준치(1차·2차)를 정하고 초과 시 조치 절차를 수립",
+     "status": "번호확인"
+    },
+    "evidence": [],
+    "structure_name": "흙막이가시설",
+    "problem": "시방서에 계측 관리기준치(1차·2차)가 없고 '계측계획서 별도 예정'으로만 적혀 있습니다. 현재 현장 계측 기록도 관리기준이 '미설정'입니다.",
+    "solution": "경사계·지하수위계·하중계별 1차/2차 관리기준치와 초과 시 조치 절차를 굴착 진행 전에 확정해 달라고 요청.",
+    "field_link": "지중경사계 INC-4 최대변위가 25일간 약 17 mm까지 증가, 관리기준 '미설정'",
+    "position": [
+     -178,
+     1,
+     107
+    ]
+   },
+   {
+    "id": "F03",
+    "structure_id": "S01",
+    "item_key": "S01.water_pressure",
+    "rule_id": "R02",
+    "kind": "기준미달",
+    "verdict": "부적합",
+    "design_value": "미적용",
+    "criterion": "= 적용",
+    "docs": [
+     "구조계산서 OO-CAL-01 Rev.2"
+    ],
+    "item": "벽체 수압 적용 여부",
+    "source": "규칙",
+    "basis": {
+     "code": "KDS 21 30 00",
+     "title": "가설흙막이 설계기준",
+     "clause": "미확인(설계하중-수압)",
+     "summary": "지하수위 이하 굴착 시 벽체 설계에 수압을 고려",
+     "status": "번호확인"
+    },
+    "evidence": [],
+    "structure_name": "흙막이가시설",
+    "problem": "설계지하수위가 GL-3.0 m로 굴착깊이 12.0 m보다 위에 있는데, 계산서의 벽체 수압이 '미적용(배수공법 가정)'입니다.",
+    "solution": "배수공법 가정의 근거(배수 계획·차수 여부)를 확인하고, 수압을 고려한 벽체 해석 결과 제출을 요청.",
+    "field_link": "지하수위계 W-1·W-2 실측 GL-2.8~-3.3 m 범위 유지",
+    "position": [
+     -150,
+     -10,
+     142
+    ]
+   },
+   {
+    "id": "F04",
+    "structure_id": "S02",
+    "item_key": "S02.footing_width",
+    "rule_id": "R90",
+    "kind": "도서불일치",
+    "verdict": "부적합",
+    "design_value": "도면:3.2m / 구조계산서:3.6m",
+    "criterion": "도면 = 계산서",
+    "docs": [
+     "도면 OO-C-202 Rev.1",
+     "구조계산서 OO-CAL-02 Rev.1"
+    ],
+    "item": "기초 폭",
+    "source": "규칙",
+    "basis": {
+     "code": "도서일치",
+     "title": "설계도서 상호 일치(도면↔계산서·Rev)",
+     "clause": "해당없음",
+     "summary": "같은 항목은 도면과 구조계산서(최신 Rev)의 값이 같아야 함",
+     "status": "해당없음"
+    },
+    "evidence": [],
+    "structure_name": "PC옹벽",
+    "problem": "옹벽 기초 폭이 도면 3.2 m, 구조계산서 3.6 m로 서로 다릅니다. 안정 검토는 3.6 m 기준으로 수행된 것으로 보입니다.",
+    "solution": "최신 Rev 기준 어느 값이 맞는지 설계사 회신을 요청하고, 도면 값으로 시공될 경우 안정 검토를 다시 확인.",
+    "field_link": "",
+    "position": [
+     100,
+     0.5,
+     -192
+    ]
+   },
+   {
+    "id": "F05",
+    "structure_id": "S02",
+    "item_key": "S02.fs_sliding",
+    "rule_id": "R04",
+    "kind": "기준미달",
+    "verdict": "부적합",
+    "design_value": "1.3",
+    "criterion": "≥ 1.5",
+    "docs": [
+     "구조계산서 OO-CAL-02 Rev.1"
+    ],
+    "item": "활동 안전율(상시)",
+    "source": "규칙",
+    "basis": {
+     "code": "KDS 11 80 05",
+     "title": "콘크리트옹벽 설계기준",
+     "clause": "미확인(안정조건-활동)",
+     "summary": "상시 활동에 대한 안전율 1.5 이상",
+     "status": "번호확인"
+    },
+    "evidence": [],
+    "structure_name": "PC옹벽",
+    "problem": "상시 활동 안전율이 1.3으로 기준 DB 값(1.5 이상)보다 작은데, 계산서에는 'O.K'로 표기되어 있습니다.",
+    "solution": "활동 안전율 재검토(전단키, 기초 폭 등 대안 포함)와 계산서 판정 표기 정정을 요청. 기초 폭 도서 불일치 지적과 함께 검토.",
+    "field_link": "",
+    "position": [
+     -100,
+     3,
+     -195
+    ]
+   },
+   {
+    "id": "F06",
+    "structure_id": "S02",
+    "item_key": "S02.weep_hole",
+    "rule_id": "R07",
+    "kind": "누락",
+    "verdict": "부적합",
+    "design_value": "(기재 없음)",
+    "criterion": "도서에 명기",
+    "docs": [
+     "도면 OO-C-203 Rev.1"
+    ],
+    "item": "배수공(물빼기 구멍) 규격·간격",
+    "source": "규칙",
+    "basis": {
+     "code": "KDS 11 80 05",
+     "title": "콘크리트옹벽 설계기준",
+     "clause": "미확인(배수)",
+     "summary": "옹벽 배면 배수를 위해 배수공(물빼기 구멍)·배수층을 설치",
+     "status": "번호확인"
+    },
+    "evidence": [],
+    "structure_name": "PC옹벽",
+    "problem": "도면에 배수공(물빼기 구멍)의 규격·간격이 없습니다. 배면 수압이 생기면 옹벽 안정에 불리합니다.",
+    "solution": "배수공 규격·간격과 배면 배수층 상세를 도면에 반영할지 설계사 확인을 요청.",
+    "field_link": "현장 STA.0+040~0+360 5개소 '배수공 미설치(도면 미표기)' — 도면 확인 요청 상태",
+    "position": [
+     0,
+     1.5,
+     -193
+    ]
+   },
+   {
+    "id": "F07",
+    "structure_id": "S03",
+    "item_key": "S03.cover",
+    "rule_id": "R08",
+    "kind": "기준미달",
+    "verdict": "부적합",
+    "design_value": "40 mm",
+    "criterion": "≥ 50 mm",
+    "docs": [
+     "도면 OO-C-302 Rev.0"
+    ],
+    "item": "외측 피복두께",
+    "source": "규칙",
+    "basis": {
+     "code": "KDS 14 20 50",
+     "title": "콘크리트구조 철근상세 설계기준",
+     "clause": "미확인(최소 피복두께)",
+     "summary": "흙에 접하거나 옥외 공기에 노출되는 콘크리트(D19 이상) 최소 피복 50 mm",
+     "status": "미확인"
+    },
+    "evidence": [],
+    "structure_name": "RC암거",
+    "problem": "흙에 접하는 암거 외측 피복이 40 mm로, 기준 DB 값(D19 이상 50 mm)보다 작습니다. 주철근은 D22입니다.",
+    "solution": "외측 피복두께를 기준에 맞게 다시 표기할지, 기준 원문(흙에 영구히 묻히는 면 조건 포함)을 대조해 설계사에 확인 요청.",
+    "field_link": "2026-11-20 외측벽 스페이서 실측 40 mm(도면값과 동일)",
+    "position": [
+     -60,
+     -3,
+     24
+    ]
+   },
+   {
+    "id": "F08",
+    "structure_id": "S03",
+    "item_key": "S03.drawing_note",
+    "rule_id": "R10",
+    "kind": "오타",
+    "verdict": "부적합(후보)",
+    "design_value": "콘크리트 fck=27MPa, 철근: SD40, 피복 표기 별도",
+    "criterion": "KS 철근 명칭(SD400 등)과 일치",
+    "docs": [
+     "도면 OO-C-301 Rev.0"
+    ],
+    "item": "도면 주기(재료)",
+    "source": "AI 판단",
+    "basis": {
+     "code": "KDS 14 20 01",
+     "title": "콘크리트구조 설계(강도설계법) 일반",
+     "clause": "미확인(재료)",
+     "summary": "도면 주기의 철근 강도 표기는 KS 규격 명칭(SD400 등)과 일치",
+     "status": "미확인"
+    },
+    "evidence": [],
+    "structure_name": "RC암거",
+    "problem": "도면 주기에 철근 강도가 'SD40'으로 적혀 있습니다. KS 철근 명칭에는 SD40이 없어 SD400(또는 SD500)의 오타로 보입니다.",
+    "solution": "주기의 철근 강도 표기를 구조계산서 적용 강도와 대조해 정정 요청.",
+    "field_link": "",
+    "position": [
+     -60,
+     -3,
+     56
+    ]
+   },
+   {
+    "id": "F09",
+    "structure_id": "S03",
+    "item_key": "S03.joint_spacing",
+    "rule_id": "R09",
+    "kind": "기준미달",
+    "verdict": "부적합",
+    "design_value": "30 m",
+    "criterion": "≤ 20 m",
+    "docs": [
+     "도면 OO-C-302 Rev.0"
+    ],
+    "item": "신축이음 간격",
+    "source": "규칙",
+    "basis": {
+     "code": "미확인",
+     "title": "암거 신축이음 간격(발주처 지침 등 확인 필요)",
+     "clause": "미확인",
+     "summary": "암거 신축이음 간격 20 m 이하(가정값)",
+     "status": "미확인"
+    },
+    "evidence": [],
+    "structure_name": "RC암거",
+    "problem": "암거 신축이음 간격이 30 m로 기준 DB의 가정값(20 m 이하)보다 큽니다. 이 기준은 출처가 미확인입니다.",
+    "solution": "발주처 지침·설계기준에서 암거 이음 간격 기준을 먼저 확인하고, 필요하면 이음 추가 여부를 설계사에 질의.",
+    "field_link": "",
+    "position": [
+     -60,
+     -3,
+     40
+    ]
+   },
+   {
+    "id": "F10",
+    "structure_id": "S04",
+    "item_key": "S04.buoyancy_fs",
+    "rule_id": "R11",
+    "kind": "누락",
+    "verdict": "부적합",
+    "design_value": "(기재 없음)",
+    "criterion": "도서에 명기",
+    "docs": [
+     "구조계산서 OO-CAL-04 Rev.2"
+    ],
+    "item": "부력 안전율",
+    "source": "규칙",
+    "basis": {
+     "code": "미확인",
+     "title": "부력 검토(지하구조물)",
+     "clause": "미확인",
+     "summary": "최고 지하수위 조건에서 부력 안전율 1.2 이상(가정값)",
+     "status": "미확인"
+    },
+    "evidence": [],
+    "structure_name": "PC 지하암거(공동구)",
+    "problem": "공동구 구조계산서에 부력 검토 항목이 없습니다. 설계지하수위는 GL-2.0 m입니다.",
+    "solution": "최고 지하수위 조건의 부력 안전율 검토를 추가해 달라고 요청하고, 실측 수위가 설계수위보다 높은 점도 함께 전달할지 팀장이 판단.",
+    "field_link": "2026-12-01 관측정 OW-4 실측 GL-1.7 m — 설계 GL-2.0 m보다 높음",
+    "position": [
+     -100,
+     -4,
+     64
+    ]
+   },
+   {
+    "id": "F11",
+    "structure_id": "S04",
+    "item_key": "S04.main_rebar",
+    "rule_id": "R90",
+    "kind": "도서불일치",
+    "verdict": "부적합",
+    "design_value": "도면:D13@200 / 구조계산서:D16@200",
+    "criterion": "도면 = 계산서",
+    "docs": [
+     "도면 OO-C-402 Rev.2",
+     "구조계산서 OO-CAL-04 Rev.2"
+    ],
+    "item": "측벽 주철근",
+    "source": "규칙",
+    "basis": {
+     "code": "도서일치",
+     "title": "설계도서 상호 일치(도면↔계산서·Rev)",
+     "clause": "해당없음",
+     "summary": "같은 항목은 도면과 구조계산서(최신 Rev)의 값이 같아야 함",
+     "status": "해당없음"
+    },
+    "evidence": [],
+    "structure_name": "PC 지하암거(공동구)",
+    "problem": "측벽 주철근이 도면 Rev.2에서 D13@200, 구조계산서 Rev.2에서 D16@200으로 다릅니다. 도면이 Rev.2에서 바뀐 것으로 표시되어 있습니다.",
+    "solution": "Rev.2 변경 사유와 최종 철근 규격을 설계사에 확인하고, 계산서·도면 중 하나를 일치시켜 달라고 요청.",
+    "field_link": "",
+    "position": [
+     100,
+     -4,
+     64
+    ]
+   },
+   {
+    "id": "F12",
+    "structure_id": "S04",
+    "item_key": "S04.waterstop_spec",
+    "rule_id": "R12",
+    "kind": "누락",
+    "verdict": "부적합",
+    "design_value": "(기재 없음)",
+    "criterion": "도서에 명기",
+    "docs": [
+     "시방서 OO-SPEC-04 Rev.1"
+    ],
+    "item": "PC 이음부 지수재 규격",
+    "source": "규칙",
+    "basis": {
+     "code": "KDS 14 20 62",
+     "title": "프리캐스트 콘크리트 설계기준",
+     "clause": "미확인(접합부)",
+     "summary": "PC 부재 접합부의 지수·방수 상세(지수재 규격)를 명시",
+     "status": "미확인"
+    },
+    "evidence": [],
+    "structure_name": "PC 지하암거(공동구)",
+    "problem": "PC 박스 이음부 지수재 규격이 시방서에 없습니다.",
+    "solution": "이음부 지수재 종류·규격·시공 상세를 시방서와 도면에 명기해 달라고 요청.",
+    "field_link": "2026-12-03 이음부 J-12 '미세 누수' 부적합 — 지수재 사양 확인 조치 중",
+    "position": [
+     0,
+     -4,
+     64
+    ]
+   },
+   {
+    "id": "F13",
+    "structure_id": "S05",
+    "item_key": "S05.natural_freq",
+    "rule_id": "R13",
+    "kind": "기준미달",
+    "verdict": "부적합",
+    "design_value": "1.9 Hz",
+    "criterion": "1.5~2.3 Hz 대역 회피",
+    "docs": [
+     "구조계산서 OO-CAL-05 Rev.1"
+    ],
+    "item": "연직 고유진동수(1차)",
+    "source": "규칙",
+    "basis": {
+     "code": "KDS 24 (교량 설계기준 계열)",
+     "title": "보도교 사용성(보행 진동)",
+     "clause": "미확인",
+     "summary": "연직 고유진동수가 보행 진동수 대역(약 1.5~2.3 Hz)에 들면 사용성 검토 필요",
+     "status": "미확인"
+    },
+    "evidence": [],
+    "structure_name": "보도육교",
+    "problem": "보도육교 연직 1차 고유진동수가 1.9 Hz로 보행 진동수 대역(약 1.5~2.3 Hz) 안에 있고, 비고에 '사용성 검토 미수행'으로 적혀 있습니다.",
+    "solution": "보행 진동 사용성 검토(가속도 평가)와 필요 시 감쇠장치 등 대안 검토를 설계사에 요청.",
+    "field_link": "2026-12-05 중앙부 '흔들림 체감' — 안전 담당 설계 확인 요청",
+    "position": [
+     220,
+     7,
+     40
+    ]
+   },
+   {
+    "id": "F14",
+    "structure_id": "S05",
+    "item_key": "S05.railing_height",
+    "rule_id": "R14",
+    "kind": "기준미달",
+    "verdict": "부적합",
+    "design_value": "0.9 m",
+    "criterion": "≥ 1.1 m",
+    "docs": [
+     "도면 OO-C-503 Rev.1"
+    ],
+    "item": "난간 높이(보도면 기준)",
+    "source": "규칙",
+    "basis": {
+     "code": "미확인",
+     "title": "보도육교 난간 높이(관련 지침 확인 필요)",
+     "clause": "미확인",
+     "summary": "보행자 추락 방지 난간 높이 1.1 m 이상(가정값)",
+     "status": "미확인"
+    },
+    "evidence": [],
+    "structure_name": "보도육교",
+    "problem": "난간 높이가 보도면 기준 0.9 m로 기준 DB의 가정값(1.1 m 이상)보다 낮습니다. 이 기준은 출처가 미확인입니다.",
+    "solution": "적용 지침의 난간 높이 기준을 원문으로 확인한 뒤, 난간 높이 상향 여부를 설계사에 질의.",
+    "field_link": "2026-12-05 중앙부 실측 0.9 m",
+    "position": [
+     221.8,
+     7.5,
+     30
+    ]
+   },
+   {
+    "id": "F15",
+    "structure_id": "S05",
+    "item_key": "S05.ramp_slope",
+    "rule_id": "R15",
+    "kind": "기준미달",
+    "verdict": "부적합",
+    "design_value": "12.5 %",
+    "criterion": "≤ 8.33 %",
+    "docs": [
+     "도면 OO-C-504 Rev.1"
+    ],
+    "item": "경사로 기울기",
+    "source": "규칙",
+    "basis": {
+     "code": "장애인등편의법 시행규칙 별표1",
+     "title": "경사로 기울기",
+     "clause": "미확인",
+     "summary": "경사로 기울기 1/12(8.33 %) 이하",
+     "status": "미확인"
+    },
+    "evidence": [],
+    "structure_name": "보도육교",
+    "problem": "경사로 기울기가 12.5 %(1/8)로 기준 DB 값(1/12, 8.33 % 이하)보다 급합니다.",
+    "solution": "경사로 연장·참 설치 등으로 기울기를 맞출 수 있는지 재검토 요청, 부지 여건상 어려우면 대안(승강기 등) 검토 여부를 팀장이 판단.",
+    "field_link": "",
+    "position": [
+     232,
+     3,
+     66
+    ]
+   },
+   {
+    "id": "F16",
+    "structure_id": "S06",
+    "item_key": "S06.final_set",
+    "rule_id": "R18",
+    "kind": "기준초과",
+    "verdict": "부적합",
+    "design_value": "P-B2-047 7.2mm/회, P-B2-088 9.4mm/회, P-B2-103 12.1mm/회",
+    "criterion": "≤ 5.0 mm/회 (조치 기록 필요)",
+    "docs": [
+     "공사기록 항타기록부 -"
+    ],
+    "item": "최종관입량 관리(현장점검 기록 참조)",
+    "source": "규칙",
+    "basis": {
+     "code": "KCS 11 50 15",
+     "title": "기성말뚝",
+     "clause": "미확인(항타 관리)",
+     "summary": "최종 관입량이 시공관리기준을 넘는 말뚝은 기록·보고하고 조치",
+     "status": "미확인"
+    },
+    "evidence": [
+     {
+      "source": "field_inspection.csv",
+      "측점": "P-B2-047",
+      "점검일": "2026-11-23",
+      "측정값": "7.2",
+      "관리기준": "5.0",
+      "판정기재": "적합"
+     },
+     {
+      "source": "field_inspection.csv",
+      "측점": "P-B2-088",
+      "점검일": "2026-11-28",
+      "측정값": "9.4",
+      "관리기준": "5.0",
+      "판정기재": "적합"
+     },
+     {
+      "source": "field_inspection.csv",
+      "측점": "P-B2-103",
+      "점검일": "2026-11-30",
+      "측정값": "12.1",
+      "관리기준": "5.0",
+      "판정기재": "적합"
+     }
+    ],
+    "structure_name": "PHC말뚝",
+    "problem": "항타기록에서 최종관입량이 관리기준 5 mm/회를 넘는 말뚝 3본(P-B2-047 7.2, P-B2-088 9.4, P-B2-103 12.1 mm/회)이 '적합'으로 기재되어 있고 조치 기록이 없습니다.",
+    "solution": "해당 3본의 판정 정정과 재항타·재하시험 등 조치 여부를 설계사·감리와 협의하도록 요청.",
+    "field_link": "3본 모두 근입깊이 약 23 m로 설계 25.0 m보다 짧게 기록됨",
+    "position": [
+     50,
+     -12,
+     -18
+    ]
+   },
+   {
+    "id": "F17",
+    "structure_id": "S06",
+    "item_key": "S06.head_detail",
+    "rule_id": "R17",
+    "kind": "누락",
+    "verdict": "부적합",
+    "design_value": "(기재 없음)",
+    "criterion": "도서에 명기",
+    "docs": [
+     "도면 OO-C-602 Rev.3"
+    ],
+    "item": "말뚝 두부보강 상세",
+    "source": "규칙",
+    "basis": {
+     "code": "KCS 11 50 15",
+     "title": "기성말뚝",
+     "clause": "미확인(말뚝머리 처리)",
+     "summary": "말뚝 두부 정리·보강 상세를 도면에 명시",
+     "status": "미확인"
+    },
+    "evidence": [],
+    "structure_name": "PHC말뚝",
+    "problem": "PHC 말뚝 두부보강(말뚝머리 처리) 상세가 도면에 없습니다.",
+    "solution": "두부 정리·보강철근·속채움 상세를 도면에 추가해 달라고 요청.",
+    "field_link": "",
+    "position": [
+     50,
+     -2,
+     -60
+    ]
+   },
+   {
+    "id": "F18",
+    "structure_id": "S06",
+    "item_key": "S06.pdt_ratio",
+    "rule_id": "R16",
+    "kind": "기준미달",
+    "verdict": "부적합",
+    "design_value": "0.23 %",
+    "criterion": "≥ 1.0 %",
+    "docs": [
+     "시방서 OO-SPEC-06 Rev.1"
+    ],
+    "item": "동재하시험 비율(시험 2본/864본)",
+    "source": "규칙",
+    "basis": {
+     "code": "KDS 11 50 15",
+     "title": "깊은기초 설계기준",
+     "clause": "미확인(재하시험)",
+     "summary": "시공 말뚝 수에 비례한 동재하시험 수량 확보(가정 1 % 이상)",
+     "status": "번호확인"
+    },
+    "evidence": [],
+    "structure_name": "PHC말뚝",
+    "problem": "동재하시험이 864본 중 2본(0.23 %)으로, 기준 DB의 가정값(1 % 이상)보다 적습니다.",
+    "solution": "재하시험 수량 기준을 원문으로 확인하고, 시험 수량 추가 계획 수립을 요청. 관입량 초과 말뚝을 시험 대상에 포함할지 검토.",
+    "field_link": "P-B1-012 1,420 kN, P-B2-064 1,455 kN(허용 1,350 kN 이상)",
+    "position": [
+     -150,
+     -10,
+     -60
+    ]
+   },
+   {
+    "id": "F19",
+    "structure_id": "S07",
+    "item_key": "S07.capacity_ratio",
+    "rule_id": "R20",
+    "kind": "기준미달",
+    "verdict": "부적합",
+    "design_value": "0.75",
+    "criterion": "≥ 1.0",
+    "docs": [
+     "구조계산서 OO-CAL-07 Rev.0"
+    ],
+    "item": "통수능/설계유량",
+    "source": "규칙",
+    "basis": {
+     "code": "미확인",
+     "title": "배수시설 통수능",
+     "clause": "미확인",
+     "summary": "통수능 ≥ 설계유량 (통수능/설계유량 ≥ 1.0)",
+     "status": "미확인"
+    },
+    "evidence": [],
+    "structure_name": "임시배수로",
+    "problem": "외곽 북측 U형 측구의 통수능 1.8 m³/s가 설계유량 2.4 m³/s보다 작습니다(비 0.75).",
+    "solution": "측구 단면 확대 또는 종단경사·분산 배수 재검토를 요청.",
+    "field_link": "2026-11-29 북측 STA.0+300 강우 후 월류 발생 — 임시 마대 쌓기 조치",
+    "position": [
+     288,
+     0,
+     0
+    ]
+   },
+   {
+    "id": "F20",
+    "structure_id": "S07",
+    "item_key": "S07.outlet_note",
+    "rule_id": "R21",
+    "kind": "누락",
+    "verdict": "부적합(후보)",
+    "design_value": "방류구: 단지 외부 우수관로 직접 연결(침사지 생략)",
+    "criterion": "방류 전 침사시설 설치 여부 확인",
+    "docs": [
+     "시방서 OO-SPEC-07 Rev.0"
+    ],
+    "item": "방류구 처리",
+    "source": "AI 판단",
+    "basis": {
+     "code": "KCS 61 40 10",
+     "title": "맨홀, 측구 및 표면배수시설 공사",
+     "clause": "미확인",
+     "summary": "공사 중 토사 유출 방지를 위해 방류 전 침사시설을 두는지 확인",
+     "status": "번호확인"
+    },
+    "evidence": [],
+    "structure_name": "임시배수로",
+    "problem": "방류구가 단지 외부 우수관로에 직접 연결되고 '침사지 생략'으로 적혀 있어, 공사 중 토사가 외부로 나갈 수 있습니다.",
+    "solution": "방류 전 침사지·오탁방지 시설 반영 여부를 설계사와 환경 담당에 확인 요청.",
+    "field_link": "2026-11-29 방류구 탁도 186 NTU, 관리기준 미설정",
+    "position": [
+     282,
+     0,
+     186
+    ]
+   },
+   {
+    "id": "F21",
+    "structure_id": "S07",
+    "item_key": "S07.rain_frequency",
+    "rule_id": "R19",
+    "kind": "누락",
+    "verdict": "부적합",
+    "design_value": "(기재 없음)",
+    "criterion": "도서에 명기",
+    "docs": [
+     "구조계산서 OO-CAL-07 Rev.0"
+    ],
+    "item": "설계 강우빈도",
+    "source": "규칙",
+    "basis": {
+     "code": "미확인",
+     "title": "가설 배수시설 설계강우빈도",
+     "clause": "미확인",
+     "summary": "설계 강우빈도(재현기간)를 계산서에 명기",
+     "status": "미확인"
+    },
+    "evidence": [],
+    "structure_name": "임시배수로",
+    "problem": "임시배수로 계산서에 설계 강우빈도(재현기간)가 기재되어 있지 않아 설계유량 2.4 m³/s의 근거를 확인할 수 없습니다.",
+    "solution": "적용 강우빈도와 강우강도식을 계산서에 명기해 달라고 요청.",
+    "field_link": "",
+    "position": [
+     -200,
+     0,
+     -180
+    ]
+   },
+   {
+    "id": "F22",
+    "structure_id": "S08",
+    "item_key": "S08.elec_comm_clearance",
+    "rule_id": "R24",
+    "kind": "누락",
+    "verdict": "부적합",
+    "design_value": "(기재 없음)",
+    "criterion": "도서에 명기",
+    "docs": [
+     "도면 OO-C-804 Rev.1"
+    ],
+    "item": "전기·통신관 이격거리",
+    "source": "규칙",
+    "basis": {
+     "code": "KEC(한국전기설비규정)",
+     "title": "지중전선로",
+     "clause": "미확인(타 매설물 이격)",
+     "summary": "지중 전선로와 통신선·타 관로 간 이격거리 확보·표기",
+     "status": "미확인"
+    },
+    "evidence": [],
+    "structure_name": "매설관로",
+    "problem": "전기·통신관 이격거리가 도면에 기재되어 있지 않습니다.",
+    "solution": "전기관로(ELP Φ175 6공)와 통신관·타 관로 간 이격거리를 도면에 명기해 달라고 요청.",
+    "field_link": "",
+    "position": [
+     150,
+     -1,
+     47
+    ]
+   },
+   {
+    "id": "F23",
+    "structure_id": "S08",
+    "item_key": "S08.pipe_order",
+    "rule_id": "R22",
+    "kind": "기준미달",
+    "verdict": "부적합",
+    "design_value": "상수관 하부",
+    "criterion": "= 상수관 상부",
+    "docs": [
+     "도면 OO-C-802 Rev.1"
+    ],
+    "item": "상수관-오수관 상하관계(교차부)",
+    "source": "규칙",
+    "basis": {
+     "code": "KDS 57 (상수도 설계기준)",
+     "title": "상수도 관로",
+     "clause": "미확인(타 매설물과 관계)",
+     "summary": "상수관은 오수관보다 위에 배치해 오염을 방지",
+     "status": "번호확인"
+    },
+    "evidence": [],
+    "structure_name": "매설관로",
+    "problem": "교차부에서 상수관이 오수관 아래를 지나도록 설계되어 있어, 오수 누출 시 상수 오염 우려가 있습니다.",
+    "solution": "교차부 관 배치(상수관 상부) 재검토 또는 보호 대책 반영 여부를 설계사에 확인 요청.",
+    "field_link": "2026-12-09 STA.0+150 '상수관 하부 통과' 확인",
+    "position": [
+     -150,
+     -1.2,
+     35
+    ]
+   },
+   {
+    "id": "F24",
+    "structure_id": "S08",
+    "item_key": "S08.water_cover",
+    "rule_id": "R23",
+    "kind": "기준미달",
+    "verdict": "부적합",
+    "design_value": "0.8 m",
+    "criterion": "≥ 1.2 m",
+    "docs": [
+     "도면 OO-C-802 Rev.1"
+    ],
+    "item": "상수관 토피",
+    "source": "규칙",
+    "basis": {
+     "code": "KDS 57 (상수도 설계기준)",
+     "title": "상수도 관로",
+     "clause": "미확인(매설깊이)",
+     "summary": "상수관 최소 토피 1.2 m 이상(가정값, 동결심도·하중 고려)",
+     "status": "번호확인"
+    },
+    "evidence": [],
+    "structure_name": "매설관로",
+    "problem": "상수관 토피가 횡단부에서 0.8 m로 기준 DB 값(1.2 m 이상)보다 얕습니다.",
+    "solution": "토피 확보(관로 하향) 또는 보호공 반영을 재검토 요청. 동결심도·차량하중 조건은 기준 원문으로 확인.",
+    "field_link": "2026-12-09 STA.0+150 실측 0.8 m",
+    "position": [
+     0,
+     -0.8,
+     34
+    ]
+   }
+  ],
+  "passed": [
+   {
+    "structure_id": "S01",
+    "item_key": "S01.anchor_bond",
+    "item": "앵커 정착장",
+    "value": "7",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S01",
+    "item_key": "S01.anchor_rows",
+    "item": "어스앵커 단수",
+    "value": "4",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S01",
+    "item_key": "S01.cip_dia",
+    "item": "CIP 직경",
+    "value": "500",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S01",
+    "item_key": "S01.excavation_depth",
+    "item": "굴착깊이",
+    "value": "12",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S01",
+    "item_key": "S01.gwl",
+    "item": "설계지하수위",
+    "value": "GL-3.0",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S01",
+    "item_key": "S01.max_disp",
+    "item": "벽체 최대 수평변위(해석)",
+    "value": "28",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S01",
+    "item_key": "S01.monitoring_freq",
+    "item": "계측 빈도",
+    "value": "굴착 중 1회/일",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S02",
+    "item_key": "S02.fck",
+    "item": "콘크리트 설계기준압축강도",
+    "value": "35",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S02",
+    "item_key": "S02.fs_bearing",
+    "item": "지지력 안전율(상시)",
+    "value": "3.2",
+    "note": "기준 ≥ 3.0 충족",
+    "rule_id": "R06"
+   },
+   {
+    "structure_id": "S02",
+    "item_key": "S02.fs_overturning",
+    "item": "전도 안전율(상시)",
+    "value": "2.4",
+    "note": "기준 ≥ 2.0 충족",
+    "rule_id": "R05"
+   },
+   {
+    "structure_id": "S02",
+    "item_key": "S02.height",
+    "item": "옹벽 높이",
+    "value": "6",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S02",
+    "item_key": "S02.joint_spacing",
+    "item": "신축이음 간격",
+    "value": "9",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S03",
+    "item_key": "S03.fck",
+    "item": "콘크리트 설계기준압축강도",
+    "value": "27",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S03",
+    "item_key": "S03.section",
+    "item": "내공 단면",
+    "value": "2@3.0×3.0",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S03",
+    "item_key": "S03.soil_cover",
+    "item": "토피",
+    "value": "1.2",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S04",
+    "item_key": "S04.gwl",
+    "item": "설계지하수위",
+    "value": "GL-2.0",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S04",
+    "item_key": "S04.section",
+    "item": "내공 단면",
+    "value": "2.5×2.5",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S05",
+    "item_key": "S05.deflection",
+    "item": "활하중 처짐",
+    "value": "L/650",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S05",
+    "item_key": "S05.span",
+    "item": "경간장",
+    "value": "40",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S05",
+    "item_key": "S05.width",
+    "item": "유효폭",
+    "value": "3",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S06",
+    "item_key": "S06.allow_capacity",
+    "item": "허용지지력",
+    "value": "1350",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S06",
+    "item_key": "S06.design_load",
+    "item": "설계하중(최대)",
+    "value": "1180",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S06",
+    "item_key": "S06.pile_count",
+    "item": "시공 본수",
+    "value": "864",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S06",
+    "item_key": "S06.pile_type",
+    "item": "말뚝 규격",
+    "value": "PHC Φ600 A종",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S07",
+    "item_key": "S07.capacity",
+    "item": "통수능(U형 1.0×0.8, i=0.5%)",
+    "value": "1.8",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S07",
+    "item_key": "S07.channel",
+    "item": "U형 측구 규격",
+    "value": "1.0×0.8",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S07",
+    "item_key": "S07.design_q",
+    "item": "설계유량(외곽 북측)",
+    "value": "2.4",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S08",
+    "item_key": "S08.elec_duct",
+    "item": "전기관로 규격",
+    "value": "ELP Φ175 6공",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S08",
+    "item_key": "S08.sewer_cover",
+    "item": "오수관 토피",
+    "value": "1.5",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S08",
+    "item_key": "S08.storm_pipe",
+    "item": "우수관 규격·토피",
+    "value": "Φ1000 / 1.8",
+    "note": "기준 DB 대상 아님(정보)"
+   },
+   {
+    "structure_id": "S08",
+    "item_key": "S08.water_pipe",
+    "item": "상수관 규격",
+    "value": "DCIP Φ300",
+    "note": "기준 DB 대상 아님(정보)"
+   }
+  ],
+  "summary": [
+   "토목구조물 8종에서 부적합 후보 24건(규칙 대조 22건, AI 판단 2건)을 찾았으며, 모든 구조물에 2~3건씩 분포합니다.",
+   "현장 기록이 지적을 뒷받침하는 항목(공동구 지하수위 GL-1.7 m 실측, 임시배수로 월류, PHC 관입량 초과 3본, 상수관 토피 0.8 m 실측)을 먼저 확인할 것을 제안합니다.",
+   "근거 기준은 모두 '번호확인' 또는 '미확인' 상태로, 검토 담당이 기준 원문을 대조하기 전에는 판정을 확정할 수 없습니다."
+  ]
+ },
+ "field": {
+  "S01": [
+   {
+    "점검일": "2026-12-10",
+    "구조물ID": "S01",
+    "점검항목": "지중경사계 최대변위",
+    "측점": "INC-1",
+    "측정값": "13.2",
+    "단위": "mm",
+    "관리기준": "미설정",
+    "판정": "",
+    "조치": "",
+    "사진ID": "P-S01-INC1-24",
+    "점검자(직책)": "계측 담당"
+   },
+   {
+    "점검일": "2026-12-10",
+    "구조물ID": "S01",
+    "점검항목": "지중경사계 최대변위",
+    "측점": "INC-2",
+    "측정값": "15.4",
+    "단위": "mm",
+    "관리기준": "미설정",
+    "판정": "",
+    "조치": "",
+    "사진ID": "P-S01-INC2-24",
+    "점검자(직책)": "계측 담당"
+   },
+   {
+    "점검일": "2026-12-10",
+    "구조물ID": "S01",
+    "점검항목": "지중경사계 최대변위",
+    "측점": "INC-3",
+    "측정값": "12.1",
+    "단위": "mm",
+    "관리기준": "미설정",
+    "판정": "",
+    "조치": "",
+    "사진ID": "P-S01-INC3-24",
+    "점검자(직책)": "계측 담당"
+   },
+   {
+    "점검일": "2026-12-10",
+    "구조물ID": "S01",
+    "점검항목": "지중경사계 최대변위",
+    "측점": "INC-4",
+    "측정값": "16.7",
+    "단위": "mm",
+    "관리기준": "미설정",
+    "판정": "",
+    "조치": "",
+    "사진ID": "P-S01-INC4-24",
+    "점검자(직책)": "계측 담당"
+   },
+   {
+    "점검일": "2026-12-10",
+    "구조물ID": "S01",
+    "점검항목": "지하수위",
+    "측점": "W-1",
+    "측정값": "-2.99",
+    "단위": "GL m",
+    "관리기준": "미설정",
+    "판정": "",
+    "조치": "",
+    "사진ID": "",
+    "점검자(직책)": "계측 담당"
+   },
+   {
+    "점검일": "2026-12-10",
+    "구조물ID": "S01",
+    "점검항목": "지하수위",
+    "측점": "W-2",
+    "측정값": "-2.85",
+    "단위": "GL m",
+    "관리기준": "미설정",
+    "판정": "",
+    "조치": "",
+    "사진ID": "",
+    "점검자(직책)": "계측 담당"
+   }
+  ],
+  "S06": [
+   {
+    "점검일": "2026-11-30",
+    "구조물ID": "S06",
+    "점검항목": "최종관입량(10회 평균)",
+    "측점": "P-B2-103",
+    "측정값": "12.1",
+    "단위": "mm/회",
+    "관리기준": "5.0",
+    "판정": "적합",
+    "조치": "",
+    "사진ID": "P-S06-P-B2-103",
+    "점검자(직책)": "공사 담당"
+   },
+   {
+    "점검일": "2026-11-30",
+    "구조물ID": "S06",
+    "점검항목": "근입깊이",
+    "측점": "P-B2-103",
+    "측정값": "23.5",
+    "단위": "m",
+    "관리기준": "설계 25.0",
+    "판정": "적합",
+    "조치": "",
+    "사진ID": "",
+    "점검자(직책)": "공사 담당"
+   },
+   {
+    "점검일": "2026-11-30",
+    "구조물ID": "S06",
+    "점검항목": "최종관입량(10회 평균)",
+    "측점": "P-B2-104",
+    "측정값": "2.4",
+    "단위": "mm/회",
+    "관리기준": "5.0",
+    "판정": "적합",
+    "조치": "",
+    "사진ID": "P-S06-P-B2-104",
+    "점검자(직책)": "공사 담당"
+   },
+   {
+    "점검일": "2026-12-01",
+    "구조물ID": "S06",
+    "점검항목": "최종관입량(10회 평균)",
+    "측점": "P-B2-105",
+    "측정값": "3.9",
+    "단위": "mm/회",
+    "관리기준": "5.0",
+    "판정": "적합",
+    "조치": "",
+    "사진ID": "P-S06-P-B2-105",
+    "점검자(직책)": "공사 담당"
+   },
+   {
+    "점검일": "2026-11-26",
+    "구조물ID": "S06",
+    "점검항목": "동재하시험 허용지지력",
+    "측점": "P-B1-012",
+    "측정값": "1420",
+    "단위": "kN",
+    "관리기준": "≥1350",
+    "판정": "적합",
+    "조치": "",
+    "사진ID": "P-S06-PDA0",
+    "점검자(직책)": "품질 담당"
+   },
+   {
+    "점검일": "2026-11-27",
+    "구조물ID": "S06",
+    "점검항목": "동재하시험 허용지지력",
+    "측점": "P-B2-064",
+    "측정값": "1455",
+    "단위": "kN",
+    "관리기준": "≥1350",
+    "판정": "적합",
+    "조치": "",
+    "사진ID": "P-S06-PDA1",
+    "점검자(직책)": "품질 담당"
+   }
+  ],
+  "S02": [
+   {
+    "점검일": "2026-11-16",
+    "구조물ID": "S02",
+    "점검항목": "배수공 설치 여부",
+    "측점": "STA.0+040",
+    "측정값": "미설치",
+    "단위": "",
+    "관리기준": "도면 미표기",
+    "판정": "",
+    "조치": "도면 확인 요청",
+    "사진ID": "P-S02-0",
+    "점검자(직책)": "공사 담당"
+   },
+   {
+    "점검일": "2026-11-19",
+    "구조물ID": "S02",
+    "점검항목": "배수공 설치 여부",
+    "측점": "STA.0+120",
+    "측정값": "미설치",
+    "단위": "",
+    "관리기준": "도면 미표기",
+    "판정": "",
+    "조치": "도면 확인 요청",
+    "사진ID": "P-S02-1",
+    "점검자(직책)": "공사 담당"
+   },
+   {
+    "점검일": "2026-11-22",
+    "구조물ID": "S02",
+    "점검항목": "배수공 설치 여부",
+    "측점": "STA.0+200",
+    "측정값": "미설치",
+    "단위": "",
+    "관리기준": "도면 미표기",
+    "판정": "",
+    "조치": "도면 확인 요청",
+    "사진ID": "P-S02-2",
+    "점검자(직책)": "공사 담당"
+   },
+   {
+    "점검일": "2026-11-25",
+    "구조물ID": "S02",
+    "점검항목": "배수공 설치 여부",
+    "측점": "STA.0+280",
+    "측정값": "미설치",
+    "단위": "",
+    "관리기준": "도면 미표기",
+    "판정": "",
+    "조치": "도면 확인 요청",
+    "사진ID": "P-S02-3",
+    "점검자(직책)": "공사 담당"
+   },
+   {
+    "점검일": "2026-11-28",
+    "구조물ID": "S02",
+    "점검항목": "배수공 설치 여부",
+    "측점": "STA.0+360",
+    "측정값": "미설치",
+    "단위": "",
+    "관리기준": "도면 미표기",
+    "판정": "",
+    "조치": "도면 확인 요청",
+    "사진ID": "P-S02-4",
+    "점검자(직책)": "공사 담당"
+   },
+   {
+    "점검일": "2026-11-22",
+    "구조물ID": "S02",
+    "점검항목": "배면 되메우기 다짐도",
+    "측점": "STA.0+200",
+    "측정값": "96.5",
+    "단위": "%",
+    "관리기준": "≥90",
+    "판정": "적합",
+    "조치": "",
+    "사진ID": "",
+    "점검자(직책)": "공사 담당"
+   },
+   {
+    "점검일": "2026-11-22",
+    "구조물ID": "S02",
+    "점검항목": "배수공 설치 여부",
+    "측점": "STA.0+200",
+    "측정값": "미설치",
+    "단위": "",
+    "관리기준": "도면 미표기",
+    "판정": "",
+    "조치": "도면 확인 요청",
+    "사진ID": "P-S02-2",
+    "점검자(직책)": "공사 담당"
+   },
+   {
+    "점검일": "2026-11-25",
+    "구조물ID": "S02",
+    "점검항목": "배면 되메우기 다짐도",
+    "측점": "STA.0+280",
+    "측정값": "91.3",
+    "단위": "%",
+    "관리기준": "≥90",
+    "판정": "적합",
+    "조치": "",
+    "사진ID": "",
+    "점검자(직책)": "공사 담당"
+   },
+   {
+    "점검일": "2026-11-25",
+    "구조물ID": "S02",
+    "점검항목": "배수공 설치 여부",
+    "측점": "STA.0+280",
+    "측정값": "미설치",
+    "단위": "",
+    "관리기준": "도면 미표기",
+    "판정": "",
+    "조치": "도면 확인 요청",
+    "사진ID": "P-S02-3",
+    "점검자(직책)": "공사 담당"
+   },
+   {
+    "점검일": "2026-11-28",
+    "구조물ID": "S02",
+    "점검항목": "배면 되메우기 다짐도",
+    "측점": "STA.0+360",
+    "측정값": "95.4",
+    "단위": "%",
+    "관리기준": "≥90",
+    "판정": "적합",
+    "조치": "",
+    "사진ID": "",
+    "점검자(직책)": "공사 담당"
+   }
+  ],
+  "S03": [
+   {
+    "점검일": "2026-11-20",
+    "구조물ID": "S03",
+    "점검항목": "콘크리트 슬럼프",
+    "측점": "Lot-1",
+    "측정값": "150",
+    "단위": "mm",
+    "관리기준": "150±25",
+    "판정": "적합",
+    "조치": "",
+    "사진ID": "",
+    "점검자(직책)": "품질 담당"
+   },
+   {
+    "점검일": "2026-11-27",
+    "구조물ID": "S03",
+    "점검항목": "28일 압축강도(평균)",
+    "측점": "Lot-1",
+    "측정값": "30.8",
+    "단위": "MPa",
+    "관리기준": "≥27",
+    "판정": "적합",
+    "조치": "",
+    "사진ID": "",
+    "점검자(직책)": "품질 담당"
+   },
+   {
+    "점검일": "2026-11-20",
+    "구조물ID": "S03",
+    "점검항목": "피복두께(스페이서)",
+    "측점": "외측벽",
+    "측정값": "40",
+    "단위": "mm",
+    "관리기준": "도면 40",
+    "판정": "적합",
+    "조치": "",
+    "사진ID": "P-S03-01",
+    "점검자(직책)": "공사 담당"
+   }
+  ],
+  "S04": [
+   {
+    "점검일": "2026-12-01",
+    "구조물ID": "S04",
+    "점검항목": "지하수위",
+    "측점": "OW-4",
+    "측정값": "-1.7",
+    "단위": "GL m",
+    "관리기준": "설계 GL-2.0",
+    "판정": "초과",
+    "조치": "설계 확인 요청",
+    "사진ID": "",
+    "점검자(직책)": "계측 담당"
+   },
+   {
+    "점검일": "2026-12-03",
+    "구조물ID": "S04",
+    "점검항목": "이음부 누수 점검",
+    "측점": "J-12",
+    "측정값": "미세 누수",
+    "단위": "",
+    "관리기준": "누수 없음",
+    "판정": "부적합",
+    "조치": "지수재 사양 확인",
+    "사진ID": "P-S04-J12",
+    "점검자(직책)": "품질 담당"
+   },
+   {
+    "점검일": "2026-12-01",
+    "구조물ID": "S04",
+    "점검항목": "지하수위",
+    "측점": "OW-4",
+    "측정값": "-1.7",
+    "단위": "GL m",
+    "관리기준": "설계 GL-2.0",
+    "판정": "초과",
+    "조치": "설계 확인 요청",
+    "사진ID": "",
+    "점검자(직책)": "계측 담당"
+   },
+   {
+    "점검일": "2026-12-03",
+    "구조물ID": "S04",
+    "점검항목": "이음부 누수 점검",
+    "측점": "J-12",
+    "측정값": "미세 누수",
+    "단위": "",
+    "관리기준": "누수 없음",
+    "판정": "부적합",
+    "조치": "지수재 사양 확인",
+    "사진ID": "P-S04-J12",
+    "점검자(직책)": "품질 담당"
+   }
+  ],
+  "S05": [
+   {
+    "점검일": "2026-12-05",
+    "구조물ID": "S05",
+    "점검항목": "보행 진동 체감",
+    "측점": "중앙부",
+    "측정값": "흔들림 체감",
+    "단위": "",
+    "관리기준": "-",
+    "판정": "",
+    "조치": "설계 확인 요청",
+    "사진ID": "",
+    "점검자(직책)": "안전 담당"
+   },
+   {
+    "점검일": "2026-12-05",
+    "구조물ID": "S05",
+    "점검항목": "난간 높이 실측",
+    "측점": "중앙부",
+    "측정값": "0.9",
+    "단위": "m",
+    "관리기준": "도면 0.9",
+    "판정": "적합",
+    "조치": "",
+    "사진ID": "P-S05-01",
+    "점검자(직책)": "공사 담당"
+   },
+   {
+    "점검일": "2026-12-05",
+    "구조물ID": "S05",
+    "점검항목": "보행 진동 체감",
+    "측점": "중앙부",
+    "측정값": "흔들림 체감",
+    "단위": "",
+    "관리기준": "-",
+    "판정": "",
+    "조치": "설계 확인 요청",
+    "사진ID": "",
+    "점검자(직책)": "안전 담당"
+   }
+  ],
+  "S07": [
+   {
+    "점검일": "2026-11-29",
+    "구조물ID": "S07",
+    "점검항목": "강우 후 월류",
+    "측점": "북측 STA.0+300",
+    "측정값": "월류 발생",
+    "단위": "",
+    "관리기준": "월류 없음",
+    "판정": "부적합",
+    "조치": "임시 마대 쌓기",
+    "사진ID": "P-S07-01",
+    "점검자(직책)": "공사 담당"
+   },
+   {
+    "점검일": "2026-11-29",
+    "구조물ID": "S07",
+    "점검항목": "강우 후 월류",
+    "측점": "북측 STA.0+300",
+    "측정값": "월류 발생",
+    "단위": "",
+    "관리기준": "월류 없음",
+    "판정": "부적합",
+    "조치": "임시 마대 쌓기",
+    "사진ID": "P-S07-01",
+    "점검자(직책)": "공사 담당"
+   },
+   {
+    "점검일": "2026-11-29",
+    "구조물ID": "S07",
+    "점검항목": "방류수 탁도",
+    "측점": "방류구",
+    "측정값": "186",
+    "단위": "NTU",
+    "관리기준": "미설정",
+    "판정": "",
+    "조치": "",
+    "사진ID": "P-S07-02",
+    "점검자(직책)": "환경 담당"
+   }
+  ],
+  "S08": [
+   {
+    "점검일": "2026-12-08",
+    "구조물ID": "S08",
+    "점검항목": "상수관 토피 실측",
+    "측점": "STA.0+100",
+    "측정값": "1.25",
+    "단위": "m",
+    "관리기준": "도면 값",
+    "판정": "적합",
+    "조치": "",
+    "사진ID": "P-S08-0",
+    "점검자(직책)": "공사 담당"
+   },
+   {
+    "점검일": "2026-12-09",
+    "구조물ID": "S08",
+    "점검항목": "상수관 토피 실측",
+    "측점": "STA.0+150",
+    "측정값": "0.8",
+    "단위": "m",
+    "관리기준": "도면 값",
+    "판정": "적합",
+    "조치": "",
+    "사진ID": "P-S08-1",
+    "점검자(직책)": "공사 담당"
+   },
+   {
+    "점검일": "2026-12-10",
+    "구조물ID": "S08",
+    "점검항목": "상수관 토피 실측",
+    "측점": "STA.0+200",
+    "측정값": "1.3",
+    "단위": "m",
+    "관리기준": "도면 값",
+    "판정": "적합",
+    "조치": "",
+    "사진ID": "P-S08-2",
+    "점검자(직책)": "공사 담당"
+   },
+   {
+    "점검일": "2026-12-09",
+    "구조물ID": "S08",
+    "점검항목": "오수관 교차부 상하 확인",
+    "측점": "STA.0+150",
+    "측정값": "상수관 하부 통과",
+    "단위": "",
+    "관리기준": "-",
+    "판정": "",
+    "조치": "",
+    "사진ID": "P-S08-X1",
+    "점검자(직책)": "공사 담당"
+   }
+  ],
+  "공통": [
+   {
+    "점검일": "2026-11-24",
+    "구조물ID": "공통",
+    "점검항목": "TBM 보호구 착용 점검",
+    "측점": "전 구역",
+    "측정값": "전원 착용",
+    "단위": "",
+    "관리기준": "전원 착용",
+    "판정": "",
+    "조치": "",
+    "사진ID": "",
+    "점검자(직책)": "안전 담당"
+   },
+   {
+    "점검일": "2026-11-26",
+    "구조물ID": "공통",
+    "점검항목": "TBM 보호구 착용 점검",
+    "측점": "전 구역",
+    "측정값": "전원 착용",
+    "단위": "",
+    "관리기준": "전원 착용",
+    "판정": "",
+    "조치": "",
+    "사진ID": "",
+    "점검자(직책)": "안전 담당"
+   },
+   {
+    "점검일": "2026-11-28",
+    "구조물ID": "공통",
+    "점검항목": "TBM 보호구 착용 점검",
+    "측점": "전 구역",
+    "측정값": "안전대 미체결 1명",
+    "단위": "",
+    "관리기준": "전원 착용",
+    "판정": "",
+    "조치": "",
+    "사진ID": "",
+    "점검자(직책)": "안전 담당"
+   },
+   {
+    "점검일": "2026-11-30",
+    "구조물ID": "공통",
+    "점검항목": "TBM 보호구 착용 점검",
+    "측점": "전 구역",
+    "측정값": "전원 착용",
+    "단위": "",
+    "관리기준": "전원 착용",
+    "판정": "",
+    "조치": "",
+    "사진ID": "",
+    "점검자(직책)": "안전 담당"
+   },
+   {
+    "점검일": "2026-12-02",
+    "구조물ID": "공통",
+    "점검항목": "TBM 보호구 착용 점검",
+    "측점": "전 구역",
+    "측정값": "전원 착용",
+    "단위": "",
+    "관리기준": "전원 착용",
+    "판정": "",
+    "조치": "",
+    "사진ID": "",
+    "점검자(직책)": "안전 담당"
+   },
+   {
+    "점검일": "2026-12-04",
+    "구조물ID": "공통",
+    "점검항목": "TBM 보호구 착용 점검",
+    "측점": "전 구역",
+    "측정값": "전원 착용",
+    "단위": "",
+    "관리기준": "전원 착용",
+    "판정": "",
+    "조치": "",
+    "사진ID": "",
+    "점검자(직책)": "안전 담당"
+   }
+  ]
+ }
+};
+
+</script>
+<script>
+/* 경량 WebGL 엔진 — 외부 라이브러리 없음(오프라인 동작)
+ * 지원: 박스·원기둥(원뿔)·평면 지오메트리, 텍스처, 반투명 정렬, 그룹 변환, 궤도/워크 카메라, 화면 투영
+ */
+(function () {
+  "use strict";
+  // ── 행렬(열 우선) ──────────────────────────────
+  const M = {
+    ident() { const m = new Float32Array(16); m[0] = m[5] = m[10] = m[15] = 1; return m; },
+    mul(a, b) {
+      const o = new Float32Array(16);
+      for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+        let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s;
+      }
+      return o;
+    },
+    persp(fovy, asp, n, f) {
+      const t = 1 / Math.tan(fovy / 2), m = new Float32Array(16);
+      m[0] = t / asp; m[5] = t; m[10] = (f + n) / (n - f); m[11] = -1; m[14] = 2 * f * n / (n - f); return m;
+    },
+    lookAt(e, c, u) {
+      let z = norm(sub(e, c)), x = norm(cross(u, z)), y = cross(z, x);
+      const m = M.ident();
+      m[0] = x[0]; m[4] = x[1]; m[8] = x[2];
+      m[1] = y[0]; m[5] = y[1]; m[9] = y[2];
+      m[2] = z[0]; m[6] = z[1]; m[10] = z[2];
+      m[12] = -dot(x, e); m[13] = -dot(y, e); m[14] = -dot(z, e); return m;
+    },
+    trs(p, r) { // T * Ry * Rx * Rz
+      const [rx, ry, rz] = r || [0, 0, 0];
+      const cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry), cz = Math.cos(rz), sz = Math.sin(rz);
+      const Ry = [cy, 0, -sy, 0, 0, 1, 0, 0, sy, 0, cy, 0, 0, 0, 0, 1];
+      const Rx = [1, 0, 0, 0, 0, cx, sx, 0, 0, -sx, cx, 0, 0, 0, 0, 1];
+      const Rz = [cz, sz, 0, 0, -sz, cz, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+      const m = M.mul(M.mul(new Float32Array(Ry), new Float32Array(Rx)), new Float32Array(Rz));
+      m[12] = p[0]; m[13] = p[1]; m[14] = p[2]; return m;
+    },
+  };
+  function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function norm(a) { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+
+  // ── 지오메트리(pos3 nor3 uv2) ──────────────────
+  function boxGeo(w, h, d) {
+    const x = w / 2, y = h / 2, z = d / 2, v = [];
+    const face = (p, n) => { [0, 1, 2, 0, 2, 3].forEach((i, k) => { const uv = [[0, 0], [1, 0], [1, 1], [0, 1]][i]; v.push(...p[i], ...n, ...uv); }); };
+    face([[-x, -y, z], [x, -y, z], [x, y, z], [-x, y, z]], [0, 0, 1]);
+    face([[x, -y, -z], [-x, -y, -z], [-x, y, -z], [x, y, -z]], [0, 0, -1]);
+    face([[x, -y, z], [x, -y, -z], [x, y, -z], [x, y, z]], [1, 0, 0]);
+    face([[-x, -y, -z], [-x, -y, z], [-x, y, z], [-x, y, -z]], [-1, 0, 0]);
+    face([[-x, y, z], [x, y, z], [x, y, -z], [-x, y, -z]], [0, 1, 0]);
+    face([[-x, -y, -z], [x, -y, -z], [x, -y, z], [-x, -y, z]], [0, -1, 0]);
+    return new Float32Array(v);
+  }
+  function cylGeo(rt, rb, h, seg) {
+    const v = [], y = h / 2, sl = Math.atan2(rb - rt, h);
+    for (let i = 0; i < seg; i++) {
+      const a0 = i / seg * Math.PI * 2, a1 = (i + 1) / seg * Math.PI * 2;
+      const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+      const n0 = [c0 * Math.cos(sl), Math.sin(sl), s0 * Math.cos(sl)], n1 = [c1 * Math.cos(sl), Math.sin(sl), s1 * Math.cos(sl)];
+      const p = [[rb * c0, -y, rb * s0], [rb * c1, -y, rb * s1], [rt * c1, y, rt * s1], [rt * c0, y, rt * s0]];
+      const n = [n0, n1, n1, n0];
+      [0, 2, 1, 0, 3, 2].forEach(k => v.push(...p[k], ...n[k], 0, 0));
+      if (rt > 0) v.push(0, y, 0, 0, 1, 0, 0, 0, rt * c1, y, rt * s1, 0, 1, 0, 0, 0, rt * c0, y, rt * s0, 0, 1, 0, 0, 0);
+      if (rb > 0) v.push(0, -y, 0, 0, -1, 0, 0, 0, rb * c0, -y, rb * s0, 0, -1, 0, 0, 0, rb * c1, -y, rb * s1, 0, -1, 0, 0, 0);
+    }
+    return new Float32Array(v);
+  }
+  function planeGeo(w, d) {
+    const x = w / 2, z = d / 2;
+    return new Float32Array([
+      -x, 0, -z, 0, 1, 0, 0, 0, -x, 0, z, 0, 1, 0, 0, 1, x, 0, z, 0, 1, 0, 1, 1,
+      -x, 0, -z, 0, 1, 0, 0, 0, x, 0, z, 0, 1, 0, 1, 1, x, 0, -z, 0, 1, 0, 1, 0]);
+  }
+
+  const VS = `attribute vec3 aP;attribute vec3 aN;attribute vec2 aU;uniform mat4 uP,uV,uM;varying vec3 vN,vW;varying vec2 vU;
+  void main(){vec4 w=uM*vec4(aP,1.);vW=w.xyz;vN=mat3(uM)*aN;vU=aU;gl_Position=uP*uV*w;}`;
+  const FS = `precision mediump float;uniform vec3 uC,uL,uE,uF;uniform float uA,uT,uEm;uniform sampler2D uS;varying vec3 vN,vW;varying vec2 vU;
+  void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;float d=max(dot(n,normalize(uL)),0.);float h=.5+.5*n.y;
+  vec3 b=uC;if(uT>.5)b=texture2D(uS,vU).rgb*uC;vec3 c=b*(.38+.22*h+.5*d);c=mix(c,b,uEm);
+  float f=smoothstep(650.,1900.,length(vW-uE));c=mix(c,uF,f*.75);gl_FragColor=vec4(c,uA);}`;
+
+  class Engine {
+    constructor(canvas) {
+      this.canvas = canvas;
+      const gl = this.gl = canvas.getContext("webgl", { antialias: true, alpha: false, preserveDrawingBuffer: true });
+      if (!gl) throw new Error("이 브라우저는 WebGL을 지원하지 않습니다.");
+      const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+      const p = this.prog = gl.createProgram();
+      gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); gl.useProgram(p);
+      this.loc = {}; ["aP", "aN", "aU"].forEach(a => this.loc[a] = gl.getAttribLocation(p, a));
+      ["uP", "uV", "uM", "uC", "uL", "uE", "uF", "uA", "uT", "uEm", "uS"].forEach(u => this.loc[u] = gl.getUniformLocation(p, u));
+      this.meshes = []; this.cache = {}; this.sky = [0.80, 0.88, 0.95];
+      this.cam = { mode: "orbit", target: [0, 0, 0], yaw: 0.6, pitch: 0.75, dist: 650, eye: [0, 0, 0], fov: 50 };
+      gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      this.resize(); window.addEventListener("resize", () => this.resize());
+    }
+    resize() {
+      const r = window.devicePixelRatio || 1, c = this.canvas;
+      c.width = c.clientWidth * r; c.height = c.clientHeight * r; this.gl.viewport(0, 0, c.width, c.height);
+    }
+    buf(key, make) {
+      if (this.cache[key]) return this.cache[key];
+      const gl = this.gl, data = make(), b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      return (this.cache[key] = { b, n: data.length / 8 });
+    }
+    box(w, h, d) { return this.buf(`b${w},${h},${d}`, () => boxGeo(w, h, d)); }
+    cyl(rt, rb, h, seg = 16) { return this.buf(`c${rt},${rb},${h},${seg}`, () => cylGeo(rt, rb, h, seg)); }
+    plane(w, d) { return this.buf(`p${w},${d}`, () => planeGeo(w, d)); }
+    texture(canvas) {
+      const gl = this.gl, t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, canvas);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return t;
+    }
+    /** opts: geo, color[r,g,b](0-1 또는 '#hex'), alpha, pos, rot, layer, tex, emissive, group */
+    add(o) {
+      const m = Object.assign({ alpha: 1, pos: [0, 0, 0], rot: [0, 0, 0], layer: "default", visible: true, emissive: 0 }, o);
+      if (typeof m.color === "string") m.color = hex(m.color);
+      m.color = m.color || [1, 1, 1];
+      this.meshes.push(m); return m;
+    }
+    group(pos = [0, 0, 0], rotY = 0) { return { pos: [...pos], rotY, visible: true }; }
+    updateCamera() {
+      const c = this.cam;
+      if (c.mode === "orbit") {
+        c.pitch = Math.max(0.05, Math.min(1.5, c.pitch));
+        c.eye = [c.target[0] + c.dist * Math.cos(c.pitch) * Math.sin(c.yaw), c.target[1] + c.dist * Math.sin(c.pitch), c.target[2] + c.dist * Math.cos(c.pitch) * Math.cos(c.yaw)];
+        c.look = c.target;
+      }
+      const asp = this.canvas.width / this.canvas.height;
+      this.P = M.persp(c.fov * Math.PI / 180, asp, 0.3, 4000);
+      this.V = M.lookAt(c.eye, c.look, [0, 1, 0]);
+      this.PV = M.mul(this.P, this.V);
+    }
+    project(p) {
+      const m = this.PV, x = p[0], y = p[1], z = p[2];
+      const cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15];
+      if (cw <= 0.1) return null;
+      return { x: (cx / cw * 0.5 + 0.5) * this.canvas.clientWidth, y: (1 - (cy / cw * 0.5 + 0.5)) * this.canvas.clientHeight, d: cw };
+    }
+    worldMatrix(m) {
+      let w = M.trs(m.pos, m.rot);
+      if (m.group) w = M.mul(M.trs(m.group.pos, [0, m.group.rotY, 0]), w);
+      return w;
+    }
+    render() {
+      const gl = this.gl, L = this.loc, c = this.cam;
+      this.updateCamera();
+      gl.clearColor(...this.sky, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.uniformMatrix4fv(L.uP, false, this.P); gl.uniformMatrix4fv(L.uV, false, this.V);
+      gl.uniform3fv(L.uL, [0.45, 0.85, 0.35]); gl.uniform3fv(L.uE, c.eye); gl.uniform3fv(L.uF, this.sky); gl.uniform1i(L.uS, 0);
+      const vis = this.meshes.filter(m => m.visible && (!m.group || m.group.visible) && m.alpha > 0.01 && !(this.hidden && this.hidden.has(m.layer)));
+      const op = vis.filter(m => m.alpha >= 0.999), tr = vis.filter(m => m.alpha < 0.999);
+      tr.forEach(m => { const wp = m.group ? [m.pos[0] + m.group.pos[0], m.pos[1] + m.group.pos[1], m.pos[2] + m.group.pos[2]] : m.pos; m._d = (wp[0] - c.eye[0]) ** 2 + (wp[1] - c.eye[1]) ** 2 + (wp[2] - c.eye[2]) ** 2; });
+      tr.sort((a, b) => (b.sortBias || 0) - (a.sortBias || 0) || b._d - a._d);
+      gl.depthMask(true); op.forEach(m => this.draw(m));
+      gl.depthMask(false); tr.forEach(m => this.draw(m)); gl.depthMask(true);
+    }
+    draw(m) {
+      const gl = this.gl, L = this.loc;
+      gl.bindBuffer(gl.ARRAY_BUFFER, m.geo.b);
+      gl.enableVertexAttribArray(L.aP); gl.vertexAttribPointer(L.aP, 3, gl.FLOAT, false, 32, 0);
+      gl.enableVertexAttribArray(L.aN); gl.vertexAttribPointer(L.aN, 3, gl.FLOAT, false, 32, 12);
+      gl.enableVertexAttribArray(L.aU); gl.vertexAttribPointer(L.aU, 2, gl.FLOAT, false, 32, 24);
+      gl.uniformMatrix4fv(L.uM, false, this.worldMatrix(m));
+      gl.uniform3fv(L.uC, m.color); gl.uniform1f(L.uA, m.alpha); gl.uniform1f(L.uEm, m.emissive);
+      gl.uniform1f(L.uT, m.tex ? 1 : 0); if (m.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.tex); }
+      gl.drawArrays(gl.TRIANGLES, 0, m.geo.n);
+    }
+  }
+  function hex(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
+  window.Engine = Engine; window.hex = hex;
+})();
+
+</script>
+<script>
+/* 하이테크 평택 현장(가상) — 단지·건물·도로·토목구조물 8종 3D 모델링
+ * 좌표: x=동(+), z=남(+), y=위(+), 단위 m. 지하구조물은 layer "under" 로 반투명.
+ */
+(function () {
+  "use strict";
+  const GROUND_W = 760, GROUND_D = 560; // 지면 범위 x:-380~380, z:-280~280
+  const UNDER_ALPHA = 0.5;
+
+  function groundCanvas(site) {
+    const W = 2280, H = 1680, c = document.createElement("canvas"); c.width = W; c.height = H;
+    const g = c.getContext("2d");
+    const sx = x => (x + GROUND_W / 2) / GROUND_W * W, sz = z => (z + GROUND_D / 2) / GROUND_D * H, k = W / GROUND_W;
+    const rect = (x0, z0, x1, z1) => g.fillRect(sx(x0), sz(z0), (x1 - x0) * k, (z1 - z0) * k);
+    // 외부: 논밭 패치
+    g.fillStyle = "#8fa86b"; g.fillRect(0, 0, W, H);
+    const rnd = mulberry(7);
+    for (let i = 0; i < 160; i++) {
+      g.fillStyle = ["#9db57a", "#a8b884", "#7f9a5c", "#b9b27e", "#94ad70"][i % 5];
+      const x = rnd() * W, y = rnd() * H; g.fillRect(x, y, 80 + rnd() * 160, 50 + rnd() * 120);
+    }
+    // 단지 외곽 도로(외부)
+    g.fillStyle = "#56595e"; rect(-380, 214, 380, 236); rect(-332, -280, -316, 280);
+    // 부지 정지면
+    g.fillStyle = "#d8d2c4"; rect(-300, -200, 300, 200);
+    // 조경 녹지 띠
+    g.fillStyle = "#86a865"; rect(-300, -200, 300, -186); rect(-300, 186, 300, 200); rect(-300, -200, -292, 200); rect(292, -200, 300, 200);
+    rect(-270, 54, -170, 110); rect(20, 120, 180, 180);
+    // 건물 바닥(그림자 느낌)
+    site.buildings.forEach(b => { g.fillStyle = b.size[1] ? "#b8b3a8" : "#6b5440"; rect(b.center[0] - b.size[0] / 2 - 3, b.center[2] - b.size[2] / 2 - 3, b.center[0] + b.size[0] / 2 + 3, b.center[2] + b.size[2] / 2 + 3); });
+    // 주차장
+    g.fillStyle = "#8d8f93"; rect(-120, 120, -10, 180); rect(150, 140, 200, 185);
+    g.strokeStyle = "#f2f2f2"; g.lineWidth = 2;
+    for (let x = -118; x < -10; x += 2.5) { g.beginPath(); g.moveTo(sx(x), sz(122)); g.lineTo(sx(x), sz(132)); g.moveTo(sx(x), sz(168)); g.lineTo(sx(x), sz(178)); g.stroke(); }
+    // 도로
+    site.roads.forEach(r => {
+      const [x0, z0] = r.from_, [x1, z1] = r.to, w = r.width / 2;
+      g.fillStyle = "#45484d";
+      if (z0 === z1) rect(Math.min(x0, x1) - w, z0 - w, Math.max(x0, x1) + w, z0 + w); else rect(x0 - w, Math.min(z0, z1) - w, x0 + w, Math.max(z0, z1) + w);
+      g.strokeStyle = "#e9c440"; g.lineWidth = 3; g.setLineDash([26, 18]);
+      g.beginPath(); g.moveTo(sx(x0), sz(z0)); g.lineTo(sx(x1), sz(z1)); g.stroke(); g.setLineDash([]);
+      // 보도
+      g.fillStyle = "#b9b4aa";
+      if (z0 === z1) { rect(Math.min(x0, x1) - w, z0 + w, Math.max(x0, x1) + w, z0 + w + 4); rect(Math.min(x0, x1) - w, z0 - w - 4, Math.max(x0, x1) + w, z0 - w); }
+    });
+    // 횡단보도
+    g.fillStyle = "#f4f4f4";
+    for (let i = 0; i < 8; i++) rect(-14 + i * 3.6, 28, -12.2 + i * 3.6, 52);
+    // 흙막이 굴착부
+    g.fillStyle = "#5e4632"; rect(-180, 105, -120, 145);
+    g.strokeStyle = "#f0c419"; g.lineWidth = 4; g.strokeRect(sx(-184), sz(101), 68 * k, 48 * k);
+    // 격자(50 m)
+    g.strokeStyle = "rgba(0,0,0,.07)"; g.lineWidth = 1;
+    for (let x = -350; x <= 350; x += 50) { g.beginPath(); g.moveTo(sx(x), 0); g.lineTo(sx(x), H); g.stroke(); }
+    for (let z = -250; z <= 250; z += 50) { g.beginPath(); g.moveTo(0, sz(z)); g.lineTo(W, sz(z)); g.stroke(); }
+    // 경계 펜스
+    g.strokeStyle = "#2a5d8f"; g.lineWidth = 4; g.strokeRect(sx(-300), sz(-200), 600 * k, 400 * k);
+    // 지면 글자
+    g.fillStyle = "rgba(255,255,255,.85)"; g.font = "bold 26px sans-serif";
+    g.fillText("단지 순환도로", sx(-250), sz(43)); g.fillText("진입도로", sx(4), sz(205));
+    g.fillStyle = "rgba(0,0,0,.45)"; g.fillText("N ↑", sx(340), sz(-250));
+    return c;
+  }
+  function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  function build(E, D) {
+    const S = {}, add = (sid, o) => { const m = E.add(o); m.sid = sid; (S[sid] = S[sid] || []).push(m); return m; };
+    const box = (sid, w, h, d, pos, color, extra = {}) => add(sid, Object.assign({ geo: E.box(w, h, d), pos, color }, extra));
+    const cyl = (sid, r, h, pos, color, extra = {}) => add(sid, Object.assign({ geo: E.cyl(extra.rt ?? r, r, h, extra.seg || 14), pos, color }, extra));
+    const under = { alpha: UNDER_ALPHA, layer: "under" };
+
+    // 지면
+    const tex = E.texture(groundCanvas(D.site));
+    E.add({ geo: E.plane(GROUND_W, GROUND_D), pos: [0, -34, 0], color: "#6b5a47", layer: "soil" }); // 지중 바닥(투명 지면 아래 배경)
+    const ground = E.add({ geo: E.plane(GROUND_W, GROUND_D), pos: [0, 0, 0], color: [1, 1, 1], tex, alpha: 0.55, layer: "ground", sortBias: 1 });
+
+    // 건물
+    const bcol = { "FAB-1": "#eef1f4", "FAB-2": "#eef1f4", CUB: "#dfe3e8", "사무동": "#b9d3e6" };
+    D.site.buildings.forEach(b => {
+      if (!b.size[1]) return;
+      const [x, , z] = b.center, [w, h, d] = b.size;
+      box("B", w, h, d, [x, h / 2, z], bcol[b.name] || "#ddd", { layer: "building" });
+      box("B", w + 0.4, 2.2, d + 0.4, [x, h - 6, z], b.name.startsWith("FAB") ? "#2f6db5" : "#7a8594", { layer: "building" });
+      if (b.name.startsWith("FAB")) {
+        for (let i = 0; i < 6; i++) box("B", 14, 4, 10, [x - 70 + i * 28, h + 2, z - 30], "#9aa3ad", { layer: "building" });
+        for (let i = 0; i < 4; i++) box("B", 22, 3, 22, [x - 60 + i * 40, h + 1.5, z + 25], "#c3c8ce", { layer: "building" });
+      }
+      if (b.name === "CUB") for (let i = 0; i < 4; i++) cyl("B", 2.2, 18, [x - 24 + i * 16, h + 9, z], "#c9ccd0", { layer: "building" });
+      if (b.name === "사무동") for (let i = 1; i < 6; i++) box("B", w + 0.3, 0.4, d + 0.3, [x, i * 5, z], "#8aa4b8", { layer: "building" });
+    });
+    // 가로수
+    for (let x = -260; x <= 260; x += 20) [26, 54].forEach(z => {
+      if (Math.abs(x) < 16 || (x > 205 && x < 235)) return;
+      cyl("T", 0.25, 3, [x, 1.5, z], "#6b4f35", { layer: "building", seg: 6 });
+      cyl("T", 2.4, 6, [x, 5.5, z], "#4f8a45", { layer: "building", rt: 0, seg: 8 });
+    });
+    // 경계 펜스(방음벽) — 남/동/서
+    [[0, 200, 600, 0], [300, 0, 0, 400], [-300, 0, 0, 400]].forEach(([x, z, w, d]) =>
+      box("F", w || 0.3, 2.5, d || 0.3, [x, 1.25, z], "#2a5d8f", { layer: "building", alpha: 0.85 }));
+
+    // ── S01 흙막이가시설 (CIP + 어스앵커) ──
+    { const cx = -150, cz = 125, W = 60, Dd = 40, H = 12;
+      box("S01", W, 0.3, Dd, [cx, -H, cz], "#6a4e36", under); // 굴착 바닥
+      const per = [];
+      for (let x = -W / 2; x <= W / 2; x += 2) { per.push([cx + x, cz - Dd / 2, 0, -1]); per.push([cx + x, cz + Dd / 2, 0, 1]); }
+      for (let z = -Dd / 2 + 2; z < Dd / 2; z += 2) { per.push([cx - W / 2, cz + z, -1, 0]); per.push([cx + W / 2, cz + z, 1, 0]); }
+      per.forEach(([x, z]) => cyl("S01", 0.45, 16, [x, -8, z], "#9b9b94", under));
+      box("S01", W + 1.6, 0.8, 1.2, [cx, -0.4, cz - Dd / 2], "#8c8c86", under); box("S01", W + 1.6, 0.8, 1.2, [cx, -0.4, cz + Dd / 2], "#8c8c86", under);
+      box("S01", 1.2, 0.8, Dd, [cx - W / 2, -0.4, cz], "#8c8c86", under); box("S01", 1.2, 0.8, Dd, [cx + W / 2, -0.4, cz], "#8c8c86", under);
+      [-2.5, -5, -7.5, -10].forEach((y, lv) => {
+        box("S01", W - 1, 0.5, 0.5, [cx, y, cz - Dd / 2 + 0.8], "#c8641e", under); box("S01", W - 1, 0.5, 0.5, [cx, y, cz + Dd / 2 - 0.8], "#c8641e", under);
+        box("S01", 0.5, 0.5, Dd - 1, [cx - W / 2 + 0.8, y, cz], "#c8641e", under); box("S01", 0.5, 0.5, Dd - 1, [cx + W / 2 - 0.8, y, cz], "#c8641e", under);
+        const L = 15 - lv, a = 0.52;
+        for (let x = -W / 2 + 3; x < W / 2; x += 6) {
+          [[-1, 0], [1, Math.PI]].forEach(([s]) => cyl("S01", 0.12, L, [cx + x, y - Math.sin(a) * L / 2, cz + s * (Dd / 2 + Math.cos(a) * L / 2)], lv === 2 ? "#e5383b" : "#d9a400", Object.assign({ rot: [s * (Math.PI / 2 - a) * -1, 0, 0], seg: 6 }, under)));
+        }
+        for (let z = -Dd / 2 + 3; z < Dd / 2; z += 6) [-1, 1].forEach(s =>
+          cyl("S01", 0.12, L, [cx + s * (W / 2 + Math.cos(a) * L / 2), y - Math.sin(a) * L / 2, cz + z], "#d9a400", Object.assign({ rot: [0, 0, s * (Math.PI / 2 - a)], seg: 6 }, under)));
+      });
+      // 지하수위 면
+      box("S01", W + 30, 0.05, Dd + 30, [cx, -3, cz], "#3d8bfd", { alpha: 0.18, layer: "under" });
+      // 안전난간 + 굴착기
+      for (let x = -W / 2 - 2; x <= W / 2 + 2; x += 4) [-1, 1].forEach(s => box("S01", 0.1, 1.2, 0.1, [cx + x, 0.6, cz + s * (Dd / 2 + 2)], "#f0c419"));
+      box("S01", W + 4, 0.08, 0.08, [cx, 1.1, cz - Dd / 2 - 2], "#f0c419"); box("S01", W + 4, 0.08, 0.08, [cx, 1.1, cz + Dd / 2 + 2], "#f0c419");
+      box("S01", 3, 2.6, 5, [cx + 10, -10.7, cz + 5], "#f2b705"); box("S01", 0.6, 0.6, 7, [cx + 10, -9, cz + 1], "#f2b705", { rot: [0.5, 0, 0] });
+    }
+
+    // ── S02 PC옹벽 (L형 블록, 9 m 단위) ──
+    for (let x = -280; x < 280; x += 9) {
+      const xc = x + 4.5, sh = (Math.floor((x + 280) / 9) % 2) ? "#c7c4bd" : "#bdbab2";
+      box("S02", 8.9, 6, 0.45, [xc, 3, -197], sh);
+      box("S02", 8.9, 0.6, 3.2, [xc, 0.3, -197.6 + 1.4], "#aeaaa2");
+      box("S02", 8.9, 0.6, 1, [xc, 6.3, -198.2], "#8fa86b");
+    }
+    box("S02", 560, 6, 18, [0, 3, -207.5], "#7f9a5c", { alpha: 0.9 }); // 배면 성토
+
+    // ── S03 RC암거 (2련 3.0×3.0, x=-60, z 18~62) ──
+    { const x = -60, zc = 40, L = 44, yTop = -1.5, t = 0.5, B = 3 * 2 + t * 3, Hh = 3 + 2 * t, yc = yTop - Hh / 2;
+      box("S03", B, t, L, [x, yTop - t / 2, zc], "#a7a39b", under); box("S03", B, t, L, [x, yTop - Hh + t / 2, zc], "#a7a39b", under);
+      [-1, 0, 1].forEach(i => box("S03", t, 3, L, [x + i * (3 + t), yc, zc], "#a7a39b", under));
+      box("S03", 6, 0.05, L, [x, yTop - Hh + t + 0.3, zc], "#3d8bfd", { alpha: 0.35, layer: "under" });
+      [18, 62].forEach(z => box("S03", B + 3, Hh + 1, 0.4, [x, yc + 0.5, z], "#9a968e", under));
+      box("S03", B + 0.1, Hh + 0.1, 0.15, [x, yc, zc - L / 2 + 30], "#e5383b", under); // 신축이음(설계 30 m 간격)
+    }
+
+    // ── S04 PC 지하암거(공동구) (x -200~200, z=64) ──
+    { const z = 64, L = 400, yc = -4, o = 3.3, t = 0.4;
+      box("S04", L, t, o, [0, yc + o / 2 - t / 2, z], "#b4b0a7", under); box("S04", L, t, o, [0, yc - o / 2 + t / 2, z], "#b4b0a7", under);
+      box("S04", L, o, t, [0, yc, z - o / 2 + t / 2], "#b4b0a7", under); box("S04", L, o, t, [0, yc, z + o / 2 - t / 2], "#b4b0a7", under);
+      for (let x = -200; x <= 200; x += 10) box("S04", 0.25, o + 0.1, o + 0.1, [x, yc, z], x === 0 ? "#1f9bd1" : "#7b776f", under);
+      [[-0.8, "#e5383b"], [-0.4, "#e5383b"], [0.2, "#f28c28"], [0.6, "#f28c28"]].forEach(([dz, c]) =>
+        cyl("S04", 0.12, L, [0, yc + 0.6, z + dz], c, Object.assign({ rot: [0, 0, Math.PI / 2], seg: 6 }, under)));
+      box("S04", L + 40, 0.05, 30, [0, -2.0, z], "#3d8bfd", { alpha: 0.14, layer: "under" }); // 설계지하수위 GL-2.0
+      [-200, 200].forEach(x => box("S04", 3, 4, 3, [x, -2, z], "#8b877f", under)); // 환기구·출입구 하부
+      [-200, 200].forEach(x => box("S04", 3, 2, 3, [x, 1, z], "#6d7580"));
+    }
+
+    // ── S05 보도육교 (x=220, z 20~60, 상판 y=7) ──
+    { const x = 220, z0 = 20, z1 = 60, L = z1 - z0, zc = (z0 + z1) / 2, y = 7;
+      box("S05", 2.2, 1.6, L, [x, y - 1.1, zc], "#5f7f9c"); // 강상형
+      box("S05", 3.4, 0.25, L, [x, y - 0.15, zc], "#c9c6be");
+      [-1.6, 1.6].forEach(dx => {
+        for (let z = z0; z <= z1; z += 2) box("S05", 0.08, 0.9, 0.08, [x + dx, y + 0.45, z], "#d0d4d8");
+        box("S05", 0.1, 0.1, L, [x + dx, y + 0.9, zc], "#e5383b");
+        box("S05", 0.02, 0.85, L, [x + dx, y + 0.45, zc], "#a9c6de", { alpha: 0.35 });
+      });
+      box("S05", 6, y, 6, [x, y / 2, z0 - 3], "#c9ccd1"); // 북측 계단탑
+      box("S05", 3.4, 0.25, 6, [x, y - 0.15, z1 + 3], "#c9c6be"); cyl("S05", 0.5, y, [x, y / 2, z1 + 3], "#9aa0a6");
+      // 경사로(1/8) 2회 꺾임
+      const run = 28, rise = 3.5, ang = Math.atan2(rise, run);
+      box("S05", run, 0.3, 2.4, [x + 2 + run / 2, y - rise / 2 - 0.2, z1 + 5], "#c2a77a", { rot: [0, 0, -ang] });
+      box("S05", 4, 0.3, 6, [x + 2 + run + 2, y - rise - 0.2, z1 + 7], "#c2a77a");
+      box("S05", run, 0.3, 2.4, [x + 2 + run / 2, y - rise * 1.5 - 0.2, z1 + 9], "#c2a77a", { rot: [0, 0, ang] });
+      for (let i = 0; i <= 4; i++) cyl("S05", 0.25, y - 1, [x + 2 + i * 7, (y - 1) / 2, z1 + 7], "#9aa0a6");
+      box("S05", 6, 1, 6, [x, -0.5, z0 - 3], "#9a968e", under); box("S05", 4, 1, 4, [x, -0.5, z1 + 3], "#9a968e", under);
+    }
+
+    // ── S06 PHC말뚝 (FAB-1·2 하부, 매트기초) ──
+    { const red = [[45, -18], [55, -18], [50, -24]];
+      [-150, 50].forEach(bx => {
+        box("S06", 182, 2, 112, [bx, -1.5, -60], "#8d8a83", { alpha: 0.35, layer: "under" });
+        for (let i = 0; i < 13; i++) for (let j = 0; j < 8; j++) {
+          const px = bx - 84 + i * 14, pz = -60 - 49 + j * 14;
+          cyl("S06", 0.42, 25, [px, -2.5 - 12.5, pz], "#cfcfc9", Object.assign({ seg: 10 }, under));
+        }
+        if (bx === 50) red.forEach(([px, pz]) => cyl("S06", 0.55, 23.4, [px, -2.5 - 11.7, pz], "#e5383b", Object.assign({ seg: 10 }, under)));
+      });
+      box("S06", 420, 0.05, 160, [-50, -27.5, -60], "#7a5a3a", { alpha: 0.25, layer: "under" }); // 지지층 상단
+    }
+
+    // ── S07 임시배수로 (U형 측구, 외곽) ──
+    { const ch = (x0, z0, x1, z1) => {
+        const horiz = z0 === z1, L = horiz ? Math.abs(x1 - x0) : Math.abs(z1 - z0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+        const W = 2.0; // 시인성 위해 폭 2배 표현
+        box("S07", horiz ? L : W, 0.1, horiz ? W : L, [cx, -0.8, cz], "#8b8b84");
+        box("S07", horiz ? L : W - 0.4, 0.05, horiz ? W - 0.4 : L, [cx, -0.45, cz], "#4f86c6", { alpha: 0.7 });
+        [-1, 1].forEach(s => box("S07", horiz ? L : 0.15, 0.9, horiz ? 0.15 : L, [cx + (horiz ? 0 : s * W / 2), -0.35, cz + (horiz ? s * W / 2 : 0)], "#a3a29b"));
+      };
+      ch(-290, -180, 290, -180); ch(288, -180, 288, 186); ch(-290, 186, 290, 186); ch(-288, -180, -288, 186);
+      ch(-110, -2, 150, -2);
+      cyl("S07", 0.6, 30, [300, -1, 186], "#6d7580", { rot: [0, 0, Math.PI / 2] }); // 외부 직접 방류관
+      box("S07", 12, 0.1, 12, [272, 0.05, 172], "#e5383b", { alpha: 0.45 }); // 침사지 미설치 위치
+      for (let i = 0; i < 4; i++) box("S07", 1.2, 0.6, 0.6, [292 + (i % 2) * 1.3, 0.3 + Math.floor(i / 2) * 0.6, -60], "#c9a96e"); // 월류부 마대
+    }
+
+    // ── S08 매설관로 (순환도로 하부) ──
+    { const run = (r, y, z, c, L = 540) => cyl("S08", r, L, [0, y, z], c, Object.assign({ rot: [0, 0, Math.PI / 2], seg: 12 }, under));
+      run(0.3, -0.95, 34, "#1e6fd9");          // 상수 DCIP Φ300 (토피 0.8 지적)
+      run(0.3, -1.85, 37, "#8a5a2b");          // 오수 Φ400
+      run(0.6, -2.4, 44, "#2e9e5b");           // 우수 Φ1000
+      box("S08", 540, 0.6, 0.9, [0, -1.3, 47], "#d62828", under); // 전기 관로 ELP
+      run(0.12, -1.0, 48.6, "#f28c28");        // 통신
+      cyl("S08", 0.25, 30, [-150, -0.6, 40], "#8a5a2b", Object.assign({ rot: [Math.PI / 2, 0, 0], seg: 10 }, under)); // 오수 지관(상수관 위 교차)
+      for (let x = -250; x <= 250; x += 50) { cyl("S08", 0.6, 1.9, [x, -0.95, 37], "#6f6a62", under); cyl("S08", 0.8, 2.4, [x, -1.2, 44], "#6f6a62", under); }
+    }
+
+    // ── 점검자 아바타(보호구 반영) ──
+    const av = E.group([10, 0, 120], 0), A = {};
+    const ap = (name, geo, pos, color, extra = {}) => { const m = E.add(Object.assign({ geo, pos, color, group: av, layer: "avatar" }, extra)); A[name] = A[name] || []; A[name].push(m); return m; };
+    ap("body", E.box(0.22, 0.85, 0.24), [-0.13, 0.45, 0], "#2b3a55"); ap("body", E.box(0.22, 0.85, 0.24), [0.13, 0.45, 0], "#2b3a55");
+    ap("boots", E.box(0.26, 0.16, 0.38), [-0.13, 0.08, 0.05], "#3b2a1a"); ap("boots", E.box(0.26, 0.16, 0.38), [0.13, 0.08, 0.05], "#3b2a1a");
+    ap("boots", E.box(0.27, 0.06, 0.1), [-0.13, 0.13, 0.22], "#f0c419"); ap("boots", E.box(0.27, 0.06, 0.1), [0.13, 0.13, 0.22], "#f0c419");
+    ap("body", E.box(0.56, 0.62, 0.3), [0, 1.2, 0], "#3c5a80");
+    ap("vest", E.box(0.6, 0.55, 0.34), [0, 1.22, 0], "#c6f01e"); ap("vest", E.box(0.61, 0.06, 0.35), [0, 1.1, 0], "#e0e0e0"); ap("vest", E.box(0.61, 0.06, 0.35), [0, 1.3, 0], "#e0e0e0");
+    ap("body", E.box(0.14, 0.6, 0.14), [-0.36, 1.18, 0], "#3c5a80"); ap("body", E.box(0.14, 0.6, 0.14), [0.36, 1.18, 0], "#3c5a80");
+    ap("body", E.box(0.26, 0.28, 0.26), [0, 1.7, 0], "#e7b98f");
+    ap("helmet", E.cyl(0.12, 0.18, 0.16, 12), [0, 1.9, 0], "#ffffff"); ap("helmet", E.cyl(0.21, 0.21, 0.02, 14), [0, 1.83, 0.02], "#ffffff");
+    ap("goggles", E.box(0.27, 0.07, 0.04), [0, 1.74, 0.14], "#1d2b3a");
+    ap("harness", E.box(0.07, 0.6, 0.36), [-0.16, 1.2, 0], "#f28c28"); ap("harness", E.box(0.07, 0.6, 0.36), [0.16, 1.2, 0], "#f28c28"); ap("harness", E.box(0.62, 0.08, 0.36), [0, 0.95, 0], "#f28c28");
+    ap("harness", E.box(0.05, 0.05, 0.6), [0.2, 0.95, -0.3], "#333"); // 랜야드
+    const beacon = E.add({ geo: E.cyl(0, 3, 6, 4), pos: [0, 12, 0], color: "#ff4d6d", group: av, layer: "avatar", emissive: 0.6, rot: [Math.PI, 0, 0] });
+
+    return { meshes: S, ground, avatar: av, avatarParts: A, beacon };
+  }
+  window.SiteScene = { build, UNDER_ALPHA };
+})();
+
+</script>
+<script>
+/* 체험형 점검 앱 — 보호구 확인 → 3D 단지 → 점검 지점 → 문제·해결·근거 → 점검 기록(로컬 저장·내보내기) */
+(function () {
+  "use strict";
+  const D = window.SITE_DATA;
+  const $ = s => document.querySelector(s);
+  if (!D) { document.body.innerHTML = "<p style='padding:20px'>web/data/site_data.js 가 없습니다. build_web_data.py 를 실행하세요.</p>"; return; }
+
+  const F = D.review.findings, ST = Object.fromEntries(D.structures.map(s => [s.id, s]));
+  const KEY = "pt-civil-inspect-v1";
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { saved = {}; }
+  const state = Object.assign({ ppe: {}, role: "", tbm: false, entered: false, records: {} }, saved);
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* 저장 불가 환경: JSON 저장으로 보관 */ } };
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const HIGH = new Set(["S05"]); // 고소 구간(안전대 필요)
+
+  // ── 보호구 ──────────────────────────────────
+  const PPE = [
+    { k: "helmet", ic: "⛑️", nm: "안전모", req: true },
+    { k: "boots", ic: "🥾", nm: "안전화", req: true },
+    { k: "vest", ic: "🦺", nm: "안전조끼", req: true },
+    { k: "goggles", ic: "🥽", nm: "보안경", req: true },
+    { k: "harness", ic: "🪢", nm: "안전대", req: false },
+  ];
+  function renderPPE() {
+    $("#ppe-grid").innerHTML = PPE.map(p => `<div class="ppe ${state.ppe[p.k] ? "on" : ""}" data-k="${p.k}"><span class="ic">${p.ic}</span><span class="nm">${p.nm}</span><span class="rq ${p.req ? "" : "opt"}">${p.req ? "필수" : "고소작업 시 필수"}</span></div>`).join("");
+    $("#ppe-role").value = state.role || $("#ppe-role").value; $("#ppe-tbm").checked = !!state.tbm;
+    checkPPE();
+  }
+  function checkPPE() {
+    const miss = PPE.filter(p => p.req && !state.ppe[p.k]).map(p => p.nm);
+    const msg = miss.length ? `미착용: ${miss.join(", ")} — 필수 보호구를 모두 착용해야 진입할 수 있습니다.` : !state.tbm ? "TBM 참석 여부를 확인해 주세요." : "";
+    $("#ppe-msg").textContent = msg; $("#ppe-enter").disabled = !!msg;
+  }
+  $("#ppe-grid").addEventListener("click", e => { const el = e.target.closest(".ppe"); if (!el) return; state.ppe[el.dataset.k] = !state.ppe[el.dataset.k]; renderPPE(); applyPPE(); });
+  $("#ppe-tbm").addEventListener("change", e => { state.tbm = e.target.checked; checkPPE(); });
+  $("#ppe-enter").addEventListener("click", () => { state.role = $("#ppe-role").value; state.entered = true; save(); $("#ppe-modal").hidden = true; renderInspector(); toast(`${state.role} 현장 진입 — 안전 점검 시작`, true); });
+  $("#btn-ppe").addEventListener("click", () => { renderPPE(); $("#ppe-modal").hidden = false; });
+  $("#btn-help").addEventListener("click", () => $("#help-modal").hidden = false);
+  function renderInspector() {
+    const worn = PPE.filter(p => state.ppe[p.k]).map(p => p.ic).join(" ");
+    $("#inspector").innerHTML = `점검자: <b>${esc(state.role || "-")}</b><br>착용: ${worn || "-"}${state.ppe.harness ? "" : " <span style='color:#b42318'>(안전대 없음: 보도육교 점검 불가)</span>"}`;
+  }
+
+  // ── 3D ─────────────────────────────────────
+  const E = new Engine($("#gl"));
+  const SC = SiteScene.build(E, D);
+  E.hidden = new Set();
+  function applyPPE() {
+    Object.entries(SC.avatarParts).forEach(([k, ms]) => { if (["helmet", "goggles", "vest", "harness"].includes(k)) ms.forEach(m => m.visible = !!state.ppe[k]); });
+    SC.avatarParts.boots.forEach((m, i) => { m.color = state.ppe.boots ? (i < 2 ? hex("#3b2a1a") : hex("#f0c419")) : hex("#ffffff"); if (!state.ppe.boots && i >= 2) m.visible = false; else m.visible = true; });
+  }
+  applyPPE();
+  E.cam.target = [0, 0, 0]; E.cam.dist = 720; E.cam.yaw = 0.45; E.cam.pitch = 0.72;
+
+  // 오버레이: 이름표·점검 지점
+  const ov = $("#overlay"), labels = {}, hs = {};
+  D.structures.forEach(s => {
+    const el = document.createElement("div"); el.className = "lbl"; el.dataset.sid = s.id;
+    el.innerHTML = `${esc(s.name)}<small>${F.filter(f => f.structure_id === s.id).length}</small>`;
+    el.onclick = () => selectStruct(s.id); ov.appendChild(el); labels[s.id] = el;
+  });
+  F.forEach((f, i) => {
+    const el = document.createElement("div"); el.className = "hs" + (f.source === "AI 판단" ? " ai" : "") + (f.position[1] < -0.3 ? " under" : "");
+    el.textContent = f.id.slice(1); el.title = `${f.structure_name} · ${f.item}`;
+    el.onclick = () => openFinding(f.id); ov.appendChild(el); hs[f.id] = el;
+  });
+  let selected = null, selStruct = null;
+
+  // ── 카메라 조작 ──────────────────────────────
+  const cv = $("#gl"); let drag = null; const keys = {};
+  cv.addEventListener("contextmenu", e => e.preventDefault());
+  cv.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, b: e.button, sh: e.shiftKey }; cv.setPointerCapture(e.pointerId); fly = null; });
+  cv.addEventListener("pointerup", () => drag = null);
+  cv.addEventListener("pointermove", e => {
+    if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+    const c = E.cam;
+    if (walk.on) { av.rotY -= dx * 0.006; walk.pitch = Math.max(-0.4, Math.min(0.7, walk.pitch + dy * 0.004)); return; }
+    if (drag.b === 2 || drag.sh) {
+      const s = c.dist * 0.0016, sy = Math.sin(c.yaw), cy = Math.cos(c.yaw);
+      c.target[0] -= (dx * cy - dy * sy) * s; c.target[2] -= (-dx * sy - dy * cy) * s;
+      c.target[0] = clamp(c.target[0], -380, 380); c.target[2] = clamp(c.target[2], -280, 280);
+    } else { c.yaw -= dx * 0.005; c.pitch += dy * 0.005; }
+  });
+  cv.addEventListener("wheel", e => { e.preventDefault(); if (walk.on) return; E.cam.dist = clamp(E.cam.dist * (1 + Math.sign(e.deltaY) * 0.12), 12, 1400); fly = null; }, { passive: false });
+  window.addEventListener("keydown", e => { if (e.target.closest && e.target.closest("textarea,input,select")) return; keys[e.key.toLowerCase()] = true; if (e.key.toLowerCase() === "e" && walk.on && walk.near) openFinding(walk.near.id); });
+  window.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  let fly = null;
+  function flyTo(t, dist, pitch) { fly = { t: [...t], dist, pitch, yaw: E.cam.yaw }; if (walk.on) setMode("orbit"); }
+
+  // 워크스루
+  const av = SC.avatar, walk = { on: false, pitch: 0.15, near: null };
+  function setMode(m) {
+    walk.on = m === "walk"; E.cam.mode = walk.on ? "walk" : "orbit";
+    $("#mode-orbit").classList.toggle("on", !walk.on); $("#mode-walk").classList.toggle("on", walk.on);
+    SC.beacon.visible = !walk.on;
+    if (walk.on) { E.cam.fov = 60; toast("워크스루: W/S 이동 · A/D 회전 · 드래그 시점 · 점검 지점 근처에서 E", true); }
+    else { E.cam.fov = 50; E.cam.target = [av.pos[0], 0, av.pos[2]]; E.cam.dist = Math.max(E.cam.dist, 80); }
+  }
+  $("#mode-orbit").onclick = () => setMode("orbit");
+  $("#mode-walk").onclick = () => { if (!state.entered) { $("#ppe-modal").hidden = false; return; } setMode("walk"); };
+
+  // ── 목록 ────────────────────────────────────
+  function renderList() {
+    $("#struct-list").innerHTML = D.structures.map(s => {
+      const fs = F.filter(f => f.structure_id === s.id), done = fs.filter(f => state.records[f.id]?.done).length;
+      const sub = selStruct === s.id ? `<ul>${fs.map(f => `<li data-f="${f.id}">${state.records[f.id]?.done ? "✅" : "🔴"} ${f.id} ${esc(f.item)}</li>`).join("")}</ul>` : "";
+      return `<li data-s="${s.id}" class="${selStruct === s.id ? "on" : ""}"><span><span class="nm">${esc(s.name)}</span><span class="lv">${s.level}${HIGH.has(s.id) ? " · 고소" : ""}</span></span><span class="cnt ${done === fs.length ? "ok" : ""}">${done}/${fs.length}</span></li>${sub}`;
+    }).join("");
+    const all = F.length, d = F.filter(f => state.records[f.id]?.done).length;
+    $("#prog-bar").style.width = (d / all * 100) + "%"; $("#prog-text").textContent = `점검 완료 ${d} / ${all}건 (규칙 ${F.filter(f => f.source === "규칙").length} · AI 판단 ${F.filter(f => f.source !== "규칙").length})`;
+  }
+  $("#struct-list").addEventListener("click", e => {
+    const fl = e.target.closest("[data-f]"); if (fl) return openFinding(fl.dataset.f);
+    const sl = e.target.closest("[data-s]"); if (sl) selectStruct(sl.dataset.s);
+  });
+  function selectStruct(sid) {
+    selStruct = selStruct === sid ? null : sid; renderList();
+    if (!selStruct) return;
+    const s = ST[sid], c = s.center;
+    const big = { S02: 260, S04: 200, S06: 230, S07: 420, S08: 220 }[sid] || 110;
+    flyTo([c[0], Math.min(c[1], 0), c[2]], big, sid === "S05" ? 0.35 : 0.6);
+    if (s.level === "지하" && groundAlpha() < 0.6) setGround(35);
+    renderStructSummary(sid);
+  }
+  function renderStructSummary(sid) {
+    const s = ST[sid], fs = F.filter(f => f.structure_id === sid), fr = D.field[sid] || [];
+    $("#detail-empty").hidden = true; $("#detail").hidden = false;
+    $("#detail").innerHTML = `<div class="crumb">${s.id} · ${esc(s.type)} · ${esc(s.level)}</div><h2>${esc(s.name)}</h2>
+      <div class="blk"><h4>주요 제원(가상)</h4><p>${esc(s.spec)}</p><p class="muted">${esc(s.location)} · 위도 ${s.lat}, 경도 ${s.lon}</p></div>
+      <div class="blk"><h4>에이전트 지적 ${fs.length}건</h4>${fs.map(f => `<p style="margin:4px 0"><a href="#" data-f="${f.id}">${state.records[f.id]?.done ? "✅" : "🔴"} ${f.id} ${esc(f.item)}</a> <span class="chip ${f.source === "규칙" ? "rule" : "ai"}">${esc(f.source)}</span></p>`).join("")}</div>
+      ${fr.length ? `<div class="blk"><h4>최근 현장 점검 기록</h4><table class="sumtbl"><tr><th>일자</th><th>항목·측점</th><th>값</th><th>기준</th></tr>${fr.map(r => `<tr><td>${r["점검일"].slice(5)}</td><td>${esc(r["점검항목"])}<br><span class="muted">${esc(r["측점"])}</span></td><td>${esc(r["측정값"])} ${esc(r["단위"])}</td><td>${esc(r["관리기준"])}${r["조치"] ? `<br><span class="muted">${esc(r["조치"])}</span>` : ""}</td></tr>`).join("")}</table></div>` : ""}`;
+    $("#detail").querySelectorAll("[data-f]").forEach(a => a.onclick = ev => { ev.preventDefault(); openFinding(a.dataset.f); });
+  }
+
+  // ── 지적 상세(문제·해결·근거) ─────────────────
+  const SBADGE = { "번호확인": ["b-num", "번호확인 · 조항·수치 원문 대조 필요"], "미확인": ["b-unk", "⚠ 근거 미확인 · 원문 대조 필요"], "해당없음": ["b-na", "해당없음 · 도서 일치 원칙"] };
+  function openFinding(id) {
+    const f = F.find(x => x.id === id); if (!f) return;
+    if (!state.entered) { $("#ppe-modal").hidden = false; return; }
+    if (HIGH.has(f.structure_id) && !state.ppe.harness) {
+      toast("고소 구간(보도육교)입니다. 안전대를 착용해야 점검할 수 있습니다."); renderPPE(); $("#ppe-modal").hidden = false; return;
+    }
+    selected = id; selStruct = f.structure_id; renderList();
+    if (!walk.on) { flyTo(f.position, f.position[1] < -0.3 ? 70 : 55, 0.5); if (f.position[1] < -0.3 && groundAlpha() < 0.6) setGround(30); }
+    const b = f.basis, [bc, bt] = SBADGE[b.status] || ["b-unk", b.status], rec = state.records[id] || {};
+    $("#detail-empty").hidden = true; $("#detail").hidden = false;
+    $("#detail").innerHTML = `
+      <div class="crumb">${f.id} · ${esc(f.structure_name)} · ${f.docs.map(esc).join(" / ")}</div>
+      <h2>${esc(f.item)}</h2>
+      <div class="chips"><span class="chip bad">${esc(f.verdict)}</span><span class="chip">${esc(f.kind)}</span><span class="chip ${f.source === "규칙" ? "rule" : "ai"}">${f.source === "규칙" ? "규칙 판정" : "AI 판단(후보)"}</span>${HIGH.has(f.structure_id) ? '<span class="chip">🪢 고소</span>' : ""}</div>
+      <div class="cmp"><div class="bad"><b>설계값</b><span>${esc(f.design_value)}</span></div><div><b>기준값</b><span>${esc(f.criterion || "-")}</span></div></div>
+      <div class="blk"><h4>문제</h4><p>${esc(f.problem)}</p></div>
+      <div class="blk"><h4>해결 제안 (검토 제안 · 확정 아님)</h4><p>${esc(f.solution)}</p></div>
+      <div class="blk"><h4>국가건설기준 근거</h4><div class="basis"><div class="code">${esc(b.code)} ${esc(b.title)}</div><div class="muted">${esc(b.clause)}</div><div class="sum">${esc(b.summary)}</div><div style="margin-top:6px"><span class="badge ${bc}">${esc(bt)}</span></div></div></div>
+      ${f.field_link ? `<div class="blk"><h4>현장 기록 연계</h4><div class="field">${esc(f.field_link)}</div></div>` : ""}
+      <div class="gate">🧑‍💼 Human Gate — 판정 확정·설계 변경·설계사 회신은 <b>검토 담당(원본·기준 원문 대조)</b>과 <b>현장 토목팀장(확정)</b>이 합니다.</div>
+      <div class="act"><h4 style="margin:0;font-size:12px;color:#4a5a6c">점검자 의견</h4>
+        <div class="opts">${["동의", "이견", "추가확인 필요"].map(o => `<label><input type="radio" name="op" value="${o}" ${rec.opinion === o ? "checked" : ""}><span>${o}</span></label>`).join("")}</div>
+        <textarea id="memo" placeholder="현장 확인 내용, 사진번호, 추가 확인할 사항">${esc(rec.memo || "")}</textarea>
+        <button class="primary" id="btn-done">${rec.done ? "점검 기록 수정" : "점검 완료"}</button>
+        ${rec.done ? `<p class="muted">완료: ${esc(rec.time)} · ${esc(rec.role)}</p>` : ""}
+        <div style="display:flex;gap:6px;margin-top:8px"><button class="ghost" id="btn-prev">◀ 이전</button><button class="ghost" id="btn-next">다음 ▶</button><button class="ghost" id="btn-struct">구조물 정보</button></div>
+      </div>`;
+    $("#btn-done").onclick = () => {
+      const op = document.querySelector("input[name=op]:checked");
+      if (!op) return toast("점검자 의견(동의·이견·추가확인 필요)을 골라 주세요.");
+      state.records[id] = { done: true, opinion: op.value, memo: $("#memo").value.trim(), time: new Date().toLocaleString("ko-KR"), role: state.role, ppe: PPE.filter(p => state.ppe[p.k]).map(p => p.nm).join("·") };
+      save(); renderList(); openFinding(id); toast(`${id} 점검 기록 저장`, true);
+    };
+    const idx = F.findIndex(x => x.id === id);
+    $("#btn-prev").onclick = () => openFinding(F[(idx - 1 + F.length) % F.length].id);
+    $("#btn-next").onclick = () => openFinding(F[(idx + 1) % F.length].id);
+    $("#btn-struct").onclick = () => renderStructSummary(f.structure_id);
+  }
+
+  // ── 보기 설정 ────────────────────────────────
+  const groundAlpha = () => SC.ground.alpha;
+  function setGround(v) { $("#rng-ground").value = 100 - v; SC.ground.alpha = v / 100; }
+  $("#rng-ground").oninput = e => SC.ground.alpha = Math.max(0.0, 1 - e.target.value / 100);
+  SC.ground.alpha = 1 - $("#rng-ground").value / 100;
+  $("#rng-under").oninput = e => E.meshes.forEach(m => { if (m.layer === "under") { m._a0 = m._a0 ?? m.alpha; m.alpha = Math.min(0.95, m._a0 * e.target.value / 50); } });
+  $("#chk-building").onchange = e => e.target.checked ? E.hidden.delete("building") : E.hidden.add("building");
+  $("#chk-under").onchange = e => e.target.checked ? E.hidden.delete("under") : E.hidden.add("under");
+
+  // ── 내보내기·불러오기(로컬 파일만) ────────────
+  function download(name, text, type) {
+    try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); } catch (e) { /* 다운로드가 막힌 환경 */ }
+    // 다운로드가 막힌 환경(웹 링크 공유 화면 등)을 위해 복사 창도 함께 띄움
+    const m = $("#copy-modal"); $("#copy-title").textContent = name; $("#copy-text").value = text.replace(/^\ufeff/, ""); m.hidden = false;
+  }
+  $("#copy-btn").onclick = async () => {
+    try { await navigator.clipboard.writeText($("#copy-text").value); toast("복사했습니다. 메모장·엑셀에 붙여넣어 저장하세요.", true); }
+    catch (e) { $("#copy-text").select(); toast("자동 복사가 막혔습니다. 선택된 글을 Ctrl+C로 복사하세요."); }
+  };
+  $("#copy-close").onclick = () => $("#copy-modal").hidden = true;
+  const stamp = () => new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  $("#btn-export").onclick = () => {
+    const head = ["지적ID", "구조물", "항목", "설계값", "기준값", "에이전트 판정", "출처", "근거기준", "조항", "근거상태", "점검자 의견", "메모", "점검자 직책", "착용 보호구", "점검시각"];
+    const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const rows = F.map(f => { const r = state.records[f.id] || {}; return [f.id, f.structure_name, f.item, f.design_value, f.criterion, f.verdict, f.source, `${f.basis.code} ${f.basis.title}`, f.basis.clause, f.basis.status, r.opinion, r.memo, r.role, r.ppe, r.time].map(q).join(","); });
+    download(`점검결과_${stamp()}.csv`, "\ufeff" + head.map(q).join(",") + "\n" + rows.join("\n"), "text/csv;charset=utf-8");
+  };
+  $("#btn-json").onclick = () => download(`점검결과_${stamp()}.json`, JSON.stringify({ project: D.review.project, review_date: D.review.date, exported: new Date().toISOString(), role: state.role, records: state.records }, null, 1), "application/json");
+  $("#file-import").onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    try {
+      const j = JSON.parse(await file.text()); let n = 0;
+      Object.entries(j.records || {}).forEach(([id, r]) => { if (F.some(f => f.id === id)) { const cur = state.records[id]; if (!cur || (r.memo && !cur.memo?.includes(r.memo))) { state.records[id] = cur ? Object.assign({}, cur, { memo: [cur.memo, `[${r.role}] ${r.memo}`].filter(Boolean).join("\n"), opinion: cur.opinion || r.opinion }) : r; n++; } } });
+      save(); renderList(); toast(`불러오기: ${n}건 병합(팀원 메모는 직책과 함께 추가)`, true);
+    } catch (err) { toast("JSON 형식이 올바르지 않습니다."); }
+    e.target.value = "";
+  };
+
+  let tt; function toast(msg, info) { const t = $("#toast"); t.textContent = msg; t.className = info ? "info" : ""; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 3200); }
+
+  // 요약(첫 화면)
+  $("#summary").innerHTML = `<h3 style="margin-top:14px">에이전트 검토 요약 · ${esc(D.review.date)}</h3>` + (D.review.summary || []).map(s => `<p class="muted" style="line-height:1.6">• ${esc(s)}</p>`).join("") +
+    `<table class="sumtbl"><tr><th>근거 상태</th><th>건수</th></tr>${["번호확인", "미확인", "해당없음"].map(k => `<tr><td><span class="badge ${SBADGE[k][0]}">${k}</span></td><td>${F.filter(f => f.basis.status === k).length}</td></tr>`).join("")}</table>`;
+
+  // ── 루프 ────────────────────────────────────
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; const c = E.cam;
+    if (fly) {
+      const k = 1 - Math.pow(0.002, dt);
+      for (let i = 0; i < 3; i++) c.target[i] += (fly.t[i] - c.target[i]) * k;
+      c.dist += (fly.dist - c.dist) * k; c.pitch += (fly.pitch - c.pitch) * k;
+      if (Math.abs(fly.dist - c.dist) < 0.5 && Math.hypot(fly.t[0] - c.target[0], fly.t[2] - c.target[2]) < 0.3) fly = null;
+    }
+    if (walk.on) {
+      const sp = (keys.shift ? 14 : 5) * dt, fw = [Math.sin(av.rotY), 0, Math.cos(av.rotY)];
+      if (keys.w || keys.arrowup) { av.pos[0] += fw[0] * sp; av.pos[2] += fw[2] * sp; }
+      if (keys.s || keys.arrowdown) { av.pos[0] -= fw[0] * sp; av.pos[2] -= fw[2] * sp; }
+      if (keys.a || keys.arrowleft) av.rotY += 1.8 * dt;
+      if (keys.d || keys.arrowright) av.rotY -= 1.8 * dt;
+      av.pos[0] = clamp(av.pos[0], -370, 370); av.pos[2] = clamp(av.pos[2], -270, 270);
+      const back = 7, h = 3 + walk.pitch * 8;
+      c.eye = [av.pos[0] - fw[0] * back, av.pos[1] + h, av.pos[2] - fw[2] * back];
+      c.look = [av.pos[0] + fw[0] * 6, av.pos[1] + 1.4 - walk.pitch * 3, av.pos[2] + fw[2] * 6];
+      let near = null, nd = 14;
+      F.forEach(f => { const d = Math.hypot(f.position[0] - av.pos[0], f.position[2] - av.pos[2]); if (d < nd) { nd = d; near = f; } });
+      walk.near = near;
+      const p = $("#prompt");
+      if (near) { p.hidden = false; p.innerHTML = `<kbd>E</kbd> ${near.id} ${esc(near.structure_name)} · ${esc(near.item)} 점검${HIGH.has(near.structure_id) && !state.ppe.harness ? " <span style='color:#f0c419'>(안전대 필요)</span>" : ""}`; }
+      else p.hidden = true;
+    } else { $("#prompt").hidden = true; SC.beacon.pos[1] = 10 + Math.sin(now / 300) * 1.5; }
+    E.render();
+    // 오버레이 갱신
+    const showL = $("#chk-labels").checked, hideDone = $("#chk-done").checked;
+    D.structures.forEach(s => {
+      const el = labels[s.id], top = [s.center[0], Math.max(s.center[1], 0) + (s.id === "S05" ? 12 : 8), s.center[2]], p = E.project(top);
+      if (!showL || !p || walk.on && p.d > 160) { el.style.display = "none"; return; }
+      el.style.display = ""; el.style.left = p.x + "px"; el.style.top = p.y + "px";
+    });
+    F.forEach(f => {
+      const el = hs[f.id], p = E.project(f.position), rec = state.records[f.id];
+      if (!p || (hideDone && rec?.done) || (walk.on && p.d > 120) || (E.hidden.has("under") && f.position[1] < -0.3)) { el.style.display = "none"; return; }
+      el.style.display = ""; el.style.left = p.x + "px"; el.style.top = p.y + "px";
+      el.classList.toggle("done", !!rec?.done); el.classList.toggle("sel", selected === f.id);
+    });
+    const tgt = walk.on ? av.pos : c.target, lat = (D.site.center_lat - tgt[2] / 111000).toFixed(5), lon = (D.site.center_lon + tgt[0] / (111000 * Math.cos(D.site.center_lat * Math.PI / 180))).toFixed(5);
+    $("#hud").innerHTML = `📍 ${esc(D.site.address)} · 위도 ${lat}, 경도 ${lon} · ${walk.on ? "워크스루" : "조망"} · 지표면 ${Math.round(SC.ground.alpha * 100)}%`;
+    requestAnimationFrame(loop);
+  }
+
+  renderList(); renderInspector(); renderPPE();
+  if (state.entered && PPE.every(p => !p.req || state.ppe[p.k])) $("#ppe-modal").hidden = true;
+  requestAnimationFrame(loop);
+})();
+
+</script>
+</body>
+</html>
