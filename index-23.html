@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'unsafe-inline'; img-src data:">
+<title>설비 공정 현황</title>
+<style>
+:root{--bg:#f3f4f6;--card:#fff;--ink:#111418;--sub:#545b66;--line:#dfe2e7;--head:#eef0f4;--actual:#1f6fd1;--track:#e8eaee;--bad:#b3261e;--badbg:#fdecea;--good:#1b7a3d;--goodbg:#e3f4e8;--wait:#7a5200;--waitbg:#fff2cc;--todobg:#eceef2;--floor:#8a897f}
+@media (prefers-color-scheme:dark){:root{--bg:#101215;--card:#1a1d22;--ink:#f4f5f7;--sub:#b9bec8;--line:#32363e;--head:#242831;--actual:#4c97ea;--track:#2a2e36;--bad:#ff9a90;--badbg:#45211e;--good:#7fd99b;--goodbg:#173b25;--wait:#ffd66b;--waitbg:#40340f;--todobg:#2a2e36}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "맑은 고딕","Malgun Gothic",system-ui,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header .wrap{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+h1{font-size:20px;margin:14px 0}h2{font-size:18px;margin:0 0 12px}h3{font-size:22px;margin:0}
+nav{display:flex;gap:4px}
+nav button{border:0;border-bottom:4px solid transparent;border-radius:0;background:none;padding:14px 16px 10px;font-weight:700;color:var(--sub)}
+nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--actual)}
+main.wrap{padding-top:20px;padding-bottom:40px}
+.sub{color:var(--sub);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,select,input,.file{font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+button,select,.file{cursor:pointer}
+button[aria-pressed=true],[data-mtab][aria-selected=true]{background:var(--ink);color:var(--card)}
+button.primary{background:var(--actual);border-color:var(--actual);color:#fff}
+input[type=number]{width:72px}
+.notice{background:var(--waitbg);color:var(--wait);border-radius:10px;padding:12px 16px;margin-bottom:16px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:16px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+.grid .card{margin:0}
+.prog{margin-top:16px}
+.prog .top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.prog .name{width:44px;font-weight:700}
+.prog .big{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.prog .big.unknown{font-size:22px;color:var(--sub)}
+.badge{display:inline-block;border-radius:6px;padding:1px 9px;font-size:13px;font-weight:700;white-space:nowrap;background:var(--todobg);color:var(--ink)}
+.badge.bad{background:var(--badbg);color:var(--bad)}.badge.wait{background:var(--waitbg);color:var(--wait)}.badge.good{background:var(--goodbg);color:var(--good)}
+.track{position:relative;height:14px;background:var(--track);border-radius:4px;margin-top:6px}
+.track i{position:absolute;left:0;top:0;bottom:0;background:var(--actual);border-radius:4px}
+.track b{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;background:var(--ink)}
+.items{margin:20px 0 0;padding:14px 0 0;border-top:1px solid var(--line);list-style:none}
+.items li{display:grid;grid-template-columns:130px 1fr auto;gap:10px;align-items:center;padding:6px 0}
+.items .who{font-size:13px;color:var(--sub);display:block}
+.items button{font-size:13px;padding:3px 10px}
+#section{display:grid;grid-template-columns:32px 1fr .85fr 1.1fr .85fr 1fr;gap:6px;align-items:stretch;overflow-x:auto}
+#section .hd{font-weight:700;text-align:center;padding:4px}
+#section .fl{font-weight:700;align-self:center}
+.subtabs{margin-bottom:12px}
+.subtabs button[aria-pressed=true],[data-bimshow][aria-pressed=true],[data-bimview][aria-pressed=true]{background:var(--ink);color:var(--card)}
+.bimwrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;margin-top:12px}
+@media (max-width:900px){.bimwrap{grid-template-columns:1fr}}
+#bimCv{display:block;width:100%;height:560px;touch-action:none;cursor:grab}
+#bimTip{position:absolute;pointer-events:none;background:var(--ink);color:var(--card);border-radius:6px;padding:4px 8px;font-size:13px;white-space:nowrap}
+#bimSide{max-height:620px;overflow:auto}
+.bimitem{display:block;width:100%;text-align:left;margin-bottom:6px;padding:8px 10px}
+.bimitem[aria-pressed=true]{border:2px solid var(--ink);background:var(--head);color:var(--ink)}
+.bimkey{display:flex;gap:4px 14px;flex-wrap:wrap;margin-top:6px}
+.bimkey i{display:inline-block;width:14px;height:6px;margin-right:4px;vertical-align:middle}
+.bimkey i.late{background:repeating-linear-gradient(90deg,var(--bad) 0 5px,transparent 5px 8px)}
+.bimkey i.todo{background:repeating-linear-gradient(90deg,#8f949c 0 3px,transparent 3px 6px)}
+#bimRooms{display:flex;flex-wrap:wrap;gap:14px}
+#bimRooms .grp{display:flex;flex-direction:column;gap:4px}
+#bimRooms button{text-align:left;padding:6px 10px}
+#bimRooms button.late{border-left:6px solid var(--bad)}
+#bimRooms button.ontrack{border-left:6px solid var(--good)}
+#bimRooms button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+#section button{display:block;width:100%;text-align:left;padding:10px 12px;min-width:120px}
+#section button[aria-pressed=true]{background:var(--head);color:var(--ink);border:2px solid var(--ink)}
+#section button.late{border-left:8px solid var(--bad)}
+#section button.ontrack{border-left:8px solid var(--good);background:var(--goodbg)}
+#section button.ontrack[aria-pressed=true]{background:var(--goodbg);border-top-color:var(--ink);border-right-color:var(--ink);border-bottom-color:var(--ink)}
+#section .nm{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+#section .ln{display:flex;gap:2px 6px;align-items:baseline;flex-wrap:wrap;font-size:13px}
+#section .ln span{white-space:nowrap}
+#section .ln em{font-style:normal;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px}
+.legend i{display:inline-block;width:14px;height:12px;background:var(--actual);border-radius:3px;margin-right:6px}
+.legend b{display:inline-block;width:3px;height:15px;background:var(--ink);margin:0 8px -2px 0}
+.scroll{overflow:auto;max-height:560px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;white-space:nowrap}
+th{background:var(--head);position:sticky;top:0}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.sel td{background:var(--head)}
+#report td{white-space:normal}
+.payin{width:96px;text-align:right;padding:4px 6px}
+#payRooms table{table-layout:auto;width:100%}
+#payRooms td,#payRooms th{white-space:nowrap;padding-left:8px;padding-right:8px}
+#payItems td,#payItems th{white-space:nowrap;padding-left:6px;padding-right:6px}
+tr.stop td{background:rgba(200,40,30,.14)}
+tr.chosen td{background:var(--head);font-weight:700}
+.paylink{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px;padding:4px 10px;border:1px solid var(--line);border-radius:10px;font-size:14px}
+.paylink br{display:none}
+.paylink b{font-size:17px;margin-left:8px}
+.paylink button{padding:3px 10px}
+#segTable td button{padding:3px 7px;font-size:13px;white-space:nowrap}
+.linkbtn{padding:2px 8px;font-size:13px}
+#payRooms tr{cursor:pointer}
+#warnTable table.warnlist td{white-space:normal;vertical-align:top}
+#warnTable table.warnlist td:nth-child(1),#warnTable table.warnlist td:nth-child(7){white-space:nowrap}
+#warnTable td:nth-child(4){min-width:260px}#warnTable td:nth-child(5){min-width:100px}
+.decide{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:200px}.decide select,.decide input{max-width:240px}
+#repWarn{border-left-color:var(--bad)}
+.late-t{color:var(--bad)}.good-t{color:var(--good)}
+.why{width:100%;min-width:180px;margin-top:4px}
+table.wrapcells td{white-space:normal;vertical-align:top}
+table.wrapcells td:not(:last-child){white-space:nowrap}
+.filterbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0}
+.filterbar select{max-width:180px;font-size:13px;padding:3px 6px}
+.bigpay{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.bigpay b{font-size:30px}
+.step{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:8px}
+.step.now{border:2px solid var(--ink)}
+.step.done{border-left:8px solid var(--good)}
+.step .row{gap:8px;margin:4px 0}
+.chk{display:flex;gap:8px;align-items:center;margin:4px 0;flex-wrap:wrap}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+tr.sum td{font-weight:700;background:var(--head)}
+.cat{border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+.cat summary{display:grid;grid-template-columns:minmax(150px,1.4fr) 1fr 1fr 1fr 90px;gap:10px;padding:10px 14px;align-items:center}
+.cat summary b{font-size:16px}
+.cat summary span{text-align:right;font-variant-numeric:tabular-nums}
+.cat .scroll{padding:0 10px 10px}
+.group{font-weight:700;margin:14px 0 8px}
+.meter.wide{width:100%;margin:0}
+.pick{display:flex;gap:12px;align-items:flex-start;margin-bottom:8px}
+.pick b{width:64px;padding-top:6px;flex:none}
+.canvasbox{position:relative}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--card);border-radius:6px;padding:3px 9px;font-size:13px;white-space:nowrap}
+#picker{position:absolute;background:var(--card);border:2px solid var(--ink);border-radius:10px;padding:8px;display:grid;gap:4px;max-height:440px;overflow:auto;box-shadow:0 8px 24px #0004;min-width:300px}
+#picker button{text-align:left;font-size:14px;white-space:pre}
+#picker button:hover{background:var(--head)}
+.selbar{position:sticky;bottom:0;background:var(--card);border-top:2px solid var(--line);padding:12px 0 4px;margin-top:12px}
+.selbar h2{font-size:16px;margin-bottom:4px}
+#info div{display:inline-block;margin-right:14px}
+canvas{width:100%;height:min(680px,70vh);min-height:440px;display:block;border:1px solid var(--line);border-radius:10px;touch-action:none;cursor:grab;background:var(--card)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}.tile b{display:block;font-size:24px}
+.meter{height:8px;background:var(--track);border-radius:4px;overflow:hidden;margin-top:6px}.meter i{display:block;height:100%;background:var(--actual)}
+.swatch{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 4px -1px 0}
+summary{cursor:pointer;font-size:15px}
+#sys label{margin-right:12px;white-space:nowrap;cursor:pointer}
+.bad-msg{color:var(--bad);font-weight:700;white-space:pre-line;margin-bottom:10px}
+[hidden]{display:none!important}
+</style>
+<style>
+/* 삼성물산 홈페이지의 색·형태를 참고한 모양. 로고·워드마크는 쓰지 않음. 이 블록을 지우면 이전 디자인 */
+:root,:root:root{color-scheme:light;--bg:#f4f5f8;--card:#fff;--ink:#222;--sub:#666;--line:#e3e5ea;--head:#f2f4fb;--actual:#1428a0;--track:#e9ebf1;--bad:#c62828;--badbg:#fdeeee;--good:#127a4b;--goodbg:#e6f5ee;--wait:#6b4e00;--waitbg:#fff6da;--todobg:#eef0f5;--brand:#1428a0;--brand-2:#273bba;--brand-soft:#eef0fb;--accent:#1c9c9e}
+body{font-family:"Spoqa Han Sans Neo","SamsungOneKorean","맑은 고딕","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.01em}
+header{border-bottom:1px solid var(--line);box-shadow:0 1px 6px #0000000a}
+header::before{content:"";display:block;height:8px;background:var(--brand)}
+h1{color:var(--brand);font-size:21px;font-weight:700;letter-spacing:-.02em}
+h2{font-size:19px;font-weight:700;letter-spacing:-.02em}
+nav button{color:var(--ink);font-weight:500;border-bottom-width:3px;padding:18px 16px 14px}
+nav button:hover{color:var(--brand)}
+nav button[aria-selected=true]{color:var(--brand);border-bottom-color:var(--brand);font-weight:700}
+main.wrap{padding-top:28px}
+.card{border-radius:6px;border-color:var(--line);padding:24px;box-shadow:0 2px 10px #1428a00a}
+.card>h2:first-child{padding-bottom:10px;border-bottom:2px solid var(--ink)}
+.tile{border-radius:6px;border-top:3px solid var(--brand)}
+.tile b,.prog .big,.bigpay b{color:var(--ink);letter-spacing:-.02em}
+button,.file{border-radius:26px;border-color:#cfd3de;padding:6px 16px}
+select,input{border-radius:4px;border-color:#cfd3de}
+button:hover:not(:disabled),.file:hover{border-color:var(--brand);color:var(--brand)}
+button:focus-visible,select:focus-visible,input:focus-visible,.file:focus-within{outline:2px solid var(--brand-2);outline-offset:2px}
+button[aria-pressed=true],[data-mtab][aria-selected=true],.subtabs button[aria-pressed=true],[data-bimshow][aria-pressed=true],[data-bimview][aria-pressed=true],#bimRooms button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+button[aria-pressed=true]:hover:not(:disabled),[data-mtab][aria-selected=true]:hover{color:#fff}
+button.primary,button.primary:hover:not(:disabled){background:var(--brand);border-color:var(--brand);color:#fff}
+button.primary:hover:not(:disabled){background:var(--brand-2)}
+button:disabled{opacity:.45;cursor:default}
+.subtabs{gap:0;border-bottom:1px solid var(--line);margin-bottom:20px}
+.subtabs button,.subtabs button[aria-pressed=true]{border:0;border-radius:0;background:none;color:var(--sub);font-size:17px;padding:8px 20px 10px;border-bottom:3px solid transparent}
+.subtabs button[aria-pressed=true],.subtabs button[aria-pressed=true]:hover{background:none;color:var(--brand);font-weight:700;border-bottom-color:var(--brand)}
+#section button,#bimRooms button,.bimitem,.cat,.step,#picker,.paylink,canvas{border-radius:6px}
+#section button[aria-pressed=true],#section button.ontrack[aria-pressed=true]{color:var(--ink);border-color:var(--brand);background:var(--brand-soft)}
+#section button.late{border-left-color:var(--bad)}#section button.ontrack{border-left-color:var(--good)}
+.bimitem[aria-pressed=true],.bimitem[aria-pressed=true]:hover:not(:disabled){background:var(--brand-soft);color:var(--ink);border-color:var(--brand)}
+#section .hd{color:var(--brand)}
+.notice{border-radius:4px;border-left:4px solid #e0a100;font-weight:500}
+.badge{border-radius:26px}
+.track,.track i{border-radius:0}
+th{background:var(--head);color:var(--ink);border-bottom:1px solid var(--brand);font-weight:700}
+tr.sum td{background:var(--brand-soft);border-top:1px solid var(--brand)}
+tr.chosen td,tr.sel td{background:var(--brand-soft)}
+.step.now{border-color:var(--brand)}
+input[type=checkbox]{accent-color:var(--brand)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>설비 공정 현황</h1>
+    <nav role="tablist">
+      <button data-tab="report">보고서</button>
+      <button data-tab="status">실별 현황</button>
+      <button data-tab="draw">도면·체크</button>
+      <button data-tab="qty">물량·단가</button>
+      <button data-tab="pay">금회 기성 집행</button>
+      <button data-tab="bill">기성 현황</button>
+      <button data-tab="warn">확인 필요 <span class="badge bad" id="warnCount" hidden></span></button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="mepMsg" class="bad-msg" role="alert"></div>
+  <div id="mepApp" hidden>
+
+    <section data-panel="status">
+      <div class="notice row"><span id="demoText" style="flex:1"></span><button id="demoBtn"></button></div>
+      <div class="row subtabs"><button data-sub="bim">실 BIM 보기</button><button data-sub="st">공정 현황</button></div>
+      <div data-subpanel="bim" hidden>
+        <div class="notice" data-real="설비는 도면·체크 탭과 같은 도면입니다. 건축·전기는 실 크기로 만든 개략 형상이며 실제 BIM(IFC) 모델이 아닙니다.">설비는 도면·체크 탭과 같은 도면입니다. 건축·전기는 실 크기로 만든 <b>개략 형상과 가상 공정값</b>이며 실제 BIM 모델이 아닙니다.</div>
+        <div class="card"><div id="bimRooms"></div></div>
+        <div class="card">
+          <div class="row">
+            <h2 style="flex:1;margin:0" id="bimTitle"></h2>
+            <span class="row"><button data-bimshow="건축">건축</button><button data-bimshow="전기">전기</button><button data-bimshow="설비">설비</button><button data-bimshow="장비">장비</button></span>
+            <span class="row"><button data-bimview="iso">입체</button><button data-bimview="plan">평면</button><button data-bimview="front">정면</button></span>
+            <button id="bimIn" aria-label="확대">＋</button><button id="bimOut" aria-label="축소">－</button>
+          </div>
+          <div class="bimwrap">
+            <div>
+              <div class="canvasbox"><canvas id="bimCv" aria-label="선택한 실의 설비·건축·전기 입체 도면. 확인 항목은 옆 목록에 있습니다."></canvas><div id="bimTip" hidden></div></div>
+              <div class="sub bimkey"><span><i style="background:#8d8577"></i>건축 완료</span><span><i style="background:#d98200"></i>전기 완료</span><span><i style="background:#1f6fd1"></i>설비(계통색, 연하면 설치·접합 중)</span><span><i class="late"></i>지연(계획상 완료됐어야 할 분)</span><span><i class="todo"></i>예정·미착수</span></div>
+              <div class="sub">끌기: 회전 · Shift+끌기: 이동 · 휠: 확대 · 가리키면 이름과 상태</div>
+            </div>
+            <div id="bimSide"></div>
+          </div>
+        </div>
+      </div>
+      <div data-subpanel="st">
+      <div class="notice" id="empty" hidden>아직 체크한 실적이 없습니다. [도면·체크] 탭에서 완료한 구간을 체크하면 실적이 채워집니다.</div>
+      <div class="card">
+        <h2>전체</h2>
+        <div id="totals" class="grid"></div>
+      </div>
+      <div class="notice" data-real="">반도체 팹 형태를 참고한 <b>가상 도면</b>입니다. 실제 현장 도면이 아니므로 물량·실적을 보고에 쓰지 마세요.</div>
+      <div class="legend sub"><span><i></i>실적</span><span><b></b>계획</span><span id="basis"></span></div>
+      <div class="card">
+        <h2>건물 단면 <span class="sub">칸을 누르면 아래에 상세가 나옵니다 · <span data-real="">면적비 남서포트 20 : FAB 60 : 북서포트 20 · DS는 동 사이 입상배관 구간</span></span></h2>
+        <div id="section"></div>
+      </div>
+      <div id="rooms"></div>
+      <p class="sub" data-real="배관은 inch·m, 덕트는 ㎡로 가중하며 서로 합치지 않습니다.">계획 공정률은 <code>data_설비/실_계획.xlsx</code>의 <b>가상값</b>입니다. 배관은 inch·m, 덕트는 ㎡로 가중하며 서로 합치지 않습니다.</p>
+      </div>
+    </section>
+
+    <section data-panel="warn">
+      <div class="notice">기준이 모호하거나 자료가 빠진 항목입니다. 임의로 정하지 않았습니다. 선택지를 고르거나 직접 적고 <b>확인</b>을 누른 뒤, [결정 내용 파일 저장]으로 받은 <code>확인필요.xlsx</code>를 Claude에게 주면 다시 산출합니다. <b>확인만으로는 물량·금액이 바뀌지 않습니다.</b></div>
+      <div class="card"><div class="row"><h2 style="flex:1">확인 필요</h2><label class="row">확인한 사람(직책) <input id="warnWho" placeholder="예: 설비공무" style="width:150px"></label><button id="warnSave">결정 내용 파일 저장</button></div><div class="scroll" id="warnTable" style="max-height:none"></div></div>
+    </section>
+
+    <section data-panel="draw">
+      <div class="card row">
+        <label>체크한 사람(직책) <input id="who" placeholder="예: 설비 공사담당" size="16"></label>
+        <label>빠른 체크 <select id="quick"><option value="">끄기 (선택만)</option><option value="1">클릭 → 설치</option><option value="2">클릭 → 용접·접합</option><option value="3">클릭 → 시험 완료</option><option value="0">클릭 → 미착수(취소)</option></select></label>
+        <span style="flex:1"></span>
+        <button class="primary" id="saveChecks">실적 파일 저장</button>
+        <label class="file">실적 파일 합치기<input id="loadChecks" type="file" accept=".json" multiple hidden></label>
+        <label class="file">도면·계획 엑셀 바꾸기<input id="mepPick" type="file" accept=".xlsx" multiple hidden></label>
+      </div>
+      <div class="tiles" id="mepTiles"></div>
+      <div class="card">
+        <div class="pick"><b>① 동</b><div class="row" id="zoneBtns"></div></div>
+        <div class="pick"><b>② 층</b><div class="row" id="floorBtns"></div></div>
+        <div class="pick"><b>③ 계통</b><div class="row" id="groupBtns"></div></div>
+        <select id="zone" hidden></select><select id="floor" hidden></select><select id="room" hidden></select>
+        <div class="row" style="margin-top:10px">
+          <span class="row" id="views"><button data-view="front">단면(층 구분)</button><button data-view="plan">평면</button><button data-view="3d">3D(층 분리)</button></span>
+          <button id="zoomIn" aria-label="확대">＋</button><button id="zoomOut" aria-label="축소">－</button>
+          <label><input type="checkbox" id="equip" checked> 장비 표시</label>
+          <label>색 <select id="color"><option value="sys">계통별 (● 진행)</option><option value="stage">진행상태별</option></select></label>
+          <label><input type="checkbox" id="labels" checked> 규격 표시</label>
+          <button id="fit">화면 맞춤</button>
+        </div>
+        <details style="margin-top:8px"><summary>계통 골라 보기</summary><div id="sys" class="row" style="margin-top:6px"></div></details>
+        <div class="stage" style="margin-top:12px">
+          <div>
+            <div class="canvasbox">
+              <canvas id="cv" aria-label="배관·덕트 도면. 같은 내용은 아래 체크 표에서도 볼 수 있습니다."></canvas>
+              <div id="tip" hidden></div>
+              <div id="picker" hidden></div>
+            </div>
+            <div id="legend" class="sub"></div>
+            <div id="dense" class="sub" hidden><b>항목이 많아 점·글자를 숨겼습니다.</b> 동·층·계통을 고르면 자세히 보입니다.</div>
+            <div class="sub">배관은 6m 단위 · 클릭: 선택 (겹치면 목록에서 고르기, Ctrl·Shift로 여러 개) · 끌기: 이동/회전 · 휠: 확대</div>
+          </div>
+          <div class="selbar">
+            <h2>선택 구간 체크</h2>
+            <div id="info" class="sub"></div>
+            <div id="stageBtns" class="row" style="margin-top:8px"></div>
+            <div id="payLink" class="paylink" hidden></div>
+            <div class="row" style="margin-top:10px"><button id="selAll">보이는 구간 모두 선택</button><button id="selNone">선택 해제</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row" id="tabs" style="margin-bottom:10px"><button data-mtab="seg">체크 표</button><button data-mtab="sum">인정률 설정</button></div>
+        <div data-mpanel="seg"><div class="scroll" id="segTable"></div></div>
+        <div data-mpanel="sum"><div class="sub">단계별 인정률(%). 현장 기준에 맞게 고치세요.</div><div id="rates"></div><div class="scroll" id="sumTable" style="margin-top:10px"></div></div>
+      </div>
+      <div class="card">
+        <div class="row" style="margin-bottom:8px"><h2 style="flex:1;margin:0">장비 실적 체크</h2><span class="sub">보이는 장비 일괄</span><select id="eqStage"></select><button id="eqBulk">적용</button></div>
+        <p class="sub" id="eqSum"></p>
+        <div class="scroll" id="eqTable"></div>
+      </div>
+    </section>
+
+    <section data-panel="qty">
+      <div class="notice" data-real="단가·부자재 비율은 data_설비의 파일 기준입니다. 금액 단위 천원.">단가·부자재 비율은 <b>가상값</b>입니다(<code>data_설비/단가.xlsx</code>, <code>부자재_비율.xlsx</code>). 금액 단위 <b>천원</b>.</div>
+      <div class="card row">
+        <label>범위 <select id="qtyRoom"></select></label>
+        <span class="sub" style="flex:1">배관 길이는 중심선, 덕트 면적은 직관 기준(할증 제외).</span>
+        <button class="primary" id="xlsx">물량·기성 내역서 엑셀 받기</button>
+      </div>
+      <div class="tiles" id="qtyTiles"></div>
+      <div class="card"><h2>① 직접산출 <span class="sub">도면에서 센 자재 · 품목을 누르면 규격별로 펼쳐집니다</span></h2><div id="directList"></div></div>
+      <div class="card"><h2>② 간접산출 부자재 <span class="sub">직접 물량 × 비율</span></h2><div class="scroll" id="indirectTable"></div></div>
+      <details class="card"><summary><b>장비 목록</b></summary><div class="scroll" id="equipTable"></div></details>
+    </section>
+
+    <section data-panel="pay">
+      <div class="notice">인정 실적에서 <b>전회까지 지급한 수량·금액을 뺀 만큼만</b> 집행할 수 있습니다. 더 큰 수량을 넣으면 요청서를 만들 수 없습니다. 지급 승인은 담당자가 합니다. 금액 단위 <b>천원</b>.</div>
+      <h2 id="payTitle"></h2>
+      <p class="sub" id="payBasis"></p>
+      <div class="tiles" id="payTiles"></div>
+      <div id="payAlert"></div>
+      <div class="card">
+        <h2>실별 집행액 <span class="sub">실을 누르면 아래에 품목이 나옵니다</span></h2>
+        <div class="scroll" id="payRooms" style="max-height:none"></div>
+      </div>
+      <div class="card">
+        <div class="row" style="margin-bottom:10px">
+          <h2 style="flex:1;margin:0" id="payRoomName"></h2>
+          <label><input type="checkbox" id="payAllItems"> 지급분 없는 품목도 보기</label>
+          <button id="paySee">이 실을 도면에서 보기</button>
+          <button id="payReset">이 실을 지급가능 수량으로 되돌리기</button>
+        </div>
+        <div class="scroll" id="payItems" style="max-height:520px"></div>
+      </div>
+      <div class="card">
+        <h2>집행 처리</h2>
+        <div class="row">
+          <button class="primary" id="payXlsx">① 집행 요청서 엑셀 받기</button>
+          <span class="sub">② 보고서 탭 ④에서 3단계 확인</span>
+          <button id="payHistory">③ 승인 후: 새 지급 이력 받기</button>
+        </div>
+        <p class="sub" id="payNote"></p>
+      </div>
+    </section>
+
+    <section data-panel="bill">
+      <div class="notice" data-real="기성은 산정 초안입니다. 지급은 담당자 대조와 승인 뒤에 합니다. 금액 단위 천원.">기성은 <b>산정 초안</b>입니다. 지급은 담당자 대조와 승인 뒤에 합니다. 단가와 전회 지급액은 <b>가상값</b>입니다. 금액 단위 <b>천원</b>.</div>
+      <div class="tiles" id="billTiles"></div>
+      <div class="card">
+        <div class="row" style="margin-bottom:10px"><h2 style="flex:1;margin:0">실별 기성</h2><button class="primary" id="billXlsx">기성 내역서 엑셀 받기</button></div>
+        <div class="scroll" id="billTable" style="max-height:none"></div>
+        <p class="sub" id="billNote"></p>
+      </div>
+    </section>
+
+    <section data-panel="report">
+      <div class="card row"><span style="flex:1">보고 <b>초안</b>입니다. 대조·승인 전에는 배포하지 마세요. 금액 단위 <b>천원</b>.</span><button class="primary" id="dlReport">워드로 받기</button></div>
+      <div class="notice" id="repNote" hidden></div>
+      <div class="notice row" id="repWarn" hidden><span id="repWarnText" style="flex:1"></span><button id="repWarnBtn">확인 필요 열기</button></div>
+      <div class="card"><h2>① 전체 공정률 <span class="sub">계획 / 실적</span></h2><div id="repTotals" class="grid"></div></div>
+      <div class="card"><h2>② 실별 공정률 <span class="sub">빨강 = 계획 미달. 사유 칸에 직접 적을 수 있습니다</span></h2><div class="scroll" id="repRooms" style="max-height:none"></div></div>
+      <div class="card"><h2>③ 기성 집행률</h2><div class="tiles" id="repRate"></div><div class="scroll" id="repRateTable" style="max-height:none"></div></div>
+      <div class="card"><h2 id="repPayTitle">④ 금회 기성 집행 예정 금액</h2><div id="repApproval"></div></div>
+      <details class="card"><summary><b>참고: 확인 항목 · 물량 · 장비</b></summary><div id="report"></div></details>
+    </section>
+  </div>
+</main>
+
+<script src="core.js"></script>
+<script src="mep.js"></script>
+<script src="mep-data.js"></script>
+<script src="mep-demo.js"></script>
+<script src="mep-ui.js"></script>
+<script src="bim.js"></script>
+<script src="panels.js"></script>
+<script>
+'use strict';
+(() => {
+const $ = id => document.getElementById(id);
+function el(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; }
+function table(head, rows) {
+  const t = el('table'), h = el('tr');
+  head.forEach(x => h.append(el('th', x)));
+  t.append(h);
+  for (const r of rows) { const tr = el('tr'); r.forEach(v => tr.append(el('td', v))); t.append(tr); }
+  return t;
+}
+const pct = v => (v === null ? '미확인' : v.toFixed(1) + '%');
+
+function progress(type, t) {
+  const box = el('div', undefined, 'prog'), top = el('div', undefined, 'top');
+  top.append(el('span', type, 'name'), el('span', pct(t.actual), 'big' + (t.actual === null ? ' unknown' : '')), el('span', `계획 ${pct(t.plan)}`, 'sub'));
+  if (t.gap !== null) top.append(el('span', t.gap < 0 ? `▼ ${(-t.gap).toFixed(1)}%p 지연` : `▲ ${t.gap.toFixed(1)}%p 정상`, 'badge ' + (t.gap < 0 ? 'bad' : 'good')));
+  const track = el('div', undefined, 'track');
+  track.setAttribute('role', 'img');
+  track.setAttribute('aria-label', `${type} 실적 ${pct(t.actual)}, 계획 ${pct(t.plan)}`);
+  if (t.actual !== null) { const bar = el('i'); bar.style.width = Math.min(100, t.actual) + '%'; if (t.gap !== null && t.gap >= 0) bar.style.background = 'var(--good)'; track.append(bar); }
+  if (t.plan !== null) { const mark = el('b'); mark.style.left = t.plan + '%'; mark.title = `계획 ${pct(t.plan)}`; track.append(mark); }
+  box.append(top, track);
+  return box;
+}
+let picked = null, subTab = 'bim';
+function showSub(name) {
+  subTab = name;
+  document.querySelectorAll('[data-subpanel]').forEach(p => (p.hidden = p.dataset.subpanel !== name));
+  document.querySelectorAll('[data-sub]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sub === name));
+  if (name === 'bim') renderBim();
+}
+const lateOther = (model, room) => model.other.filter(o => o.room === room && o.gap !== null && o.gap < 0);
+// 배관·덕트·장비 중 하나라도 계획 미달이면 빨강, 모두 계획 이상이면 초록
+let eqRooms = [];
+const eqOf = room => eqRooms.find(e => e.room === room);
+const allTypes = r => ({ ...r.types, ...(eqOf(r.room) ? { 장비: eqOf(r.room) } : {}) });
+function mepState(r) {
+  const gaps = Object.values(allTypes(r)).map(t => t.gap);
+  return gaps.some(g => g !== null && g < 0) ? 'late' : gaps.length && gaps.every(g => g !== null) ? 'ontrack' : '';
+}
+function renderBim() {
+  const { model, checks, stages } = MepUI.state();
+  if (!model) return;
+  const d = Mep.dashboard(model, checks, stages);
+  eqRooms = Mep.equipStatus(model, checks).rooms;
+  if (!d.rooms.some(r => r.room === picked)) picked = d.rooms[0].room;
+  $('bimRooms').replaceChildren(...Mep.zones(model).map(z => {
+    const grp = el('div', undefined, 'grp');
+    grp.append(el('b', z.name));
+    const floorNo = r => Mep.floors(model).findIndex(f => f.name === Mep.roomInfo(model, r.room).floor);
+    for (const r of d.rooms.filter(r => Mep.roomInfo(model, r.room).zone === z.name).sort((a, b) => floorNo(b) - floorNo(a))) {
+      const n = lateOther(model, r.room).length, b = el('button', undefined, mepState(r));
+      b.append(`${z.name.endsWith('DS') ? '' : Mep.roomInfo(model, r.room).floor + ' '}${r.room}`);
+      if (n) b.append(' ', el('span', `타공종 지연 ${n}`, 'badge bad'));
+      b.setAttribute('aria-pressed', r.room === picked);
+      b.onclick = () => { picked = r.room; Bim.clearFocus(); render(); };
+      grp.append(b);
+    }
+    return grp;
+  }));
+  $('bimTitle').textContent = picked;
+  Bim.render({ model, checks, stages, room: picked, info: d.rooms.find(r => r.room === picked) });
+}
+function drawSection(model, d, late) {
+  const zones = Mep.zones(model), floors = Mep.floors(model).filter(f => f.name !== '옥상').reverse();
+  const cells = [];
+  const at = (e, col, row, span = 1) => { e.style.gridColumn = col; e.style.gridRow = `${row} / span ${span}`; cells.push(e); };
+  zones.forEach((z, i) => at(el('div', z.name, 'hd'), i + 2, 1));
+  for (const [row, f] of floors.entries()) {
+    at(el('div', f.name, 'fl'), 1, row + 2);
+    for (const [col, z] of zones.entries()) {
+      const ds = z.name.endsWith('DS');
+      if (ds && row) continue; // DS는 전 층을 관통하는 한 칸
+      const r = d.rooms.find(x => { const i = Mep.roomInfo(model, x.room); return i.zone === z.name && (ds || i.floor === f.name); });
+      if (!r) { at(el('div', '-', 'sub'), col + 2, row + 2); continue; }
+      // 모든 종류가 계획 이상이면 정상(초록). 계획·실적이 없는 종류가 있으면 색을 주지 않음
+      const state = mepState(r), other = lateOther(model, r.room).length;
+      const b = el('button', undefined, state), nm = el('div', undefined, 'nm');
+      nm.append(el('span', r.room), el('span', `확인 ${r.items.length}`, 'sub'));
+      if (state === 'ontrack') nm.firstChild.append(' ', el('span', '정상', 'badge good'));
+      b.append(nm);
+      for (const [type, t] of Object.entries(allTypes(r))) {
+        const line = el('div', undefined, 'ln');
+        line.append(el('span', type), el('em', pct(t.actual)), el('span', `/ ${pct(t.plan)}`, 'sub'));
+        if (t.gap !== null) line.append(el('span', t.gap < 0 ? `▼${(-t.gap).toFixed(1)}` : `▲${t.gap.toFixed(1)}`, 'badge ' + (t.gap < 0 ? 'bad' : 'good')));
+        b.append(line);
+      }
+      if (other) b.append(el('span', `타공종 지연 ${other}`, 'badge wait'));
+      b.setAttribute('aria-pressed', r.room === picked);
+      b.onclick = () => { picked = r.room; Bim.clearFocus(); render(); };
+      at(b, col + 2, row + 2, ds ? floors.length : 1);
+    }
+  }
+  $('section').replaceChildren(...cells);
+}
+const won = Mep.won, num = v => Mep.round(v, 1).toLocaleString('en-US');
+// 숫자 열(right 에 적은 번호)은 오른쪽 맞춤, sumLast 면 마지막 줄을 합계로 강조
+function money(head, rows, right, sumLast) {
+  const t = table(head, rows);
+  [...t.rows].forEach((tr, i) => { right.forEach(k => tr.cells[k]?.classList.add('r')); if (sumLast && i === t.rows.length - 1) tr.classList.add('sum'); });
+  return t;
+}
+function tile(label, value, pctValue) {
+  const box = el('div', undefined, 'tile');
+  box.append(el('span', label, 'sub'), el('b', value));
+  if (pctValue !== undefined && pctValue !== null) { const m = el('div', undefined, 'meter'), i = el('i'); i.style.width = Math.max(0, Math.min(100, pctValue)) + '%'; m.append(i); box.append(m); }
+  return box;
+}
+const openCats = new Set();
+function renderQty() {
+  const { model, checks, stages } = MepUI.state();
+  if (!model) return;
+  const pick = $('qtyRoom').value, inPick = s => pick === '전체' || s.room === pick || Mep.roomInfo(model, s.room).zone === pick;
+  const c = Mep.cost(model, checks, stages, inPick), t = c.totals;
+  const has = model.segs.some(s => inPick(s) && checks[s.id]), got = v => (has ? won(v) : '미확인');
+  const rate = (e, a) => (has && a ? (e / a) * 100 : null);
+  $('qtyTiles').replaceChildren(
+    tile('직접산출 계약금액 (천원)', won(t.direct.amount)), tile('부자재 계약금액 (천원)', won(t.indirect.amount)),
+    tile('합계 (천원)', won(t.amount)), tile(`실적 기성 (천원)${has && t.amount ? ` · ${rate(t.earned, t.amount).toFixed(1)}%` : ''}`, got(t.earned), rate(t.earned, t.amount)));
+  const parts = [];
+  for (const trade of ['배관', '덕트']) {
+    const list = c.direct.filter(r => r.trade === trade);
+    if (!list.length) continue;
+    parts.push(el('div', trade, 'group'));
+    for (const cat of [...new Set(list.map(r => r.cat))]) {
+      const rows = list.filter(r => r.cat === cat), unit = rows[0].unit;
+      const q = rows.reduce((n, r) => n + r.qty, 0), a = rows.reduce((n, r) => n + (r.amount || 0), 0), e = rows.reduce((n, r) => n + (r.earned || 0), 0), miss = rows.filter(r => r.amount === null).length;
+      const d = el('details', undefined, 'cat'), sum = el('summary'), key = trade + cat;
+      sum.append(el('b', cat), el('span', `${num(q)} ${unit}`), el('span', `계약 ${won(a)}${miss ? ` (단가 없음 ${miss})` : ''}`), el('span', `기성 ${got(e)}`), el('span', has && a ? (e / a * 100).toFixed(1) + '%' : '미확인', 'badge'));
+      d.append(sum);
+      d.open = openCats.has(key);
+      const fill = () => {
+        if (d.children.length > 1) return;
+        const box = el('div', undefined, 'scroll');
+        box.append(money(['규격', '재질', `물량(${unit})`, '단가', '계약금액', `실적(${unit})`, '기성액'],
+          rows.map(r => [r.spec, r.mat, num(r.qty), r.price === null ? '미확인' : r.price, r.amount === null ? '미확인' : won(r.amount), has ? num(r.done) : '미확인', r.earned === null ? '미확인' : got(r.earned)]), [2, 3, 4, 5, 6]));
+        d.append(box);
+      };
+      if (d.open) fill();
+      d.ontoggle = () => { if (d.open) { openCats.add(key); fill(); } else openCats.delete(key); };
+      parts.push(d);
+    }
+  }
+  $('directList').replaceChildren(...parts);
+  $('indirectTable').replaceChildren(money(['부자재', '산출 기준', '기준 물량', '비율', '산출 수량', '단위', '단가', '계약금액', '실적 수량', '기성액'],
+    [...c.indirect.map(r => [r.item, r.basis, num(r.base), r.ratio === null ? '미확인' : r.ratio, r.ratio === null ? '미확인' : num(r.qty), r.unit, r.price === null ? '미확인' : r.price, r.amount === null ? '미확인' : won(r.amount), has ? num(r.done) : '미확인', r.earned === null ? '미확인' : got(r.earned)]),
+      ['합계', '', '', '', '', '', '', won(t.indirect.amount), '', got(t.indirect.earned)]], [2, 3, 4, 6, 7, 8, 9], true));
+  const eq = Mep.equipment(model).filter(x => pick === '전체' || x.room === pick || Mep.roomInfo(model, x.room).zone === pick);
+  $('equipTable').replaceChildren(table(['실', '층', '장비번호', '장비명'], eq.map(x => [x.room, x.floor, x.tag, x.name])));
+}
+// ---------- 금회 기성 집행 ----------
+const todayStr = () => new Date().toLocaleDateString('sv-SE');
+function saveFile(data, name) { const a = el('a'); a.href = URL.createObjectURL(new Blob([data])); a.download = name; a.click(); }
+let payRoom = null, payStore = {}, paySeen = null, payDelta = 0;
+function seeInDrawing(room, ids) { if (!ids.length) return; show('draw'); MepUI.focus(room, ids); window.scrollTo(0, 0); }
+function renderPayLink(a, checks) {
+  const sig = JSON.stringify(Object.entries(checks).map(([id, c]) => [id, c.stage]));
+  // 체크가 바뀐 직후의 증감만 보여줌
+  if (paySeen && paySeen.sig !== sig && a.gross !== null && paySeen.gross !== null) payDelta = a.gross - paySeen.gross;
+  paySeen = { sig, gross: a.gross };
+  const box = $('payLink'), go = el('button', '금회 기성 집행 보기');
+  go.onclick = () => { show('pay'); window.scrollTo(0, 0); };
+  const line = el('div', '이 체크 기준 금회 지급가능');
+  line.append(el('br'), el('b', a.gross === null ? '미확인' : won(a.gross) + ' 천원'));
+  if (Math.round(payDelta)) line.append(' ', el('span', `방금 ${payDelta > 0 ? '+' : ''}${won(payDelta)}`, payDelta < 0 ? 'badge bad' : 'badge'));
+  box.replaceChildren(line, go);
+  box.hidden = false;
+}
+try { payStore = JSON.parse(localStorage.getItem('mep-claims') || '{}'); } catch {}
+const savePay = () => { try { localStorage.setItem('mep-claims', JSON.stringify(payStore)); } catch {} };
+function renderPay() {
+  const { model, checks, stages } = MepUI.state();
+  if (!model) return;
+  const round = Mep.paymentAll(model, checks, stages).round;
+  if (payStore.round !== round) payStore = { round, claims: {} }; // 이력이 갱신되면 입력값을 비움
+  const a = Mep.paymentAll(model, checks, stages, payStore.claims);
+  if (!a.rooms.some(r => r.room === payRoom)) payRoom = a.rooms[0]?.room;
+  const stop = a.blocked.length > 0, v = x => (x === null ? '미확인' : won(x));
+  renderPayLink(a, checks);
+  const marks = Object.entries(checks).filter(([id, c]) => c.stage > 0 && !id.startsWith('EQ:')).map(([, c]) => c), mine = marks.filter(c => c.by !== Mep.DEMO), latest = marks.map(c => String(c.at || '').slice(0, 10)).sort().pop();
+  $('payBasis').textContent = `지급가능 물량은 도면·체크 탭의 실적과 연동됩니다. 지금 체크된 구간 ${marks.length}개(실제 체크 ${mine.length}, 임의 ${marks.length - mine.length})${latest ? `, 마지막 체크 ${latest}` : ''}.`;
+  $('payTitle').textContent = `${a.round} 기성 집행${a.lastRound ? ` (전회: ${a.lastRound})` : ''}`;
+  $('payTiles').replaceChildren(tile('전회까지 지급', v(a.prev)), tile('금회 지급가능 합', v(a.gross)), tile('과지급 상계', v(a.offset)), tile('금회 집행액', stop ? '차단' : v(a.net)));
+  const alerts = [];
+  if (stop) alerts.push(`과기성 차단 ${a.blocked.length}건 — 실적을 넘는 수량(또는 잘못된 값)이 있습니다: ${a.blocked.slice(0, 3).map(b => `${b.room} ${b.cat} ${b.spec}`).join(', ')}${a.blocked.length > 3 ? ' 외' : ''}`);
+  if (a.offset > 0) alerts.push(`전회 지급이 인정 실적보다 많은 품목이 있어 ${won(a.offset)}천원을 이번 집행액에서 뺐습니다.`);
+  if (a.left > 0) alerts.push(`상계하고도 남는 과지급 ${won(a.left)}천원이 있습니다. 담당 확인이 필요합니다.`);
+  if (a.rooms.some(r => r.has && !r.hasLedger)) alerts.push('지급 이력이 없는 실은 실적 수량만 보이고 지급가능은 미확인입니다. 임의 실적을 지웠다면 가상 지급 이력도 함께 제외됩니다. 실제 이력은 data_설비/기성_이력.xlsx 에 넣으세요.');
+  if (a.unknown.length) alerts.push(`집행 제외(실적 또는 전회 이력 없음): ${a.unknown.join(', ')}`);
+  $('payAlert').replaceChildren(...alerts.map(t => el('div', t, 'notice')));
+  const tbl = money(['실', '계약금액', '인정 실적', '전회까지 지급', '지급가능', '상계', '금회 집행액', '상태'],
+    [...a.rooms.map(r => [r.room, won(r.contract), v(r.earned), v(r.prev), v(r.gross), v(r.offset), r.blocked.length ? '차단' : v(r.net), r.blocked.length ? `과기성 차단 ${r.blocked.length}` : r.net === null ? '미확인' : r.left > 0 ? '과지급 확인' : r.offset > 0 ? '상계' : '정상']),
+      ['합계', won(a.contract), '', v(a.prev), v(a.gross), v(a.offset), stop ? '차단' : v(a.net), '']], [1, 2, 3, 4, 5, 6], true);
+  a.rooms.forEach((r, i) => {
+    const tr = tbl.rows[i + 1];
+    tr.className = r.blocked.length ? 'stop' : r.room === payRoom ? 'chosen' : '';
+    tr.onclick = () => { payRoom = r.room; render(); };
+  });
+  $('payRooms').replaceChildren(tbl);
+  const room = a.rooms.find(r => r.room === payRoom);
+  $('payRoomName').textContent = `${room.room} 품목별 집행`;
+  const list = room.rows.filter(r => $('payAllItems').checked || (r.avail === null && r.done > 0) || r.avail > 0.005 || r.over || r.claim > 0.005 || r.state === '과기성 차단' || r.state === '입력 오류');
+  const q = x => (x === null ? '미확인' : num(Math.round(x * 100) / 100));
+  const items = money(['품목', '규격', '재질', '단위', '단가', '실적 수량', '전회 지급', '지급가능', '금회 수량', '금회 금액', '판정', '근거'],
+    list.map(r => [r.kind === '간접' ? r.cat + ' (부자재)' : r.cat, r.spec, r.mat, r.unit, r.price === null ? '미확인' : Math.round(r.price * 10) / 10, q(r.done), q(r.prevQty), r.avail === null ? '-' : num(r.avail), '', r.now === null ? (r.avail === null ? '-' : '차단') : won(r.now), r.state + (payStore.claims[room.room]?.[r.key] === undefined ? '' : ' (직접 입력)'), '']), [4, 5, 6, 7, 8, 9]);
+  list.forEach((r, i) => {
+    const tr = items.rows[i + 1];
+    if (r.state === '과기성 차단' || r.state === '입력 오류') tr.className = 'stop';
+    const ids = Mep.itemSegments(model, room.room, r);
+    if (ids.length) { const see = el('button', '도면', 'linkbtn'); see.onclick = () => seeInDrawing(room.room, ids); tr.cells[11].replaceChildren(see); }
+    if (r.avail === null) return;
+    const input = el('input');
+    input.className = 'payin'; input.type = 'number'; input.min = '0'; input.step = 'any'; input.value = Number.isFinite(r.claim) ? r.claim : '';
+    input.onchange = () => {
+      const c = (payStore.claims[room.room] ||= {});
+      if (input.value === '') delete c[r.key]; else c[r.key] = Number(input.value);
+      savePay(); render();
+    };
+    tr.cells[8].replaceChildren(input);
+  });
+  $('payItems').replaceChildren(list.length ? items : el('p', !room.has ? '이 실은 도면에서 체크한 실적이 없습니다.' : '이번에 지급할 품목이 없습니다.', 'sub'));
+  $('paySee').onclick = () => seeInDrawing(room.room, model.segs.filter(s => s.room === room.room).map(s => s.id));
+  $('payXlsx').disabled = $('payHistory').disabled = stop || a.net === null;
+  $('payNote').textContent = (Mep.hasDemo(checks) ? '※ 지금은 임의(가상) 실적이라 실제 집행에 쓸 수 없습니다. ' : '') +
+    '③에서 받은 파일로 data_설비/기성_이력.xlsx 를 바꾸면 같은 실적은 다시 지급되지 않습니다. 승인 전에는 바꾸지 마세요.';
+}
+$('payAllItems').onchange = () => render();
+$('payReset').onclick = () => { delete payStore.claims?.[payRoom]; savePay(); render(); };
+$('payXlsx').onclick = () => { const { model, checks, stages } = MepUI.state(); saveFile(Mep.payXlsx(model, checks, stages, payStore.claims, todayStr()), `기성집행요청_${payStore.round}_${todayStr()}${Mep.hasDemo(checks) ? '_가상' : ''}.xlsx`); };
+$('payHistory').onclick = () => { const { model, checks, stages } = MepUI.state(); saveFile(Mep.historyXlsx(model, checks, stages, payStore.claims, todayStr()), '기성_이력.xlsx'); };
+function renderBill() {
+  const { model, checks, stages } = MepUI.state();
+  if (!model) return;
+  const b = Mep.billing(model, checks, stages), t = b.total;
+  $('billTiles').replaceChildren(
+    tile('계약금액', won(t.contract)), tile(`누계 기성${t.rate === null ? '' : ` · ${t.rate.toFixed(1)}%`}`, won(t.earned), t.rate),
+    tile('전회까지 지급', won(t.prev)), tile('금회 청구대상', won(t.now)), tile('잔액', won(t.remain)));
+  const tbl = money(Mep.BILL_HEAD, [...b.rows, t].map(Mep.billRow), [1, 2, 3, 4, 5, 6, 7, 8], true);
+  b.rows.forEach((r, i) => { if (r.now !== null && r.now < 0) { const c = tbl.rows[i + 1].cells[6]; c.replaceChildren(el('span', `${won(r.now)} 과지급 확인`, 'badge bad')); } });
+  $('billTable').replaceChildren(tbl);
+  const prev = b.rows.find(r => r.round);
+  $('billNote').textContent = [prev ? `전회: ${prev.round} (기준일 ${prev.date})` : '전회 지급 이력이 없어 금회 청구대상은 미확인입니다.',
+    '누계 기성 = 단가 × 물량 × 단계 인정률(도면·체크 탭의 인정률 설정). 부자재는 직접 물량의 실적에 비율을 적용.',
+    b.missing ? `단가가 없는 항목 ${b.missing}건은 금액에서 빠져 있습니다.` : ''].filter(Boolean).join(' ');
+}
+function render() {
+  const { model, checks, stages } = MepUI.state();
+  if (!model) return;
+  const d = Mep.dashboard(model, checks, stages);
+  $('empty').hidden = d.has;
+  const on = MepUI.demo();
+  $('demoText').textContent = on ? '지금 실적은 화면 확인용으로 임의로 채운 가상값입니다. 실제 공사 실적이 아닙니다.' : '임의 실적을 끈 상태입니다. 직접 체크한 것만 반영됩니다.';
+  $('demoBtn').textContent = on ? '임의 실적 지우기' : '임의 실적 채우기';
+  $('demoBtn').onclick = () => MepUI.setDemo(!on);
+  $('basis').textContent = `계획 기준일 ${d.planDate} · 마지막 체크 ${d.lastCheck || '없음'}`;
+  const eqNow = Mep.equipStatus(model, checks);
+  eqRooms = eqNow.rooms;
+  $('totals').replaceChildren(...Object.entries({ ...d.total, 장비: eqNow.total }).map(([type, t]) => progress(type, t)));
+  const late = r => Math.min(0, ...Object.values(allTypes(r)).map(t => t.gap ?? 0));
+  if (!d.rooms.some(r => r.room === picked)) picked = [...d.rooms].sort((a, b) => late(a) - late(b))[0].room;
+  drawSection(model, d, late);
+  $('rooms').replaceChildren(...d.rooms.filter(r => r.room === picked).map(r => {
+    const card = el('article', undefined, 'card'), head = el('div', undefined, 'row');
+    head.append(el('h3', r.room), el('span', `확인 ${r.items.length}건`, 'badge' + (r.items.some(i => i.level === 'bad') ? ' bad' : '')));
+    const see3d = el('button', `${r.room} BIM 도면 보기${lateOther(model, r.room).length ? ` · 타공종 지연 ${lateOther(model, r.room).length}` : ''}`, 'primary');
+    see3d.onclick = () => { showSub('bim'); window.scrollTo(0, 0); };
+    head.append(see3d);
+    card.append(head);
+    const eq = Mep.equipment(model, r.room), more = el('details');
+    more.append(el('summary', `${[...new Set(eq.map(e => e.floor))].join(' · ')} · 장비 ${eq.length}대`), el('div', eq.map(e => `${e.tag} ${e.name}`).join(', '), 'sub'));
+    card.append(eq.length ? more : el('div', '입상배관 구간 (전 층 관통)', 'sub'));
+    for (const type of ['배관', '덕트']) {
+      if (r.types[type]) card.append(progress(type, r.types[type]));
+      else card.append(el('p', `${type} 없음`, 'sub'));
+    }
+    const list = el('ul', undefined, 'items');
+    for (const i of r.items) {
+      const li = el('li'), label = el('div'), text = el('div', i.detail);
+      label.append(el('span', i.kind, 'badge ' + i.level));
+      text.append(el('span', `담당: ${i.owner}`, 'who'));
+      li.append(label, text);
+      if (i.ids.length) {
+        const b = el('button', '도면에서 보기');
+        b.setAttribute('aria-label', `${r.room} ${i.kind} 도면에서 보기`);
+        b.onclick = () => { show('draw'); MepUI.focus(r.room, i.ids); window.scrollTo(0, 0); };
+        li.append(b);
+      }
+      list.append(li);
+    }
+    if (!r.items.length) list.append(el('li', '확인할 항목이 없습니다.'));
+    card.append(list);
+    return card;
+  }));
+  $('report').replaceChildren(...Mep.statusSections(model, checks, stages).slice(4, 7).map(s => {
+    const card = el('div', undefined, 'card'), box = el('div', undefined, 'scroll');
+    box.append(table(s.head, s.rows));
+    card.append(el('h2', s.title), box);
+    return card;
+  }));
+  renderPay();
+  renderBill();
+  Panels.render(payStore.claims);
+  // 3단계 확인이 끝나야 지급 이력(승인 후 파일)을 받을 수 있음
+  if (!Panels.approved()) $('payHistory').disabled = true;
+  if (subTab === 'bim') renderBim();
+  const names = ['전체', ...d.rooms.map(r => r.room)];
+  if (!$('room').options.length || $('room').options.length !== names.length) { const v = $('room').value; $('room').replaceChildren(...names.map(n => new Option(n, n))); $('room').value = names.includes(v) ? v : '전체'; }
+  const picks = ['전체', ...Mep.zones(model).map(z => z.name).filter(z => !names.includes(z)), ...d.rooms.map(r => r.room)];
+  if ($('qtyRoom').options.length !== picks.length) $('qtyRoom').replaceChildren(...picks.map(n => new Option(n, n)));
+  renderQty();
+}
+function show(tab) {
+  document.querySelectorAll('[data-panel]').forEach(p => (p.hidden = p.dataset.panel !== tab));
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
+  if (tab === 'draw') MepUI.redraw();
+  if (tab === 'status') Bim.draw();
+}
+
+document.querySelectorAll('[data-tab]').forEach(b => (b.onclick = () => show(b.dataset.tab)));
+$('qtyRoom').onchange = renderQty;
+$('billXlsx').onclick = () => $('xlsx').click();
+$('dlReport').onclick = () => {
+  const { model, checks, stages } = MepUI.state(), date = new Date().toLocaleDateString('sv-SE');
+  const a = el('a');
+  a.href = URL.createObjectURL(new Blob([Mep.statusDocx(model, checks, stages, date, Panels.extra(payStore.claims))]));
+  a.download = `설비_현황보고_${date}.docx`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+Bim.init();
+document.querySelectorAll('[data-sub]').forEach(b => (b.onclick = () => showSub(b.dataset.sub)));
+showSub('bim');
+MepUI.onChange(render);
+Panels.init({ show, render: () => render(), goRoom: room => { picked = room; show('status'); showSub('st'); render(); window.scrollTo(0, 0); } });
+show(location.hash === '#mep' ? 'draw' : 'report');
+document.querySelector('[data-mtab="seg"]').click();
+MepUI.ready.then(() => { render(); MepUI.redraw(); });
+})();
+</script>
+</body>
+</html>
