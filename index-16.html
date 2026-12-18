@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>철골 기성검토 대시보드</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --ring: rgba(11,11,11,0.10);
+  --s1: #257de0; --s2: #f47230; --track: #efefef;
+  --good: #0aac23; --warn: #fbb315; --serious: #f18a59; --crit: #dc3c3d;
+  --good-text: #006c10; --crit-text: #b42324;
+  --done: #6aabf1; --done-ink: #0e3d7e;
+  --bad-bg: #fde8e8; --unk-bg: #fff4d6; --ok-bg: #e6f6e8; --human: #f1f1f1;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,0.10);
+    --s1: #338ced; --s2: #e76624; --track: #2a2a2a;
+    --good-text: #53c556; --crit-text: #f08a8a;
+    --done: #2370cd; --done-ink: #e6f0fc;
+    --bad-bg: #3a1f1f; --unk-bg: #3a3218; --ok-bg: #1b2f1d; --human: #262626;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+  --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,0.10);
+  --s1: #338ced; --s2: #e76624; --track: #2a2a2a;
+  --good-text: #53c556; --crit-text: #f08a8a;
+  --done: #2370cd; --done-ink: #e6f0fc;
+  --bad-bg: #3a1f1f; --unk-bg: #3a3218; --ok-bg: #1b2f1d; --human: #262626;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; background: var(--page); color: var(--ink); font-size: 14px; }
+header { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--ring); padding: 12px 24px; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+header h1 { font-size: 18px; margin: 0 8px 0 0; }
+.rounds { display: flex; gap: 6px; }
+button, select, input[type=text] { font: inherit; color: inherit; }
+.btn { border: 1px solid var(--ring); background: var(--surface); padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+.btn:hover { background: var(--track); }
+.btn.on { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.spacer { flex: 1; }
+nav { display: flex; gap: 2px; padding: 0 24px; background: var(--surface); border-bottom: 1px solid var(--ring); overflow-x: auto; }
+nav button { border: 0; background: none; padding: 12px 14px; cursor: pointer; color: var(--ink-2); border-bottom: 2px solid transparent; white-space: nowrap; }
+nav button.on { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
+main { padding: 20px 24px 60px; max-width: 1400px; margin: 0 auto; }
+.banner { background: var(--unk-bg); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: 13px; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 16px 18px; margin-bottom: 16px; }
+.card h2 { font-size: 15px; margin: 0 0 4px; }
+.card .sub { color: var(--ink-2); font-size: 12px; margin: 0 0 12px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 14px 16px; }
+.tile .k { color: var(--ink-2); font-size: 12px; }
+.tile .v { font-size: 22px; font-weight: 650; margin-top: 4px; }
+.tile .u { font-size: 12px; color: var(--ink-2); margin-left: 3px; font-weight: 400; }
+.tile .d { font-size: 12px; margin-top: 4px; color: var(--ink-2); }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 980px) { .cols { grid-template-columns: 1fr; } }
+.kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; font-size: 13px; }
+.kv div:nth-child(odd) { color: var(--ink-2); }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+th, td { border-bottom: 1px solid var(--grid); padding: 7px 8px; text-align: left; vertical-align: top; }
+th { white-space: nowrap; color: var(--ink-2); font-weight: 600; position: sticky; top: 0; background: var(--surface); }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tablewrap { overflow: auto; max-height: 640px; }
+tr.bad td { background: var(--bad-bg); }
+tr.unk td { background: var(--unk-bg); }
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 99px; font-size: 12px; white-space: nowrap; border: 1px solid var(--ring); }
+.badge i { font-style: normal; font-weight: 700; }
+.badge.ok i { color: var(--good); } .badge.bad i { color: var(--crit); } .badge.unk i { color: #b07d00; }
+.src { color: var(--ink-2); font-size: 11.5px; overflow-wrap: anywhere; }
+td.src { min-width: 240px; }
+table.wide { min-width: 1350px; }
+td.nw { white-space: nowrap; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.filters select, .filters input { border: 1px solid var(--ring); background: var(--surface); border-radius: 8px; padding: 6px 8px; }
+td select, td input { width: 100%; border: 1px solid var(--ring); background: var(--human); border-radius: 6px; padding: 4px 6px; font-size: 12px; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--ink-2); margin: 6px 0 10px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; border: 1px solid var(--ring); }
+svg text { font-family: inherit; }
+.tooltip { position: fixed; pointer-events: none; z-index: 20; background: var(--surface); color: var(--ink); border: 1px solid var(--ring); box-shadow: 0 4px 16px rgba(0,0,0,.15); border-radius: 8px; padding: 8px 10px; font-size: 12px; display: none; max-width: 320px; }
+.tooltip b { font-size: 14px; display: block; }
+.tooltip .row { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+.tooltip .key { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+.op h1 { font-size: 17px; } .op h2 { font-size: 14px; margin-top: 18px; background: var(--track); padding: 6px 10px; border-radius: 6px; }
+.op li, .op p { line-height: 1.7; }
+.empty { padding: 60px 20px; text-align: center; color: var(--ink-2); }
+.muted { color: var(--ink-2); }
+.hit { cursor: pointer; }
+.hit:hover rect.mark, .hit:focus rect.mark, .hit:hover path.mark, .hit:focus path.mark { filter: brightness(1.12); }
+.hit:focus { outline: none; }
+.hit:focus-visible rect.frame { stroke: var(--ink); stroke-width: 2; }
+code { background: var(--track); padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+.howto ol li { margin-bottom: 8px; line-height: 1.6; }
+.three { display: grid; grid-template-columns: 1fr 210px; gap: 12px; }
+@media (max-width: 900px) { .three { grid-template-columns: 1fr; } }
+.floorlist { display: flex; flex-direction: column; gap: 6px; }
+.floorbtn { text-align: left; border: 1px solid var(--ring); background: var(--surface); border-radius: 8px; padding: 6px 9px; cursor: pointer; }
+.floorbtn:hover { background: var(--track); }
+.floorbtn.on { outline: 2px solid var(--ink); }
+.floorbtn div { margin-top: 3px; }
+canvas:focus-visible { outline: 2px solid var(--ink); }
+@media print { header .rounds, header .tools, nav, .filters { display: none; } body { background: #fff; } .card { break-inside: avoid; } }
+</style>
+<script src="data/index.js"></script>
+</head>
+<body>
+<header>
+  <h1>철골 기성검토 대시보드</h1>
+  <div class="rounds" id="rounds"></div>
+  <div class="spacer"></div>
+  <div class="tools" style="display:flex;gap:8px;align-items:center">
+    <label class="btn" title="work/{회차}/대조결과.json 또는 web/data/{회차}.js 파일">결과 파일 불러오기
+      <input type="file" id="file" accept=".json,.js" multiple hidden></label>
+    <button class="btn" id="theme" title="밝게/어둡게">화면 모드</button>
+    <button class="btn" onclick="window.print()">인쇄</button>
+  </div>
+</header>
+<nav id="tabs"></nav>
+<main id="view"><div class="empty">데이터를 불러오는 중…</div></main>
+<div class="tooltip" id="tip" role="status"></div>
+
+<script>
+"use strict";
+/* ───────── 데이터 로드 (서버 없이: data/index.js → data/{회차}.js 를 script 태그로) ───────── */
+const DATA = window.GISEONG = window.GISEONG || {};
+const TABS = [["요약","summary"],["진척도","progress"],["항목 대조표","items"],["불일치·누락","findings"],["BOM 대조","bom"],["검토의견(초안)","opinion"],["사용법","howto"]];
+const state = { round: null, tab: "summary", f: { type: "", role: "", q: "", judge: "" } };
+const JUDGE = ["", "확인중", "인정", "일부 인정", "불인정", "협력사 회신 대기"];
+
+function loadRounds() {
+  const list = window.GISEONG_ROUNDS || [];
+  if (!list.length) { render(); return; }
+  let left = list.length;
+  list.forEach(r => {
+    const s = document.createElement("script");
+    s.src = "data/" + encodeURIComponent(r) + ".js";
+    s.onload = s.onerror = () => { if (--left === 0) { pickDefault(); render(); } };
+    document.head.appendChild(s);
+  });
+}
+function rounds() { return Object.keys(DATA).sort((a, b) => parseInt(a) - parseInt(b)); }
+function pickDefault() { const rs = rounds(); if (!state.round || !DATA[state.round]) state.round = rs[rs.length - 1] || null; }
+
+/* 파일 불러오기: 대조결과.json(평문) 또는 web/data/*.js */
+document.getElementById("file").addEventListener("change", async e => {
+  for (const f of e.target.files) {
+    try {
+      let txt = await f.text();
+      if (f.name.endsWith(".js")) { const a = txt.indexOf("= {"); txt = txt.slice(a + 2, txt.lastIndexOf("}") + 1); }
+      const obj = JSON.parse(txt);
+      const r = obj && obj["요약"] && obj["요약"]["회차"];
+      if (!r) throw new Error("요약.회차 없음");
+      DATA[r] = obj; state.round = r;
+    } catch (err) { alert(f.name + " 을(를) 읽지 못했습니다: " + err.message); }
+  }
+  e.target.value = ""; render();
+});
+
+/* ───────── 도우미 ───────── */
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) { if (c == null || c === false) continue; n.append(c instanceof Node ? c : document.createTextNode(String(c))); }
+  return n;
+}
+function sv(tag, attrs, ...kids) {
+  const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null) n.setAttribute(k, v);
+  for (const c of kids.flat()) { if (c == null) continue; n.append(c instanceof Node ? c : document.createTextNode(String(c))); }
+  return n;
+}
+const num = v => (v === null || v === undefined || v === "" || isNaN(Number(v))) ? null : Number(v);
+const t3 = v => { const x = num(v); return x === null ? (v == null ? "—" : String(v)) : x.toLocaleString("ko-KR", { minimumFractionDigits: 3, maximumFractionDigits: 3 }); };
+const w0 = v => { const x = num(v); return x === null ? (v == null ? "—" : String(v)) : x.toLocaleString("ko-KR"); };
+const eok = v => (num(v) / 1e8).toLocaleString("ko-KR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const signed = (x, f) => (x > 0 ? "+" : "") + f(x);
+function judgeBadge(j) {
+  j = String(j || "");
+  const cls = j.includes("불일치") ? "bad" : j.includes("미확인") ? "unk" : j === "일치" ? "ok" : "";
+  const icon = cls === "bad" ? "!" : cls === "unk" ? "?" : cls === "ok" ? "✓" : "·";
+  return el("span", { class: "badge " + cls }, el("i", {}, icon), j || "—");
+}
+const rowCls = j => String(j || "").includes("불일치") ? "bad" : String(j || "").includes("미확인") ? "unk" : "";
+
+/* 툴팁 (값 먼저, 라벨 다음) */
+const tip = document.getElementById("tip");
+function showTip(ev, title, rows) {
+  tip.replaceChildren(el("b", {}, title), ...rows.map(r => el("div", { class: "row" },
+    r.color ? el("span", { class: "key", style: "background:" + r.color }) : null, el("strong", {}, r.v), el("span", { class: "muted" }, r.k))));
+  tip.style.display = "block";
+  const rect = ev.target.getBoundingClientRect ? ev.target.getBoundingClientRect() : { left: 0, top: 0 };
+  const x = ev.clientX ?? rect.left + 10, y = ev.clientY ?? rect.top + 10;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(x + 14, innerWidth - w - 8) + "px";
+  tip.style.top = Math.min(y + 14, innerHeight - h - 8) + "px";
+}
+function hideTip() { tip.style.display = "none"; }
+function hoverable(g, title, rowsFn) {
+  g.setAttribute("tabindex", "0"); g.setAttribute("class", "hit");
+  const show = ev => showTip(ev, title, rowsFn());
+  g.addEventListener("pointermove", show); g.addEventListener("pointerleave", hideTip);
+  g.addEventListener("focus", ev => { const b = g.getBoundingClientRect(); showTip({ clientX: b.right, clientY: b.top, target: g }, title, rowsFn()); });
+  g.addEventListener("blur", hideTip);
+  return g;
+}
+/* 막대: 기준선 쪽은 각지게, 끝쪽만 4px 둥글게 */
+function barH(x, y, w, h, r = 4) { r = Math.min(r, w, h / 2); if (w <= 0) return ""; return `M${x},${y}h${w - r}a${r},${r} 0 0 1 ${r},${r}v${h - 2 * r}a${r},${r} 0 0 1 -${r},${r}h-${w - r}z`; }
+function barV(x, y, w, h, r = 4) { r = Math.min(r, w / 2, h); if (h <= 0) return ""; return `M${x},${y + h}v-${h - r}a${r},${r} 0 0 1 ${r},-${r}h${w - 2 * r}a${r},${r} 0 0 1 ${r},${r}v${h - r}z`; }
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+/* 담당 판단 저장 (이 PC 브라우저에만 저장) */
+const jKey = (r, f) => `giseong:${r}:${f["코드"]}:${f["대상"]}:${f["No"]}`;
+function getJ(r, f) { try { return JSON.parse(localStorage.getItem(jKey(r, f)) || "{}"); } catch { return {}; } }
+function setJ(r, f, v) { localStorage.setItem(jKey(r, f), JSON.stringify(v)); }
+
+/* ───────── 화면 ───────── */
+function render() {
+  pickDefault();
+  const rb = document.getElementById("rounds");
+  rb.replaceChildren(...rounds().map(r => el("button", { class: "btn" + (r === state.round ? " on" : ""), onclick: () => { state.round = r; render(); } }, r)));
+  document.getElementById("tabs").replaceChildren(...TABS.map(([lab, id]) =>
+    el("button", { class: id === state.tab ? "on" : "", onclick: () => { state.tab = id; render(); } }, lab)));
+  const v = document.getElementById("view");
+  hideTip();
+  if (state.tab === "howto") { v.replaceChildren(viewHowto()); return; }
+  const d = DATA[state.round];
+  if (!d) { v.replaceChildren(el("div", { class: "empty" }, "표시할 결과가 없습니다. ", el("br"), "에이전트를 실행해 web/data/ 에 결과를 만들거나, ‘결과 파일 불러오기’로 대조결과.json 을 여세요."), viewHowto()); return; }
+  const banner = el("div", { class: "banner" }, "⚠ AI가 만든 ", el("b", {}, "검토 초안"), "입니다. 기성 인정 물량·금액 확정, 검토, 승인·상신은 공무 담당 → 공무팀장 → 현장소장이 합니다. 협력사 발송은 하지 않습니다.");
+  const fn = { summary: viewSummary, progress: viewProgress, items: viewItems, findings: viewFindings, bom: viewBom, opinion: viewOpinion }[state.tab];
+  v.replaceChildren(banner, fn(d));
+}
+
+function viewSummary(d) {
+  const s = d["요약"];
+  const diff = num(s["차이_청구누계_참고산정"]);
+  const tiles = el("div", { class: "tiles" },
+    tile("청구 누계 금액", eok(s["청구금액_누계"]), "억원", `금회 ${eok(s["청구금액_금회"])}억원`),
+    tile("골구도 기준 참고 산정", eok(s["골구도기준_참고산정_누계"]), "억원", "인정 금액 아님 · 비교용"),
+    tile("차이 (청구 − 참고)", signed(diff / 1e8, x => x.toLocaleString("ko-KR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })), "억원", w0(diff) + " 원"),
+    tile("불일치 후보", s["불일치후보_건수"], "건", "확인 요청 대상"),
+    tile("미확인", s["미확인_건수"], "건", num(s["미확인물량_참고금액"]) ? `미확인 물량 ${eok(s["미확인물량_참고금액"])}억원` : "골구도 부분·미확인 구간 없음"));
+  const info = el("div", { class: "card" }, el("h2", {}, "입력과 근거"), el("p", { class: "sub" }, "이번 검토에 쓴 파일"),
+    el("div", { class: "kv" },
+      el("div", {}, "기성 기간"), el("div", {}, (s["기성기간"] || []).join(" ~ ")),
+      el("div", {}, "마감일"), el("div", {}, s["마감일"]),
+      el("div", {}, "사용한 공사일보"), el("div", {}, s["사용일보"] || "미확인"),
+      el("div", {}, "일보 선택 사유"), el("div", {}, s["일보선택사유"]),
+      el("div", {}, "직전 회차 청구서"), el("div", {}, s["직전청구서"]),
+      el("div", {}, "골구도 구간"), el("div", {}, Object.entries(s["골구도_구간"]).map(([k, v]) => `${k} ${v}`).join(" · ")),
+      el("div", {}, "재현성"), el("div", {}, judgeBadge(d["재현성"] === "확인함" ? "일치" : "미확인"), " ", d["재현성"] || "미확인"),
+      el("div", {}, "결과 엑셀"), el("div", {}, el("a", { href: "../" + d["결과파일"] }, d["결과파일"]))));
+  return el("div", {}, tiles, el("div", { class: "cols" }, chartRounds(), chartTypes(d)), info);
+}
+function tile(k, v, u, dsc) { return el("div", { class: "tile" }, el("div", { class: "k" }, k), el("div", { class: "v" }, String(v), el("span", { class: "u" }, u)), el("div", { class: "d" }, dsc)); }
+
+/* 회차별 청구 누계 vs 참고 산정 — 묶음 세로 막대 (2계열) */
+function chartRounds() {
+  const rs = rounds();
+  const series = [["청구 누계", "--s1", s => s["청구금액_누계"]], ["골구도 기준 참고 산정", "--s2", s => s["골구도기준_참고산정_누계"]]];
+  const W = 560, H = 250, m = { l: 44, r: 10, t: 22, b: 30 };
+  const max = Math.max(1, ...rs.flatMap(r => series.map(([, , g]) => num(g(DATA[r]["요약"])) / 1e8)));
+  const step = max > 50 ? 20 : max > 20 ? 10 : 5, top = Math.ceil(max / step) * step;
+  const y = v => m.t + (H - m.t - m.b) * (1 - v / top);
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": "회차별 청구 누계와 골구도 기준 참고 산정 금액" });
+  for (let v = 0; v <= top; v += step) {
+    svg.append(sv("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: v === 0 ? css("--axis") : css("--grid") }),
+      sv("text", { x: m.l - 6, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: css("--ink-2") }, v));
+  }
+  const gw = (W - m.l - m.r) / Math.max(rs.length, 1), bw = Math.min(46, gw / 3.2);
+  rs.forEach((r, i) => {
+    const cx = m.l + gw * i + gw / 2, s = DATA[r]["요약"];
+    series.forEach(([name, color, g], k) => {
+      const v = num(g(s)) / 1e8, x = cx - bw - 1 + k * (bw + 2);
+      const grp = hoverable(sv("g", {}), `${r}`, () => series.map(([n, c, gg]) => ({ v: eok(gg(s)) + "억원", k: n, color: css(c) })));
+      grp.append(sv("rect", { x: x - 4, y: m.t, width: bw + 8, height: H - m.t - m.b, fill: "transparent", class: "frame" }),
+        sv("path", { d: barV(x, y(v), bw, y(0) - y(v)), fill: css(color), class: "mark" }),
+        sv("text", { x: x + bw / 2, y: y(v) - 5, "text-anchor": "middle", "font-size": 11, fill: css("--ink") }, eok(v * 1e8)));
+      svg.append(grp);
+    });
+    svg.append(sv("text", { x: cx, y: H - 10, "text-anchor": "middle", "font-size": 12, fill: css(r === state.round ? "--ink" : "--ink-2"), "font-weight": r === state.round ? 700 : 400 }, r));
+  });
+  svg.append(sv("text", { x: 4, y: 12, "font-size": 11, fill: css("--ink-2") }, "억원"));
+  return el("div", { class: "card" }, el("h2", {}, "회차별 청구 누계 vs 골구도 기준 참고 산정"),
+    el("p", { class: "sub" }, "참고 산정 = 골구도 완료 구간 × 내역서 단가 (인정 금액 아님)"),
+    el("div", { class: "legend" }, ...series.map(([n, c]) => el("span", {}, el("i", { class: "sw", style: "background:" + css(c) }), n))), svg);
+}
+
+/* 유형별 건수 — 가로 막대 (1계열, 클릭하면 불일치 목록 필터) */
+function chartTypes(d) {
+  const ent = Object.entries(d["요약"]["유형별"]);
+  const W = 560, rowH = 26, m = { l: 170, r: 40, t: 6 }, H = m.t + rowH * Math.max(ent.length, 1) + 6;
+  const max = Math.max(1, ...ent.map(e => e[1]));
+  const x = v => (W - m.l - m.r) * v / max;
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": "유형별 불일치·미확인 건수" });
+  svg.append(sv("line", { x1: m.l, x2: m.l, y1: m.t, y2: H - 4, stroke: css("--axis") }));
+  ent.forEach(([k, v], i) => {
+    const yy = m.t + i * rowH;
+    const grp = hoverable(sv("g", {}), k, () => [{ v: v + "건", k: "클릭하면 목록으로" }]);
+    grp.addEventListener("click", () => { state.f.type = k; state.tab = "findings"; render(); });
+    grp.append(sv("rect", { x: 0, y: yy, width: W, height: rowH, fill: "transparent", class: "frame" }),
+      sv("text", { x: m.l - 8, y: yy + rowH / 2 + 4, "text-anchor": "end", "font-size": 12, fill: css("--ink") }, k),
+      sv("path", { d: barH(m.l, yy + 6, x(v), rowH - 12), fill: css(k.includes("미확인") ? "--warn" : "--s1"), class: "mark" }),
+      sv("text", { x: m.l + x(v) + 6, y: yy + rowH / 2 + 4, "font-size": 12, fill: css("--ink") }, v));
+    svg.append(grp);
+  });
+  return el("div", { class: "card" }, el("h2", {}, "유형별 건수"), el("p", { class: "sub" }, "막대를 누르면 해당 유형만 불일치 목록에서 봅니다"), svg);
+}
+
+/* 진척도: 골구도 격자 + 층별 비교 */
+function viewProgress(d) {
+  const STATE = { "완료": ["--done", "✓", "--done-ink"], "부분": ["--warn", "△", null], "미확인": ["--serious", "?", null], "미설치": ["--surface", "", null] };
+  const floors = d["공정진척도"].slice().reverse();
+  const cellW = 54, cellH = 30, m = { l: 44, t: 22, r: 150 };
+  const W = m.l + cellW * 12 + m.r, H = m.t + cellH * 7 + 8;
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": "골구도 판독 격자" });
+  for (let i = 0; i <= 12; i++) svg.append(sv("text", { x: m.l + i * cellW, y: 14, "text-anchor": "middle", "font-size": 11, fill: css("--ink-2") }, "X" + (i + 1)));
+  const byCell = {}; d["골구도"].forEach(c => byCell[c["층"] + "|" + c["열구간"]] = c);
+  floors.forEach((p, ri) => {
+    const yy = m.t + ri * cellH;
+    svg.append(sv("text", { x: m.l - 8, y: yy + cellH / 2 + 4, "text-anchor": "end", "font-size": 12, fill: css("--ink") }, p["층"]));
+    for (let b = 1; b <= 12; b++) {
+      const lab = `X${String(b).padStart(2, "0")}-X${String(b + 1).padStart(2, "0")}`;
+      const c = byCell[p["층"] + "|" + lab] || { "상태": "미확인", "메모": "판독 없음" };
+      const [fill, glyph, ink] = STATE[c["상태"]] || STATE["미확인"];
+      const xx = m.l + (b - 1) * cellW;
+      const g = hoverable(sv("g", {}), `${p["층"]} ${lab}`, () => [{ v: c["상태"], k: "골구도 판독(후보)" }].concat(c["메모"] ? [{ v: "", k: c["메모"] }] : []));
+      g.append(sv("rect", { x: xx + 1, y: yy + 1, width: cellW - 2, height: cellH - 2, rx: 3, fill: css(fill), stroke: c["상태"] === "미설치" ? css("--axis") : "none", class: "mark" }),
+        sv("rect", { x: xx, y: yy, width: cellW, height: cellH, fill: "transparent", class: "frame" }),
+        glyph ? sv("text", { x: xx + cellW / 2, y: yy + cellH / 2 + 5, "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: ink ? css(ink) : "#0b0b0b" }, glyph) : null);
+      svg.append(g);
+    }
+    const j = String(p["판정"]);
+    const col = j.includes("불일치") ? "--crit-text" : j.includes("미확인") ? "--ink" : "--good-text";
+    svg.append(sv("text", { x: m.l + cellW * 12 + 12, y: yy + cellH / 2 + 4, "font-size": 12, fill: css(col) },
+      (j.includes("불일치") ? "! " : j.includes("미확인") ? "? " : "✓ ") + j.replace(" 후보", "") + (p["차이"] && num(p["차이"]) !== 0 ? ` ${signed(num(p["차이"]), t3)}t` : "")));
+  });
+  const legend = el("div", { class: "legend" }, ...Object.entries(STATE).map(([k, [f, g]]) => el("span", {}, el("i", { class: "sw", style: `background:${css(f)}` }), (g ? g + " " : "") + k)),
+    el("span", {}, "오른쪽: 층별 판정 (청구 누계 − 골구도 기준)"));
+  const grid = el("div", { class: "card" }, el("h2", {}, "골구도 평면 전개 — 일보 원본 형태 (AI 판단 · 후보)"),
+    el("p", { class: "sub" }, `${d["요약"]["사용일보"]} · 한 칸 = 층 × 열구간 세우기·본조임 완료 · 공무 담당 확인 필요`), legend, svg);
+
+  /* 층별 비교 가로 막대 */
+  const series = [["골구도 기준 설치", "--s1", "골구도설치"], ["청구 누계", "--s2", "청구누계"]];
+  const W2 = 860, rowH = 40, m2 = { l: 70, r: 170, t: 8 }, H2 = m2.t + rowH * floors.length + 24;
+  const rawMax = Math.max(...floors.map(p => Math.max(num(p["계획물량_BOM"]) || 0, num(p["청구누계"]) || 0)), 1);
+  const tick = rawMax > 1500 ? 500 : rawMax > 600 ? 200 : 100, maxv = Math.ceil(rawMax / tick) * tick;
+  const sx = v => (W2 - m2.l - m2.r) * v / maxv;
+  const svg2 = sv("svg", { viewBox: `0 0 ${W2} ${H2}`, width: "100%", role: "img", "aria-label": "층별 골구도 기준 설치 물량과 청구 누계 비교" });
+  for (let v = 0; v <= maxv; v += tick) {
+    const xx = m2.l + sx(v);
+    svg2.append(sv("line", { x1: xx, x2: xx, y1: m2.t, y2: H2 - 20, stroke: v === 0 ? css("--axis") : css("--grid") }),
+      sv("text", { x: xx, y: H2 - 6, "text-anchor": "middle", "font-size": 10.5, fill: css("--ink-2") }, v + "t"));
+  }
+  floors.forEach((p, i) => {
+    const yy = m2.t + i * rowH, bh = 12;
+    const g = hoverable(sv("g", {}), `${p["층"]} (${p["구분"]})`, () => [
+      { v: t3(p["골구도설치"]) + " t", k: "골구도 기준 설치", color: css("--s1") },
+      { v: t3(p["청구누계"]) + " t", k: "청구 누계", color: css("--s2") },
+      { v: t3(p["계획물량_BOM"]) + " t", k: "계획물량(BOM)" },
+      { v: p["차이"] == null ? "미확인" : signed(num(p["차이"]), t3) + " t", k: "차이" },
+      ...(num(p["미확인물량"]) ? [{ v: t3(p["미확인물량"]) + " t", k: "미확인 물량(부분 구간)" }] : [])]);
+    g.append(sv("rect", { x: 0, y: yy, width: W2, height: rowH, fill: "transparent", class: "frame" }),
+      sv("text", { x: m2.l - 8, y: yy + rowH / 2 + 4, "text-anchor": "end", "font-size": 12, fill: css("--ink") }, p["층"]),
+      sv("rect", { x: m2.l, y: yy + 6, width: sx(num(p["계획물량_BOM"])), height: bh * 2 + 2, fill: css("--track"), rx: 2 }));
+    series.forEach(([n, c, key], k) => g.append(sv("path", { d: barH(m2.l, yy + 6 + k * (bh + 2), sx(num(p[key]) || 0), bh), fill: css(c), class: "mark" })));
+    const diff = num(p["차이"]);
+    const j = String(p["판정"]);
+    g.append(sv("text", { x: W2 - m2.r + 10, y: yy + rowH / 2 + 4, "font-size": 12, fill: css(j.includes("불일치") ? "--crit-text" : "--ink-2") },
+      (j.includes("불일치") ? "! " : j.includes("미확인") ? "? " : "✓ ") + (diff == null ? "미확인" : diff === 0 ? "일치" : signed(diff, t3) + " t")));
+    svg2.append(g);
+  });
+  const bars = el("div", { class: "card" }, el("h2", {}, "층별 진척 물량 — 골구도 기준 vs 청구 누계"),
+    el("p", { class: "sub" }, "회색 트랙 = 층 계획물량(BOM). 허용오차 0. 오른쪽 숫자 = 청구 − 골구도"),
+    el("div", { class: "legend" }, ...series.map(([n, c]) => el("span", {}, el("i", { class: "sw", style: "background:" + css(c) }), n)), el("span", {}, el("i", { class: "sw", style: "background:" + css("--track") }), "계획물량(BOM)")), svg2);
+
+  const table = el("div", { class: "card" }, el("h2", {}, "표로 보기"), el("div", { class: "tablewrap" }, el("table", {},
+    el("thead", {}, el("tr", {}, ...["층", "구분", "계획물량", "완료", "부분", "미확인", "골구도 기준(t)", "미확인 물량(t)", "청구 누계(t)", "차이(t)", "골구도 %", "청구 %", "판정", "근거"].map((h, i) => el("th", { class: i >= 2 && i <= 11 ? "n" : "" }, h)))),
+    el("tbody", {}, ...floors.map(p => el("tr", { class: rowCls(p["판정"]) },
+      el("td", {}, p["층"]), el("td", {}, p["구분"]), el("td", { class: "n" }, t3(p["계획물량_BOM"])), el("td", { class: "n" }, p["완료구간"] + "/12"),
+      el("td", { class: "n" }, p["부분구간"]), el("td", { class: "n" }, p["미확인구간"]), el("td", { class: "n" }, t3(p["골구도설치"])), el("td", { class: "n" }, t3(p["미확인물량"])),
+      el("td", { class: "n" }, t3(p["청구누계"])), el("td", { class: "n" }, p["차이"] == null ? "미확인" : t3(p["차이"])), el("td", { class: "n" }, p["골구도진척률"]), el("td", { class: "n" }, p["청구진척률"]),
+      el("td", {}, judgeBadge(p["판정"])), el("td", { class: "src" }, p["근거"])))))));
+  return el("div", {}, view3D(d), grid, bars, table);
+}
+
+/* ───────── 3D 철골 모델 (라이브러리 없이 canvas로 직접 투영) ───────── */
+const STRUCT_DEFAULT = { "층고": { "1F": 6, "2F": 6, "3F": 9, "4F": 6, "5F": 6, "6F": 6, "7F": 9 }, "X간격": 12, "X열수": 13, "Y간격": 12, "Y열수": 6,
+  "트러스층": ["3F", "7F"], "가새구간": [1, 6, 12], "구역": {} };
+const ST3D = { "완료": "--s1", "부분": "--warn", "미확인": "--serious", "미설치": "--axis" };
+const pad2 = n => String(n).padStart(2, "0");
+
+function buildModel(d) {
+  const S = d["구조"] || STRUCT_DEFAULT;
+  const floors = d["공정진척도"].map(p => p["층"]);
+  const cell = {}; d["골구도"].forEach(c => cell[c["층"] + "|" + c["열구간"]] = c);
+  const nb = S["X열수"] - 1, dx = S["X간격"], dy = S["Y간격"], ny = S["Y열수"];
+  const segs = [], levels = [];
+  let z = 0;
+  floors.forEach((f, fi) => {
+    const h = S["층고"][f] || 6, top = z + h, truss = (S["트러스층"] || []).includes(f);
+    const st = b => cell[f + "|" + `X${pad2(b)}-X${pad2(b + 1)}`] || { "상태": "미확인", "메모": "판독 없음" };
+    const add = (a, b, kind, loc, bay, w) => { const c = st(bay); segs.push({ a, b, kind, loc, f, fi, bay, st: c["상태"], memo: c["메모"] || "", w }); };
+    for (let i = 1; i <= S["X열수"]; i++) {
+      const bay = Math.min(i, nb), x = (i - 1) * dx;
+      for (let j = 1; j <= ny; j++) add([x, (j - 1) * dy, z], [x, (j - 1) * dy, top], "기둥", `X${i} / Y${j}`, bay, 3.2);
+      for (let j = 1; j < ny; j++) {
+        const y0 = (j - 1) * dy, y1 = j * dy, loc = `X${i} / Y${j}~Y${j + 1}`;
+        if (!truss) { add([x, y0, top], [x, y1, top], "거더", loc, bay, 2.6); continue; }
+        const dep = 2.4, n = 4, p = dy / n;                       // 트러스: 상·하현재 + 수직·사재
+        add([x, y0, top], [x, y1, top], "트러스(상현)", loc, bay, 2.4);
+        add([x, y0, top - dep], [x, y1, top - dep], "트러스(하현)", loc, bay, 2.0);
+        for (let k = 0; k <= n; k++) add([x, y0 + k * p, top - dep], [x, y0 + k * p, top], "트러스(수직재)", loc, bay, 1.0);
+        for (let k = 0; k < n; k++) add([x, y0 + k * p, k % 2 ? top : top - dep], [x, y0 + (k + 1) * p, k % 2 ? top - dep : top], "트러스(사재)", loc, bay, 1.0);
+      }
+    }
+    for (let b = 1; b <= nb; b++) {
+      const x0 = (b - 1) * dx, x1 = b * dx;
+      for (let j = 1; j <= ny; j++) add([x0, (j - 1) * dy, top], [x1, (j - 1) * dy, top], "보", `X${b}~X${b + 1} / Y${j}`, b, 1.6);
+      if ((S["가새구간"] || []).includes(b)) for (const [y, yl] of [[0, "Y1"], [(ny - 1) * dy, "Y" + ny]]) {
+        add([x0, y, z], [x1, y, top], "가새", `X${b}~X${b + 1} / ${yl}면`, b, 1.2);
+        add([x0, y, top], [x1, y, z], "가새", `X${b}~X${b + 1} / ${yl}면`, b, 1.2);
+      }
+    }
+    levels.push({ f, z0: z, z1: top, zone: (S["구역"] || {})[f] || "" });
+    z = top;
+  });
+  return { segs, levels, S, size: [nb * dx, (ny - 1) * dy, z] };
+}
+
+const VIEWS = { "등각": [-0.62, 0.42], "정면(X축)": [0, 0], "측면(Y축)": [-Math.PI / 2, 0], "평면": [0, Math.PI / 2] };
+
+function view3D(d) {
+  const M = buildModel(d);
+  const floors = M.levels.map(l => l.f);
+  const cam = state.cam || (state.cam = { yaw: VIEWS["등각"][0], pitch: VIEWS["등각"][1], zoom: 1, panX: 0, panY: 0 });
+  const opt = state.opt3d || (state.opt3d = { upto: "", focus: "", hideNone: false });
+  if (opt.upto && !floors.includes(opt.upto)) opt.upto = "";
+  const canvas = el("canvas", { tabindex: "0", role: "img", "aria-label": "철골 3D 모델 — 마우스로 회전, 휠로 확대, 오른쪽 버튼(또는 Shift)으로 이동",
+    style: "width:100%;height:540px;display:block;border-radius:10px;cursor:grab;touch-action:none;background:var(--surface)" });
+  let proj = [], hover = null, drag = null;
+
+  const project = (p, W, H, base) => {
+    const [cx, cy, cz] = [M.size[0] / 2, M.size[1] / 2, M.size[2] / 2];
+    const x = p[0] - cx, y = p[1] - cy, zz = p[2] - cz;
+    const cyw = Math.cos(cam.yaw), syw = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    const x1 = x * cyw - y * syw, y1 = x * syw + y * cyw;
+    const y2 = y1 * cp - zz * sp, z2 = y1 * sp + zz * cp;
+    const s = base * cam.zoom;
+    return [W / 2 + x1 * s + cam.panX, H / 2 - z2 * s + cam.panY, y2];
+  };
+
+  function draw() {
+    const dpr = window.devicePixelRatio || 1, W = canvas.clientWidth, H = canvas.clientHeight;
+    if (!W) return;
+    if (canvas.width !== Math.round(W * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
+    const g = canvas.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = css("--surface"); g.fillRect(0, 0, W, H);
+    const base = Math.min(W, H) / (Math.hypot(M.size[0], M.size[1], M.size[2]) * 0.95);
+    const P = p => project(p, W, H, base);
+    const upIdx = opt.upto ? floors.indexOf(opt.upto) : floors.length - 1;
+    // 바닥 그리드
+    g.lineWidth = 1; g.strokeStyle = css("--grid");
+    const S = M.S, ext = 3;
+    for (let i = 0; i < S["X열수"]; i++) { const a = P([i * S["X간격"], -ext, 0]), b = P([i * S["X간격"], M.size[1] + ext, 0]); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+    for (let j = 0; j < S["Y열수"]; j++) { const a = P([-ext, j * S["Y간격"], 0]), b = P([M.size[0] + ext, j * S["Y간격"], 0]); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+    // 부재 투영 + 깊이 정렬(먼 것부터)
+    proj = [];
+    for (const s of M.segs) {
+      if (s.fi > upIdx) continue;
+      if (opt.hideNone && s.st === "미설치") continue;
+      const a = P(s.a), b = P(s.b);
+      proj.push({ s, a, b, depth: (a[2] + b[2]) / 2 });
+    }
+    proj.sort((p, q) => q.depth - p.depth);
+    const zw = Math.max(0.6, Math.min(2.2, cam.zoom));
+    g.lineCap = "round";
+    for (const p of proj) {
+      const s = p.s, none = s.st === "미설치";
+      const dim = opt.focus && s.f !== opt.focus;
+      g.globalAlpha = dim ? 0.1 : none ? 0.45 : 1;
+      g.strokeStyle = css(ST3D[s.st] || "--serious");
+      g.lineWidth = (none ? 0.8 : s.w) * zw;
+      g.beginPath(); g.moveTo(p.a[0], p.a[1]); g.lineTo(p.b[0], p.b[1]); g.stroke();
+    }
+    g.globalAlpha = 1;
+    if (hover) {   // 마우스 올린 부재 강조 (같은 구간 전체를 테두리로)
+      for (const p of proj) if (p.s.f === hover.s.f && p.s.bay === hover.s.bay) {
+        g.strokeStyle = css("--ink"); g.lineWidth = (p.s.w + 2.5) * zw; g.globalAlpha = 0.25;
+        g.beginPath(); g.moveTo(p.a[0], p.a[1]); g.lineTo(p.b[0], p.b[1]); g.stroke();
+      }
+      g.globalAlpha = 1; g.strokeStyle = css("--ink"); g.lineWidth = (hover.s.w + 2) * zw;
+      g.beginPath(); g.moveTo(hover.a[0], hover.a[1]); g.lineTo(hover.b[0], hover.b[1]); g.stroke();
+      g.strokeStyle = css(ST3D[hover.s.st]); g.lineWidth = hover.s.w * zw;
+      g.beginPath(); g.moveTo(hover.a[0], hover.a[1]); g.lineTo(hover.b[0], hover.b[1]); g.stroke();
+    }
+    // 통로심 라벨, 층 라벨
+    g.font = "11px system-ui, 'Malgun Gothic', sans-serif"; g.fillStyle = css("--ink-2"); g.textAlign = "center"; g.textBaseline = "middle";
+    for (let i = 0; i < S["X열수"]; i++) { const p = P([i * S["X간격"], -ext - 3, 0]); g.fillText("X" + (i + 1), p[0], p[1]); }
+    for (let j = 0; j < S["Y열수"]; j++) { const p = P([-ext - 3, j * S["Y간격"], 0]); g.fillText("Y" + (j + 1), p[0], p[1]); }
+    g.textAlign = "right"; g.font = "600 12px system-ui, 'Malgun Gothic', sans-serif";
+    M.levels.forEach((l, i) => {
+      if (i > upIdx) return;
+      const p = P([-ext, -ext, (l.z0 + l.z1) / 2]);
+      g.fillStyle = css(opt.focus === l.f ? "--ink" : "--ink-2"); g.fillText(l.f, p[0] - 4, p[1]);
+    });
+  }
+
+  function hitTest(mx, my) {
+    let best = null, bd = 7;
+    for (let k = proj.length - 1; k >= 0; k--) {           // 가까운 것부터
+      const p = proj[k];
+      if (opt.focus && p.s.f !== opt.focus) continue;
+      const [x1, y1] = p.a, [x2, y2] = p.b, vx = x2 - x1, vy = y2 - y1, L = vx * vx + vy * vy || 1;
+      const t = Math.max(0, Math.min(1, ((mx - x1) * vx + (my - y1) * vy) / L));
+      const dd = Math.hypot(mx - (x1 + t * vx), my - (y1 + t * vy));
+      if (dd < bd - 0.5) { bd = dd; best = p; }
+    }
+    return best;
+  }
+  const local = ev => { const r = canvas.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+  canvas.addEventListener("contextmenu", e => e.preventDefault());
+  canvas.addEventListener("pointerdown", ev => {
+    canvas.setPointerCapture(ev.pointerId); canvas.style.cursor = "grabbing"; hideTip();
+    drag = { x: ev.clientX, y: ev.clientY, pan: ev.button === 2 || ev.shiftKey };
+  });
+  canvas.addEventListener("pointerup", () => { drag = null; canvas.style.cursor = "grab"; });
+  canvas.addEventListener("pointermove", ev => {
+    if (drag) {
+      const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y; drag.x = ev.clientX; drag.y = ev.clientY;
+      if (drag.pan) { cam.panX += dx; cam.panY += dy; }
+      else { cam.yaw += dx * 0.008; cam.pitch = Math.max(-0.2, Math.min(Math.PI / 2, cam.pitch + dy * 0.008)); }
+      hover = null; draw(); return;
+    }
+    const [mx, my] = local(ev), h = hitTest(mx, my);
+    if (h !== hover) { hover = h; draw(); }
+    if (h) showTip(ev, `${h.s.kind} ${h.s.loc}`, [
+      { v: h.s.st, k: "골구도 판독(후보)", color: css(ST3D[h.s.st]) },
+      { v: `${h.s.f} · X${pad2(h.s.bay)}-X${pad2(h.s.bay + 1)}`, k: "층 · 판독 구간" },
+      ...(h.s.memo ? [{ v: "", k: h.s.memo }] : [])]);
+    else hideTip();
+  });
+  canvas.addEventListener("pointerleave", () => { if (!drag) { hover = null; hideTip(); draw(); } });
+  canvas.addEventListener("wheel", ev => { ev.preventDefault(); cam.zoom = Math.max(0.4, Math.min(8, cam.zoom * Math.exp(-ev.deltaY * 0.0012))); draw(); }, { passive: false });
+  canvas.addEventListener("dblclick", () => { setView("등각"); });
+  canvas.addEventListener("keydown", ev => {
+    const k = ev.key, step = 0.08;
+    if (k === "ArrowLeft") cam.yaw -= step; else if (k === "ArrowRight") cam.yaw += step;
+    else if (k === "ArrowUp") cam.pitch = Math.min(Math.PI / 2, cam.pitch + step); else if (k === "ArrowDown") cam.pitch = Math.max(-0.2, cam.pitch - step);
+    else if (k === "+" || k === "=") cam.zoom = Math.min(8, cam.zoom * 1.15); else if (k === "-") cam.zoom = Math.max(0.4, cam.zoom / 1.15);
+    else return;
+    ev.preventDefault(); draw();
+  });
+  function setView(name) { const [y, p] = VIEWS[name]; Object.assign(cam, { yaw: y, pitch: p, zoom: 1, panX: 0, panY: 0 }); draw(); }
+  const ro = new ResizeObserver(() => { if (!canvas.isConnected) { ro.disconnect(); return; } draw(); });
+  ro.observe(canvas);
+  requestAnimationFrame(draw);
+
+  // 조작 막대
+  const selFloor = (val, ph, on) => el("select", { onchange: e => { on(e.target.value); render(); } }, el("option", { value: "" }, ph),
+    ...floors.map(f => { const o = el("option", { value: f }, f); if (f === val) o.selected = true; return o; }));
+  const hide = el("input", { type: "checkbox", id: "hideNone" }); hide.checked = opt.hideNone;
+  hide.addEventListener("change", e => { opt.hideNone = e.target.checked; draw(); });
+  const controls = el("div", { class: "filters" },
+    ...Object.keys(VIEWS).map(v => el("button", { class: "btn", onclick: () => setView(v) }, v)),
+    el("span", { class: "muted" }, "│"),
+    selFloor(opt.upto, "표시: 전체 층", v => opt.upto = v), selFloor(opt.focus, "강조 층 없음", v => opt.focus = v),
+    el("label", { style: "display:inline-flex;gap:6px;align-items:center" }, hide, "미설치 부재 숨기기"));
+
+  // 범례 (상태별 구간 수)
+  const cnt = {}; d["골구도"].forEach(c => cnt[c["상태"]] = (cnt[c["상태"]] || 0) + 1);
+  const legend = el("div", { class: "legend" },
+    ...Object.entries(ST3D).map(([k, v]) => el("span", {}, el("i", { class: "sw", style: `background:${css(v)}` }), `${k} ${cnt[k] || 0}구간`)),
+    el("span", {}, "· 드래그 회전 · 휠 확대 · 오른쪽 버튼/Shift 드래그 이동 · 더블클릭 초기화 · 방향키도 가능"));
+
+  // 층별 판정 목록 (누르면 해당 층 강조)
+  const side = el("div", { class: "floorlist" }, el("div", { class: "muted", style: "font-size:12px;margin-bottom:6px" }, "층별 판정 (누르면 강조)"),
+    ...d["공정진척도"].slice().reverse().map(p => el("button", { class: "floorbtn" + (opt.focus === p["층"] ? " on" : ""),
+      onclick: () => { opt.focus = opt.focus === p["층"] ? "" : p["층"]; render(); } },
+      el("b", {}, p["층"]), el("span", { class: "muted" }, ` ${p["구분"]} · ${p["완료구간"]}/12`), el("div", {}, judgeBadge(p["판정"]),
+        p["차이"] != null && num(p["차이"]) !== 0 ? el("span", { class: "muted", style: "margin-left:6px;font-size:12px" }, signed(num(p["차이"]), t3) + "t") : null))));
+
+  return el("div", { class: "card" }, el("h2", {}, "골구도 3D 모델 — X열 · Y열 · 층 (AI 판독 · 후보)"),
+    el("p", { class: "sub" }, `${d["요약"]["사용일보"]} · 판독 단위는 층 × X구간이라 같은 구간의 Y열 부재(기둥·거더/트러스·보·가새)는 같은 상태로 표시합니다. 치수는 표시용(X·Y 12m 간격).`),
+    controls, legend, el("div", { class: "three" }, canvas, side));
+}
+
+function viewItems(d) {
+  const H = ["항목", "규격", "계약(내역서)", "BOM 엑셀", "도면 BOM", "단가(내역서)", "단가(청구)", "전회누계", "직전 회차 누계", "금회", "누계", "골구도 기준", "미확인", "차이", "잔여", "누계 금액", "판정", "출처"];
+  const rows = d["항목대조"].map(it => el("tr", { class: rowCls(it["판정"]) },
+    el("td", {}, it["항목"]), el("td", {}, it["규격"]),
+    ...[["계약수량_내역서", t3], ["BOM엑셀합계", t3], ["도면BOM합계", t3], ["단가_내역서", w0], ["단가_청구서", w0], ["전회누계", t3], ["직전회차누계", t3], ["금회", t3], ["누계", t3], ["골구도설치", t3], ["미확인물량", t3], ["차이", t3], ["잔여", t3], ["누계금액", w0]]
+      .map(([k, f]) => el("td", { class: "n" }, it[k] == null ? (k.includes("내역서") ? "내역 없음" : "—") : f(it[k]))),
+    el("td", {}, judgeBadge(it["판정"]), it["코드"].length ? el("div", { class: "src" }, it["코드"].join(", ")) : null),
+    el("td", { class: "src" }, it["출처"])));
+  return el("div", { class: "card" }, el("h2", {}, "항목별 대조표"), el("p", { class: "sub" }, "수량 ton · 금액 원 · 스크립트(규칙) 계산 — 같은 입력이면 같은 값"),
+    el("div", { class: "tablewrap" }, el("table", { class: "wide" }, el("thead", {}, el("tr", {}, ...H.map((h, i) => el("th", { class: i >= 2 && i <= 15 ? "n" : "" }, h)))), el("tbody", {}, ...rows))));
+}
+
+function viewFindings(d) {
+  const r = state.round, list = d["불일치목록"];
+  const types = [...new Set(list.map(f => f["유형"]))], roles = [...new Set(list.map(f => f["확인요청"]))];
+  const f = state.f;
+  const sel = (val, opts, ph, on) => el("select", { onchange: e => { on(e.target.value); render(); } }, el("option", { value: "" }, ph), ...opts.map(o => { const op = el("option", { value: o }, o || "(미기입)"); if (o === val) op.selected = true; return op; }));
+  const q = el("input", { type: "text", placeholder: "대상·메모 검색", value: f.q });
+  q.addEventListener("change", e => { f.q = e.target.value; render(); });
+  const shown = list.filter(x => (!f.type || x["유형"] === f.type) && (!f.role || x["확인요청"] === f.role)
+    && (!f.q || (x["대상"] + x["메모"] + x["근거"]).includes(f.q)) && (!f.judge || (getJ(r, x).j || "") === (f.judge === "(미기입)" ? "" : f.judge)));
+  const done = list.filter(x => getJ(r, x).j).length;
+  const filters = el("div", { class: "filters" },
+    sel(f.type, types, "유형 전체", v => f.type = v), sel(f.role, roles, "확인 요청 직책 전체", v => f.role = v),
+    sel(f.judge, ["(미기입)", ...JUDGE.slice(1)], "담당 판단 전체", v => f.judge = v), q,
+    el("button", { class: "btn", onclick: () => { state.f = { type: "", role: "", q: "", judge: "" }; render(); } }, "필터 해제"),
+    el("span", { class: "spacer" }),
+    el("span", { class: "muted" }, `담당 판단 기입 ${done}/${list.length}`),
+    el("button", { class: "btn", onclick: () => exportCsv(d) }, "CSV 내보내기"));
+  const rows = shown.map(x => {
+    const j = getJ(r, x);
+    const s = el("select", { onchange: e => { setJ(r, x, Object.assign(getJ(r, x), { j: e.target.value })); render(); } }, ...JUDGE.map(o => { const op = el("option", { value: o }, o || "— 선택 —"); if (o === (j.j || "")) op.selected = true; return op; }));
+    const memo = el("input", { type: "text", value: j.m || "", placeholder: "근거·조치 메모" });
+    memo.addEventListener("change", e => setJ(r, x, Object.assign(getJ(r, x), { m: e.target.value })));
+    return el("tr", { class: x["코드"] === "R11" ? "unk" : "" },
+      el("td", { class: "n" }, x["No"]), el("td", {}, judgeBadge(x["코드"] === "R11" ? "미확인" : "불일치 후보"), el("div", { class: "src" }, x["코드"] + " · " + x["유형"])),
+      el("td", {}, el("b", {}, x["대상"])), el("td", {}, x["청구값"]), el("td", {}, x["대조값"]), el("td", { class: "n" }, x["차이"]),
+      el("td", { style: "min-width:280px" }, x["메모"], el("div", { class: "src" }, x["근거"])), el("td", { class: "nw" }, x["확인요청"]),
+      el("td", { style: "min-width:120px" }, s), el("td", { style: "min-width:160px" }, memo));
+  });
+  return el("div", { class: "card" }, el("h2", {}, "불일치·누락 후보 목록"),
+    el("p", { class: "sub" }, "원인을 단정하지 않습니다. 담당 판단·메모는 이 브라우저에만 저장되며, CSV로 내보내 공유합니다. 협력사 발송은 사람이 판단합니다."),
+    filters, el("div", { class: "tablewrap" }, el("table", { class: "wide" },
+      el("thead", {}, el("tr", {}, ...["No", "구분", "대상", "청구 값", "대조 값", "차이", "메모 · 근거", "확인 요청", "담당 판단", "담당 메모"].map(h => el("th", {}, h)))),
+      el("tbody", {}, ...rows))), shown.length ? null : el("div", { class: "empty" }, "조건에 맞는 항목이 없습니다."));
+}
+function exportCsv(d) {
+  const r = state.round, head = ["No", "코드", "유형", "대상", "청구값", "대조값", "차이", "근거", "확인요청", "메모", "담당판단", "담당메모"];
+  const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const lines = [head.join(",")].concat(d["불일치목록"].map(x => { const j = getJ(r, x); return [x["No"], x["코드"], x["유형"], x["대상"], x["청구값"], x["대조값"], x["차이"], x["근거"], x["확인요청"], x["메모"], j.j || "", j.m || ""].map(esc).join(","); }));
+  const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = el("a", { href: URL.createObjectURL(blob), download: `철골기성검토_${r}_불일치목록_담당판단.csv` });
+  document.body.append(a); a.click(); a.remove();
+}
+
+function viewBom(d) {
+  const H = ["층", "부재기호", "규격", "엑셀 수량", "도면 수량", "엑셀 길이", "도면 길이", "엑셀 중량(t)", "도면 중량(t)", "차이(t)", "판정", "엑셀 해당 행", "도면 출처"];
+  const rows = d["BOM대조"].map(b => el("tr", { class: rowCls(b["판정"]) },
+    el("td", {}, b["층"]), el("td", {}, b["부재기호"]), el("td", {}, b["규격"]), el("td", { class: "n" }, b["엑셀수량"]), el("td", { class: "n" }, b["도면수량"]),
+    el("td", { class: "n" }, b["엑셀길이"]), el("td", { class: "n" }, w0(b["도면길이"])), el("td", { class: "n" }, t3(b["엑셀중량"])), el("td", { class: "n" }, t3(b["도면중량"])),
+    el("td", { class: "n" }, t3(b["중량차이"])), el("td", {}, judgeBadge(b["판정"])), el("td", { class: "src" }, b["해당행"]), el("td", { class: "src" }, b["도면출처"])));
+  const bad = d["BOM대조"].filter(b => b["판정"] !== "일치").length;
+  return el("div", { class: "card" }, el("h2", {}, "BOM 대조 — 협력사 엑셀 BOM ↔ 도면 부재목록"),
+    el("p", { class: "sub" }, `층 × 부재기호 ${d["BOM대조"].length}개 중 불일치 후보 ${bad}개 · 도면 BOM표는 AI가 읽은 값(후보)`),
+    el("div", { class: "tablewrap" }, el("table", { class: "wide" }, el("thead", {}, el("tr", {}, ...H.map((h, i) => el("th", { class: i >= 3 && i <= 9 ? "n" : "" }, h)))), el("tbody", {}, ...rows))));
+}
+
+function viewOpinion(d) {
+  const box = el("div", { class: "op" });
+  let list = null;
+  for (const raw of String(d["검토의견"] || "").split(/\r?\n/)) {
+    const line = raw.replace(/\*\*/g, "");
+    if (/^#\s/.test(line)) { list = null; box.append(el("h1", {}, line.slice(2))); }
+    else if (/^##\s/.test(line)) { list = null; box.append(el("h2", {}, line.slice(3))); }
+    else if (/^\s*(-|\d+\.)\s/.test(line)) { if (!list) { list = el("ul"); box.append(list); } const ind = raw.match(/^\s*/)[0].length; list.append(el("li", { style: ind ? `margin-left:${ind * 8}px` : null }, line.replace(/^\s*(-|\d+\.)\s/, ""))); }
+    else if (line.trim()) { list = null; box.append(el("p", {}, line)); }
+  }
+  return el("div", { class: "card" },
+    el("div", { class: "filters" }, el("span", { class: "muted" }, "AI 판단 영역 · 숫자는 대조결과 값만 인용"), el("span", { class: "spacer" }),
+      el("button", { class: "btn", onclick: e => { navigator.clipboard.writeText(d["검토의견"] || "").then(() => e.target.textContent = "복사됨", () => alert("복사하지 못했습니다")); } }, "원문 복사")), box);
+}
+
+function viewHowto() {
+  return el("div", { class: "card howto" }, el("h2", {}, "사용법 (팀원용)"),
+    el("p", { class: "sub" }, "서버·인터넷 없이 이 폴더의 index.html 을 더블클릭해서 엽니다."),
+    el("ol", {},
+      el("li", {}, "새 기성 청구가 오면 ", el("code", {}, "data/{회차}/"), " 폴더에 기성청구서와 공사일보를 넣고, Claude Code에서 ", el("code", {}, "/기성검토 4회차"), " 를 실행합니다."),
+      el("li", {}, "실행이 끝나면 ", el("code", {}, "output/{회차}/철골기성검토_{회차}.xlsx"), " 와 이 화면의 데이터(", el("code", {}, "web/data/"), ")가 함께 갱신됩니다. 이 페이지를 새로고침하세요."),
+      el("li", {}, "다른 사람이 만든 결과는 ", el("b", {}, "결과 파일 불러오기"), "로 ", el("code", {}, "work/{회차}/대조결과.json"), " 또는 ", el("code", {}, "web/data/{회차}.js"), " 를 열면 바로 볼 수 있습니다."),
+      el("li", {}, el("b", {}, "불일치·누락"), " 탭에서 항목마다 담당 판단(확인중/인정/일부 인정/불인정/회신 대기)과 메모를 적고 ", el("b", {}, "CSV 내보내기"), "로 공유합니다. 기입 내용은 이 PC 브라우저에만 저장됩니다."),
+      el("li", {}, "이 화면과 엑셀은 ", el("b", {}, "초안"), "입니다. 기성 인정 물량·금액 확정은 공무 담당, 검토는 공무팀장, 승인은 현장소장이 하고, 협력사 발송은 사람이 합니다.")),
+    el("p", { class: "sub" }, "색 구분: 파랑 = 골구도 기준 · 주황 = 청구 · 빨강 배경 = 불일치 후보 · 노랑 배경 = 미확인(담당 확인 필요). 색만으로 구분하지 않도록 ✓ ! ? 아이콘과 글자를 함께 표시합니다."));
+}
+
+/* 화면 모드 전환 (OS 설정 → 밝게 → 어둡게) */
+document.getElementById("theme").addEventListener("click", () => {
+  const cur = document.documentElement.dataset.theme;
+  const next = cur === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next; localStorage.setItem("giseong:theme", next); render();
+});
+(() => { const t = localStorage.getItem("giseong:theme"); if (t) document.documentElement.dataset.theme = t; })();
+loadRounds();
+</script>
+</body>
+</html>
