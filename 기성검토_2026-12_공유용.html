@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>기성검토 Agent</title>
+<style>
+:root{color-scheme:dark;--page:#15171e;--top:#1b1e27;--side:#181a22;--card:#20232e;--hover:#282c39;--sel:#343949;--ink:#f1f3f8;--sub:#8d93a5;--line:#2c303d;--blue:#148eff;--prev:#1c5a99;--bad:#ff3b42;--badbg:#561a22;--warn:#ff9500;--warnbg:#4a2f08;--now:#5fd4ff;--good:#2fbf5a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.55 "Pretendard","Malgun Gothic",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+button,.file{font:inherit;color:var(--ink);background:none;border:0;cursor:pointer}
+.sub{color:var(--sub)}
+header{display:flex;align-items:center;gap:6px;padding:0 20px;background:var(--top);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{font-weight:800;color:var(--blue);margin-right:18px;font-size:16px}
+nav button{padding:17px 16px 14px;color:var(--sub);font-size:15px;font-weight:700;border-bottom:3px solid transparent}
+nav button:hover{color:var(--ink)}
+nav button.on{color:var(--ink);border-color:var(--blue)}
+.tools{margin-left:auto;display:flex;gap:6px}
+.tools button,.tools .file{background:var(--card);border-radius:4px;padding:6px 12px}
+.tools button:hover,.tools .file:hover{background:var(--sel)}
+.file input{display:none}
+.wrap{flex:1;display:flex;min-height:0}
+aside{width:250px;flex:none;background:var(--side);border-right:1px solid var(--line);padding:14px 10px}
+aside h3{font-size:11px;color:var(--sub);margin:14px 10px 6px}
+aside button{display:flex;justify-content:space-between;width:100%;text-align:left;padding:8px 12px;border-radius:4px;color:var(--sub)}
+aside button:hover{background:var(--hover);color:var(--ink)}
+aside button.on{background:var(--sel);color:var(--ink);font-weight:700}
+main{flex:1;min-width:0;padding:22px 18px 50px}
+h2{font-size:17px;margin:0 0 14px}h2 ~ h2{margin-top:30px}
+h2 small{font-weight:400;font-size:12px;color:var(--sub);margin-left:10px}
+.kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:28px}
+.kpi,.panel{background:var(--card);border-radius:6px}
+.kpi{padding:13px 16px}.kpi b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.panel{overflow-x:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--sub);font-size:12px;font-weight:600}
+tr:last-child td{border-bottom:0}
+tr:hover td{background:var(--hover)}
+tr.bad td{background:var(--badbg)}tr.warn td{background:var(--warnbg)}
+tr.bad td:first-child{box-shadow:inset 5px 0 var(--bad)}tr.warn td:first-child{box-shadow:inset 5px 0 var(--warn)}
+.red{color:#ff6b6f}.orange{color:var(--warn)}
+.alert{margin-top:8px;padding:10px 14px;border-radius:6px;background:var(--warnbg);border-left:5px solid var(--warn)}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+td.w{white-space:normal;min-width:200px}
+.meter{display:inline-block;width:80px;height:6px;background:#3a3f4e;border-radius:9px;overflow:hidden;vertical-align:middle;margin-right:8px}
+.meter span{display:block;height:100%}
+.chip{display:inline-block;background:var(--bad);color:#fff;font-weight:800;border-radius:3px;padding:1px 7px;font-size:12px;margin:0 4px 2px 0}
+.chip.warn{background:var(--warn);color:#201300}.chip.good{background:none;border:1px solid var(--good);color:var(--good)}
+.tile.bad .cover{border-color:var(--bad);box-shadow:0 0 0 2px var(--bad)}.tile.warn .cover{border-color:var(--warn);box-shadow:0 0 0 2px var(--warn)}
+.kpi.bad{background:var(--badbg);border:2px solid var(--bad)}.kpi.warn{background:var(--warnbg);border:2px solid var(--warn)}
+.meter.over span{background:var(--bad)}
+.group{margin-bottom:26px}
+.group .head{cursor:pointer;display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.sign{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:30px}.sign .panel{height:80px;padding:12px 16px}
+aside button em{display:block;font-style:normal;font-weight:400;font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums}
+.totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px}.totals div{background:var(--card);border-radius:6px;padding:9px 14px}.totals b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.totals div:first-child b{color:#6cb8ff}
+.gauge{width:76px;height:190px;border:2px solid #4a5066;border-radius:10px;padding:4px;display:flex;flex-direction:column-reverse;background:#0e1016}
+.gauge i{display:block;border-radius:3px;animation:rise .9s ease-out backwards}
+.gauge i + i{margin-top:2px;animation:rise .9s .9s ease-out backwards,glow 1.6s 1.8s ease-in-out infinite alternate}
+.prev{background:#2f86e0}.now{background:var(--now)}
+@keyframes rise{from{height:0}}
+@keyframes glow{to{box-shadow:0 0 14px 2px rgba(95,212,255,.6)}}
+.pct{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;margin:6px 0}.facts b{text-align:right;font-variant-numeric:tabular-nums}
+.facts .hot{color:var(--now)}
+.meter.stack{display:inline-flex}.stack span{animation:grow .9s ease-out backwards}.stack span + span{animation-delay:.9s}
+@keyframes grow{from{width:0}}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px}
+@media (prefers-reduced-motion:reduce){.gauge i,.stack span{animation:none!important}}
+.progress{display:block;margin:2px 0 10px}.progress .sub,.progress .total{display:block}.flow{display:flex;justify-content:space-between;margin:2px 0 5px}.flow .hot{color:var(--now)}
+.meter.wide{display:flex;width:100%;height:14px;margin:0;border-radius:4px}
+.meter.wide .now{animation:grow .9s .9s ease-out backwards,glow 1.6s 1.8s ease-in-out infinite alternate}
+.progress .total{text-align:right;font-weight:800;margin-top:3px}
+@media (prefers-reduced-motion:reduce){.meter.wide .now{animation:none}}
+.view{display:none}.view.on{display:block}
+.why{display:block;font-size:12px;line-height:1.5;white-space:normal}
+#q{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:7px 10px;margin-bottom:8px}
+aside hr{border:0;border-top:1px solid var(--line);margin:8px 0}
+aside summary,.fold summary{cursor:pointer;color:var(--sub);padding:8px 12px}
+.fold{margin-top:14px}.fold summary{font-weight:700}
+tr[data-go]{cursor:pointer}td .meter{margin-right:8px}
+@media screen and (max-width:1150px){.sum,.sum tbody{display:block}.sum tr{display:flex;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line)}.sum tr:first-child{display:none}.sum td{border:0;box-shadow:none!important;background:none!important}.sum td[data-l]::before{content:attr(data-l);color:var(--sub)}.sum td.w{width:100%}.sum tr.bad{background:var(--badbg);box-shadow:inset 5px 0 var(--bad)}.sum tr.warn{background:var(--warnbg);box-shadow:inset 5px 0 var(--warn)}}
+.reason{display:block;font-size:12px;color:#ffb3b5}
+tr.total td{background:var(--sel);border-top:2px solid var(--blue);font-size:15px}
+button.link{padding:0;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+@media (max-width:720px){.wrap{display:block}aside{width:auto;border:0;padding:10px}#side{display:flex;flex-wrap:wrap;gap:4px;align-items:center}aside hr,aside .sub{display:none}aside button{width:auto;gap:8px}}
+@media print{.tools,nav,aside{display:none}.view{display:block}.panel{overflow:visible}table{white-space:normal;font-size:10px}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">◆ 기성검토 Agent <small style="color:var(--warn)">초안 · 승인 전</small></span>
+  <nav id="nav"></nav>
+  <div class="tools">
+    <input type="file" id="file" hidden>
+    <button id="csv">CSV 저장</button>
+    <button onclick="print()">인쇄</button>
+  </div>
+</header>
+<div class="wrap">
+  <aside><input id="q" type="search" placeholder="협력사 검색" aria-label="협력사 검색"><div id="side"></div></aside>
+  <main id="app"></main>
+</div>
+<script id="result">window.RESULT = {"month":"2026-12","partners":[{"partner":"협력사A","contract":38479500,"prev":24924000,"current":8203000,"total":33127000,"unmatchedClaim":0,"remain":5352500,"issueCount":2,"unknownCount":0,"needSourceCheck":true,"verdict":"확인 필요","note":"계약내역이 PDF 옮겨 적기 → 원본대조 필요"},{"partner":"협력사B","contract":109484000,"prev":64508000,"current":20252000,"total":84760000,"unmatchedClaim":420000,"remain":24724000,"issueCount":2,"unknownCount":1,"needSourceCheck":false,"verdict":"확인 필요","note":""},{"partner":"협력사C","contract":9281500,"prev":4818000,"current":1793000,"total":6611000,"unmatchedClaim":0,"remain":2670500,"issueCount":0,"unknownCount":0,"needSourceCheck":false,"verdict":"완료","note":""},{"partner":"협력사D","contract":102779000,"prev":64931000,"current":25957000,"total":90888000,"unmatchedClaim":1400000,"remain":11891000,"issueCount":5,"unknownCount":1,"needSourceCheck":false,"verdict":"확인 필요","note":""}],"items":[{"partner":"협력사A","code":"A-001","name":"스테인리스강관","spec":"STS304 20A","unit":"m","price":12800,"billPrice":12800,"contractQty":420,"prevQty":260,"curQty":80,"cumQty":340,"contractAmount":5376000,"cumAmount":4352000,"claimed":1024000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사A_2026-12.xlsx 5행"},{"partner":"협력사A","code":"A-002","name":"스테인리스강관","spec":"STS304 50A","unit":"m","price":31500,"billPrice":31500,"contractQty":185,"prevQty":110,"curQty":40,"cumQty":150,"contractAmount":5827500,"cumAmount":4725000,"claimed":1260000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사A_2026-12.xlsx 6행"},{"partner":"협력사A","code":"A-003","name":"동관 L타입","spec":"25A","unit":"m","price":18400,"billPrice":18400,"contractQty":260,"prevQty":150,"curQty":45,"cumQty":195,"contractAmount":4784000,"cumAmount":3588000,"claimed":828000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사A_2026-12.xlsx 7행"},{"partner":"협력사A","code":"A-004","name":"배관용 탄소강관(백)","spec":"65A","unit":"m","price":22600,"billPrice":22600,"contractQty":310,"prevQty":240,"curQty":85,"cumQty":325,"contractAmount":7006000,"cumAmount":7345000,"claimed":1921000,"flags":["수량초과","금액초과"],"matchedBy":"일치","where":"기성내역서_협력사A_2026-12.xlsx 8행"},{"partner":"협력사A","code":"A-005","name":"배관용 탄소강관(백)","spec":"100A","unit":"m","price":38900,"billPrice":38900,"contractQty":140,"prevQty":90,"curQty":30,"cumQty":120,"contractAmount":5446000,"cumAmount":4668000,"claimed":1167000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사A_2026-12.xlsx 9행"},{"partner":"협력사A","code":"A-006","name":"PVC관 VG1","spec":"100A","unit":"m","price":9700,"billPrice":9700,"contractQty":520,"prevQty":380,"curQty":90,"cumQty":470,"contractAmount":5044000,"cumAmount":4559000,"claimed":873000,"flags":[],"matchedBy":"담당자 확정","where":"기성내역서_협력사A_2026-12.xlsx 10행"},{"partner":"협력사A","code":"A-007","name":"게이트밸브","spec":"50A 10K","unit":"개","price":68000,"billPrice":68000,"contractQty":24,"prevQty":14,"curQty":6,"cumQty":20,"contractAmount":1632000,"cumAmount":1360000,"claimed":408000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사A_2026-12.xlsx 11행"},{"partner":"협력사A","code":"A-008","name":"체크밸브","spec":"50A 10K","unit":"개","price":74000,"billPrice":74000,"contractQty":8,"prevQty":4,"curQty":2,"cumQty":6,"contractAmount":592000,"cumAmount":444000,"claimed":148000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사A_2026-12.xlsx 12행"},{"partner":"협력사A","code":"A-009","name":"고무발포보온재","spec":"20A 13T","unit":"m","price":4200,"billPrice":4200,"contractQty":420,"prevQty":200,"curQty":90,"cumQty":290,"contractAmount":1764000,"cumAmount":1218000,"claimed":378000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사A_2026-12.xlsx 13행"},{"partner":"협력사A","code":"A-010","name":"배관행거","spec":"50A","unit":"개","price":5600,"billPrice":5600,"contractQty":180,"prevQty":120,"curQty":35,"cumQty":155,"contractAmount":1008000,"cumAmount":868000,"claimed":196000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사A_2026-12.xlsx 14행"},{"partner":"협력사B","code":"B-001","name":"아연도강판 덕트","spec":"0.5T","unit":"㎡","price":38000,"billPrice":38000,"contractQty":850,"prevQty":520,"curQty":140,"cumQty":660,"contractAmount":32300000,"cumAmount":25080000,"claimed":5320000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사B_2026-12.xlsx 5행"},{"partner":"협력사B","code":"B-002","name":"아연도강판 덕트","spec":"0.6T","unit":"㎡","price":42500,"billPrice":42500,"contractQty":640,"prevQty":400,"curQty":110,"cumQty":510,"contractAmount":27200000,"cumAmount":21675000,"claimed":4675000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사B_2026-12.xlsx 6행"},{"partner":"협력사B","code":"B-003","name":"아연도강판 덕트","spec":"0.8T","unit":"㎡","price":49800,"billPrice":52000,"contractQty":310,"prevQty":180,"curQty":60,"cumQty":240,"contractAmount":15438000,"cumAmount":11952000,"claimed":3120000,"flags":["단가불일치"],"matchedBy":"일치","where":"기성내역서_협력사B_2026-12.xlsx 7행"},{"partner":"협력사B","code":"B-004","name":"아연도강판 덕트","spec":"1.6T","unit":"㎡","price":78000,"billPrice":78000,"contractQty":120,"prevQty":70,"curQty":25,"cumQty":95,"contractAmount":9360000,"cumAmount":7410000,"claimed":1950000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사B_2026-12.xlsx 8행"},{"partner":"협력사B","code":"B-005","name":"원형디퓨저","spec":"200Ø","unit":"개","price":27000,"billPrice":27000,"contractQty":96,"prevQty":40,"curQty":24,"cumQty":64,"contractAmount":2592000,"cumAmount":1728000,"claimed":648000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사B_2026-12.xlsx 9행"},{"partner":"협력사B","code":"B-006","name":"라인디퓨저","spec":"1200L","unit":"개","price":54000,"billPrice":54000,"contractQty":42,"prevQty":18,"curQty":12,"cumQty":30,"contractAmount":2268000,"cumAmount":1620000,"claimed":648000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사B_2026-12.xlsx 10행"},{"partner":"협력사B","code":"B-007","name":"풍량조절댐퍼","spec":"400×300","unit":"개","price":86000,"billPrice":86000,"contractQty":36,"prevQty":20,"curQty":8,"cumQty":28,"contractAmount":3096000,"cumAmount":2408000,"claimed":688000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사B_2026-12.xlsx 11행"},{"partner":"협력사B","code":"B-008","name":"방화댐퍼","spec":"500×300","unit":"개","price":142000,"billPrice":142000,"contractQty":18,"prevQty":10,"curQty":4,"cumQty":14,"contractAmount":2556000,"cumAmount":1988000,"claimed":568000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사B_2026-12.xlsx 12행"},{"partner":"협력사B","code":"B-009","name":"플렉시블덕트","spec":"200Ø","unit":"m","price":8800,"billPrice":8800,"contractQty":230,"prevQty":140,"curQty":40,"cumQty":180,"contractAmount":2024000,"cumAmount":1584000,"claimed":362000,"flags":["검산불일치"],"matchedBy":"일치","where":"기성내역서_협력사B_2026-12.xlsx 13행"},{"partner":"협력사B","code":"B-010","name":"덕트보온","spec":"유리면 25T","unit":"㎡","price":11500,"billPrice":11500,"contractQty":1100,"prevQty":600,"curQty":210,"cumQty":810,"contractAmount":12650000,"cumAmount":9315000,"claimed":2415000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사B_2026-12.xlsx 14행"},{"partner":"협력사C","code":"C-001","name":"발포폴리에틸렌보온통","spec":"25A 25T","unit":"m","price":5200,"billPrice":5200,"contractQty":380,"prevQty":210,"curQty":70,"cumQty":280,"contractAmount":1976000,"cumAmount":1456000,"claimed":364000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사C_2026-12.xlsx 5행"},{"partner":"협력사C","code":"C-002","name":"발포폴리에틸렌보온통","spec":"50A 25T","unit":"m","price":6900,"billPrice":6900,"contractQty":260,"prevQty":150,"curQty":50,"cumQty":200,"contractAmount":1794000,"cumAmount":1380000,"claimed":345000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사C_2026-12.xlsx 6행"},{"partner":"협력사C","code":"C-003","name":"유리면보온통","spec":"100A 40T","unit":"m","price":11800,"billPrice":11800,"contractQty":150,"prevQty":80,"curQty":30,"cumQty":110,"contractAmount":1770000,"cumAmount":1298000,"claimed":354000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사C_2026-12.xlsx 7행"},{"partner":"협력사C","code":"C-004","name":"고무발포판","spec":"25T","unit":"㎡","price":24500,"billPrice":24500,"contractQty":95,"prevQty":40,"curQty":20,"cumQty":60,"contractAmount":2327500,"cumAmount":1470000,"claimed":490000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사C_2026-12.xlsx 8행"},{"partner":"협력사C","code":"C-005","name":"알루미늄밴드","spec":"0.5T","unit":"m","price":1300,"billPrice":1300,"contractQty":700,"prevQty":380,"curQty":120,"cumQty":500,"contractAmount":910000,"cumAmount":650000,"claimed":156000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사C_2026-12.xlsx 9행"},{"partner":"협력사C","code":"C-006","name":"매직테이프","spec":"50mm","unit":"롤","price":2100,"billPrice":2100,"contractQty":240,"prevQty":130,"curQty":40,"cumQty":170,"contractAmount":504000,"cumAmount":357000,"claimed":84000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사C_2026-12.xlsx 10행"},{"partner":"협력사D","code":"D-001","name":"경량천장틀","spec":"M-BAR","unit":"㎡","price":14500,"billPrice":14500,"contractQty":1200,"prevQty":900,"curQty":250,"cumQty":1150,"contractAmount":17400000,"cumAmount":16675000,"claimed":3625000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사D_2026-12.xlsx 5행"},{"partner":"협력사D","code":"D-002","name":"석고보드","spec":"9.5T 2겹","unit":"㎡","price":11200,"billPrice":11200,"contractQty":1200,"prevQty":850,"curQty":380,"cumQty":1230,"contractAmount":13440000,"cumAmount":13776000,"claimed":4256000,"flags":["수량초과","금액초과"],"matchedBy":"일치","where":"기성내역서_협력사D_2026-12.xlsx 6행"},{"partner":"협력사D","code":"D-003","name":"흡음텍스","spec":"6T","unit":"㎡","price":16800,"billPrice":16800,"contractQty":650,"prevQty":500,"curQty":150,"cumQty":650,"contractAmount":10920000,"cumAmount":10920000,"claimed":2520000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사D_2026-12.xlsx 7행"},{"partner":"협력사D","code":"D-004","name":"비닐타일","spec":"3T 450×450","unit":"㎡","price":23500,"billPrice":24500,"contractQty":800,"prevQty":400,"curQty":200,"cumQty":600,"contractAmount":18800000,"cumAmount":14100000,"claimed":4900000,"flags":["단가불일치"],"matchedBy":"일치","where":"기성내역서_협력사D_2026-12.xlsx 8행"},{"partner":"협력사D","code":"D-005","name":"걸레받이","spec":"H100","unit":"m","price":4200,"billPrice":4200,"contractQty":420,"prevQty":200,"curQty":100,"cumQty":300,"contractAmount":1764000,"cumAmount":1260000,"claimed":450000,"flags":["검산불일치"],"matchedBy":"일치","where":"기성내역서_협력사D_2026-12.xlsx 9행"},{"partner":"협력사D","code":"D-006","name":"경량벽체","spec":"150형","unit":"㎡","price":48000,"billPrice":48000,"contractQty":300,"prevQty":150,"curQty":80,"cumQty":230,"contractAmount":14400000,"cumAmount":11040000,"claimed":3840000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사D_2026-12.xlsx 10행"},{"partner":"협력사D","code":"D-007","name":"실크벽지","spec":"일반형","unit":"㎡","price":9800,"billPrice":9800,"contractQty":900,"prevQty":500,"curQty":200,"cumQty":700,"contractAmount":8820000,"cumAmount":6860000,"claimed":1960000,"flags":[],"matchedBy":"담당자 확정","where":"기성내역서_협력사D_2026-12.xlsx 11행"},{"partner":"협력사D","code":"D-008","name":"방수석고보드","spec":"9.5T","unit":"㎡","price":13600,"billPrice":13600,"contractQty":180,"prevQty":100,"curQty":40,"cumQty":140,"contractAmount":2448000,"cumAmount":1904000,"claimed":544000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사D_2026-12.xlsx 12행"},{"partner":"협력사D","code":"D-009","name":"몰딩","spec":"PVC 30mm","unit":"m","price":3100,"billPrice":2900,"contractQty":560,"prevQty":300,"curQty":120,"cumQty":420,"contractAmount":1736000,"cumAmount":1302000,"claimed":348000,"flags":["단가불일치"],"matchedBy":"일치","where":"기성내역서_협력사D_2026-12.xlsx 13행"},{"partner":"협력사D","code":"D-010","name":"OA플로어","spec":"500×500","unit":"㎡","price":62000,"billPrice":62000,"contractQty":210.5,"prevQty":150.5,"curQty":60,"cumQty":210.5,"contractAmount":13051000,"cumAmount":13051000,"claimed":3720000,"flags":[],"matchedBy":"일치","where":"기성내역서_협력사D_2026-12.xlsx 14행"}],"issues":[{"partner":"협력사A","type":"수량초과","name":"배관용 탄소강관(백)","spec":"65A","unit":"m","where":"기성내역서_협력사A_2026-12.xlsx 8행","contractQty":310,"cumQty":325,"over":15,"reason":"누계 325 > 계약 310 (15m 초과)"},{"partner":"협력사A","type":"금액초과","name":"배관용 탄소강관(백)","spec":"65A","unit":"m","where":"기성내역서_협력사A_2026-12.xlsx 8행","contractAmount":7006000,"cumAmount":7345000,"over":339000,"reason":"누계금액이 계약금액보다 339,000원 많음"},{"partner":"협력사B","type":"단가불일치","name":"아연도강판 덕트","spec":"0.8T","unit":"㎡","where":"기성내역서_협력사B_2026-12.xlsx 7행","reason":"기성 단가 52,000 ≠ 계약 단가 49,800"},{"partner":"협력사B","type":"검산불일치","name":"플렉시블덕트","spec":"200Ø","unit":"m","where":"기성내역서_협력사B_2026-12.xlsx 13행","reason":"금회수량×단가=352,000, 청구 금액=362,000"},{"partner":"협력사D","type":"수량초과","name":"석고보드","spec":"9.5T 2겹","unit":"㎡","where":"기성내역서_협력사D_2026-12.xlsx 6행","contractQty":1200,"cumQty":1230,"over":30,"reason":"누계 1230 > 계약 1200 (30㎡ 초과)"},{"partner":"협력사D","type":"금액초과","name":"석고보드","spec":"9.5T 2겹","unit":"㎡","where":"기성내역서_협력사D_2026-12.xlsx 6행","contractAmount":13440000,"cumAmount":13776000,"over":336000,"reason":"누계금액이 계약금액보다 336,000원 많음"},{"partner":"협력사D","type":"단가불일치","name":"비닐타일","spec":"3T 450×450","unit":"㎡","where":"기성내역서_협력사D_2026-12.xlsx 8행","reason":"기성 단가 24,500 ≠ 계약 단가 23,500"},{"partner":"협력사D","type":"검산불일치","name":"걸레받이","spec":"H100","unit":"m","where":"기성내역서_협력사D_2026-12.xlsx 9행","reason":"금회수량×단가=420,000, 청구 금액=450,000"},{"partner":"협력사D","type":"단가불일치","name":"몰딩","spec":"PVC 30mm","unit":"m","where":"기성내역서_협력사D_2026-12.xlsx 13행","reason":"기성 단가 2,900 ≠ 계약 단가 3,100"}],"unknown":[{"partner":"협력사B","item":"점검구 400×400","reason":"계약내역에서 같은 품목(품명·규격·단위)을 찾지 못함","where":"기성내역서_협력사B_2026-12.xlsx 15행"},{"partner":"협력사D","item":"타일카펫 500×500","reason":"계약내역에서 같은 품목(품명·규격·단위)을 찾지 못함","where":"기성내역서_협력사D_2026-12.xlsx 15행"}],"candidates":[]};</script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const won = v => v === undefined || v === null || v === '' ? '-' : Number(v).toLocaleString('ko-KR');
+const TABS = { home: '홈', items: '계약/기성내역', issues: '확인할 건' };
+let data = window.RESULT;
+let tab = TABS[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
+let filter = { key: '', value: '' }; // key: partner | kind(bad·warn·good)
+let query = '';
+
+const countBad = list => list.length ? `<span class="chip">⚠ 초과·불일치 ${list.length}</span>` : '';
+const countWarn = list => list.length ? `<span class="chip warn">? 미확인 ${list.length}</span>` : '';
+const sources = list => list.filter(p => p.needSourceCheck).length;
+const countSource = list => sources(list) ? `<span class="chip warn">원본대조 ${sources(list)}</span>` : '';
+const own = (list, p) => list.filter(x => x.partner === p.partner);
+// 붉은색 = 초과·불일치, 주황색 = 미확인·원본대조 필요
+const tone = p => own(data.issues, p).length ? 'bad' : p.verdict === '완료' ? 'good' : 'warn';
+const badges = p => countBad(own(data.issues, p)) + countWarn(own(data.unknown, p)) + (p.needSourceCheck ? '<span class="chip warn">원본대조 필요</span>' : '') || '<span class="chip good">✓ 문제 없음</span>';
+const dot = p => `<i class="dot" style="background:var(--${{ bad: 'bad', warn: 'warn', good: 'good' }[tone(p)]})"></i>`;
+const isKind = (p, k) => k === 'bad' ? tone(p) === 'bad' : k === 'good' ? tone(p) === 'good' : own(data.unknown, p).length > 0 || !!p.needSourceCheck;
+// 문제 있는 곳부터: 초과·불일치(건수 많은 순) → 미확인 → 완료
+const sorted = () => { const rank = { bad: 0, warn: 1, good: 2 }; return [...data.partners].sort((a, b) => rank[tone(a)] - rank[tone(b)] || own(data.issues, b).length - own(data.issues, a).length || a.partner.localeCompare(b.partner, 'ko')); };
+const found = () => sorted().filter(p => p.partner.toLowerCase().includes(query));
+const partners = () => found().filter(p => !filter.key || (filter.key === 'partner' ? p.partner === filter.value : isKind(p, filter.value)));
+const shown = list => partners().flatMap(p => own(list, p));
+const rate = p => p.contract > 0 ? p.total / p.contract * 100 : null;
+const table = (heads, rows, rowCls = []) => `<div class="panel">${rows.length
+  ? `<table><tr>${heads.map(h => `<th class="${h[1] || ''}">${h[0]}</th>`).join('')}</tr>${rows.map((r, y) => `<tr class="${rowCls[y] || ''}">${r.map((c, i) => `<td class="${heads[i][1] || ''}">${c}</td>`).join('')}</tr>`).join('')}</table>`
+  : '<div style="padding:14px 16px" class="sub">없음</div>'}</div>`;
+
+// 무엇이 문제인지: 품목과 사유
+const why = p => own(data.issues, p).map(i => `<span class="why"><b class="red">${esc(i.type)}</b> ${esc(`${i.name} ${i.spec}`)} · ${esc(i.reason)}</span>`).join('')
+  + own(data.unknown, p).map(u => `<span class="why"><b class="orange">미확인</b> ${esc(u.item)} · ${esc(u.reason)}</span>`).join('')
+  + (p.needSourceCheck ? `<span class="why"><b class="orange">원본대조 필요</b> ${esc(p.note)}</span>` : '') || '<span class="sub">-</span>';
+
+// 협력사가 적어 낸 금회금액 합계 (미매칭 품목 포함)
+const claim = p => data.items.filter(i => i.partner === p.partner).reduce((a, i) => a + (i.claimed || 0), p.unmatchedClaim || 0);
+
+function summary(list) {
+  if (!list.length) return '<div class="panel sub" style="padding:14px 16px">없음</div>';
+  return `<div class="panel"><table class="sum"><tr><th>협력사</th><th>상태</th><th>누계기성률</th><th class="n">총 계약금액</th><th class="n">금회 청구금액</th><th>문제 내용</th></tr>${list.map(p => {
+    const has = p.contract > 0;
+    const prev = has ? Math.min(100, p.prev / p.contract * 100) : 0, all = has ? Math.min(100, rate(p)) : 0;
+    return `<tr class="${tone(p) === 'good' ? '' : tone(p)}" data-go="${esc(p.partner)}">
+      <td><button class="link" data-go="${esc(p.partner)}">${esc(p.partner)}</button></td><td>${badges(p)}</td>
+      <td><span class="meter stack" title="전회 ${won(p.prev)} / 금회 ${won(p.current)} (계약단가 기준)"><span class="prev" style="width:${prev}%"></span><span class="now" style="width:${all - prev}%"></span></span><b>${has ? rate(p).toFixed(1) + '%' : '-'}</b></td>
+      <td class="n" data-l="총 계약금액 ">${won(p.contract)}</td><td class="n" data-l="금회 청구금액 ">${won(claim(p))}${p.unmatchedClaim ? `<span class="why orange">누계에서 뺀 ${won(p.unmatchedClaim)}</span>` : ''}</td>
+      <td class="w">${why(p)}</td></tr>`;
+  }).join('')}</table></div>`;
+}
+
+function home() {
+  const list = partners();
+  const kpi = (label, value, note, cls = '') => `<div class="kpi ${cls}"><span class="sub">${label}</span><b>${value}</b><span class="sub">${note}</span></div>`;
+  const bad = shown(data.issues).length, src = sources(list), unk = shown(data.unknown).length + src;
+  const open = list.filter(p => tone(p) !== 'good'), done = list.filter(p => tone(p) === 'good');
+  return `<div class="kpis">
+      ${kpi('협력사', list.length + '곳', `확인 필요 ${open.length} · 완료 ${done.length}`)}
+      ${kpi('초과·불일치', bad + '건', bad ? '⚠ 확인 필요' : '없음', bad ? 'bad' : '')}
+      ${kpi('미확인·원본대조', unk + '건', unk ? `미확인 ${unk - src} · 원본대조 ${src}` : '없음', unk ? 'warn' : '')}
+    </div>
+    <h2>확인 필요 ${open.length}곳<small>문제가 많은 곳부터 · 협력사를 누르면 품목이 열립니다</small><small class="legend"><i class="prev"></i>전회<i class="now"></i>금회</small></h2>
+    ${summary(open)}
+    <details class="fold" ${filter.key || query ? 'open' : ''}><summary>완료 ${done.length}곳</summary>${summary(done)}</details>`;
+}
+
+function items() {
+  return `<h2>협력사별 품목 누계 수량<small class="legend"><i class="prev"></i>전회<i class="now"></i>금회</small></h2>` + partners().map(p => {
+    const list = data.items.filter(i => i.partner === p.partner);
+    const rows = list.map(i => {
+      const r = i.contractQty ? i.cumQty / i.contractQty * 100 : 0, over = i.cumQty > i.contractQty;
+      const was = i.contractQty ? Math.min(100, i.prevQty / i.contractQty * 100) : 0;
+      const reasons = own(data.issues, p).filter(x => x.name === i.name && x.spec === i.spec).map(x => `<span class="reason">${esc(x.reason)}</span>`).join('');
+      return [`${esc(i.name)} <span class="sub">${esc(i.spec)}</span>${reasons}`, esc(i.unit), won(i.price), i.billPrice !== undefined && i.billPrice !== i.price ? `<b class="red">${won(i.billPrice)}</b>` : won(i.billPrice), won(i.contractQty), won(i.prevQty), won(i.curQty), `<b class="${over ? 'red' : ''}">${won(i.cumQty)}</b>`,
+        `<span class="meter stack ${over ? 'over' : ''}" title="전회 ${won(i.prevQty)} / 금회 ${won(i.curQty)}"><span class="prev" style="width:${was}%"></span><span class="now" style="width:${Math.max(0, Math.min(100, r) - was)}%"></span></span>${over ? `<b class="red">${r.toFixed(0)}% 초과</b>` : r.toFixed(0) + '%'}`,
+        won(i.contractAmount), `<b>${won(i.claimed)}</b>`, won(i.cumAmount), i.flags.map(f => `<span class="chip">${esc(f)}</span>`).join('') + (i.matchedBy === '담당자 확정' ? '<span class="sub">확정 매칭</span>' : '')];
+    });
+    const cls = list.map(i => i.flags.length ? 'bad' : '');
+    if (p.contract !== undefined) {
+      rows.push(['<b>총합</b>' + (p.unmatchedClaim ? `<span class="reason">금회 청구에 표에 없는 ${won(p.unmatchedClaim)} 포함</span>` : ''), '', '', '', '', '', '', '',
+        `<b>${rate(p) === null ? '-' : rate(p).toFixed(1) + '%'}</b>`, `<b>${won(p.contract)}</b>`, `<b>${won(claim(p))}</b>`, `<b>${won(p.total)}</b>`, '']);
+      cls.push('total');
+    }
+    return `<details class="group" ${tone(p) !== 'good' || filter.key === 'partner' || query ? 'open' : ''}><summary class="head">${dot(p)}<b>${esc(p.partner)}</b><span class="sub">${esc(p.verdict)} · 품목 ${list.length}개</span><span>${badges(p)}</span></summary>
+      <div class="totals">${[['계약 총액', p.contract], ['금회 청구', claim(p)], ['누계금액', p.total], ['잔액', p.remain]].map(([label, v]) => `<div><span class="sub">${label}</span><b>${won(v)}</b></div>`).join('')}</div>
+      ${p.needSourceCheck ? `<div class="alert" style="margin:0 0 8px"><span class="chip warn">원본대조 필요</span><b>계약내역 전체</b> · ${esc(p.note)} <span class="sub">이 협력사의 계약수량·단가·금액은 원본 PDF와 대조해 주세요.</span></div>` : ''}
+      ${table([['품목'], ['단위'], ['계약단가', 'n'], ['기성단가', 'n'], ['계약수량', 'n'], ['전회', 'n'], ['금회', 'n'], ['누계', 'n'], ['계약 대비'], ['계약금액', 'n'], ['금회 청구', 'n'], ['누계금액', 'n'], ['표시']], rows, cls)}${own(data.unknown, p).map(u => `<div class="alert"><span class="chip warn">? 미확인</span><b>${esc(u.item)}</b> · ${esc(u.reason)} <span class="sub">${esc(u.where)}</span></div>`).join('')}${p.unmatchedClaim ? `<div class="alert">계약에서 못 찾은 청구 <b class="orange">${won(p.unmatchedClaim)}원</b>은 품목 줄과 누계에 없습니다(총합의 금회 청구에는 포함).</div>` : ''}</details>`;
+  }).join('');
+}
+
+function issues() {
+  const cand = shown(data.candidates || []);
+  const groups = partners().filter(p => tone(p) !== 'good').map(p => {
+    const bad = own(data.issues, p), unk = own(data.unknown, p);
+    const rows = [...bad.map(i => [`<span class="chip">${esc(i.type)}</span>`, esc(`${i.name} ${i.spec}`), esc(i.reason), esc(i.where)]),
+      ...unk.map(u => ['<span class="chip warn">미확인</span>', esc(u.item), esc(u.reason), esc(u.where)]),
+      ...(p.needSourceCheck ? [['<span class="chip warn">원본대조 필요</span>', '계약내역 전체', esc(p.note), '-']] : [])];
+    return `<div class="group"><div class="head">${dot(p)}<b>${esc(p.partner)}</b><span>${badges(p)}</span></div>
+      ${table([['구분'], ['품목'], ['사유', 'w'], ['원본 위치', 'w']], rows, rows.map((_, i) => i < bad.length ? 'bad' : 'warn'))}</div>`;
+  }).join('');
+  return `<h2>확인할 건<small>협력사별</small></h2>${groups || '<div class="panel sub" style="padding:14px 16px">없음</div>'}
+    ${cand.length ? `<h2 class="orange">품목 매칭 후보 (계산에 미반영)</h2>${table([['협력사'], ['기성 표기'], ['후보 품목코드'], ['이유', 'w']], cand.map(c => [esc(c.partner), esc(`${c.name} ${c.spec}`), esc(c.code), esc(c.why)]), cand.map(() => 'warn'))}` : ''}
+    <div class="sign"><div class="panel">검토자 (공무담당)</div><div class="panel">승인자 (현장소장)</div></div>`;
+}
+
+function render() {
+  if (!data) { $('app').innerHTML = '<div class="panel" style="padding:16px">result.js가 없습니다. 대조를 먼저 실행하거나 "다른 달 결과 열기"를 눌러 주세요.</div>'; return; }
+  const item = (key, value, label, n, mark = '', sub = '') => `<button data-key="${key}" data-value="${esc(value)}" class="${filter.key === key && filter.value === value ? 'on' : ''}"><span>${mark}${esc(label)}${sub}</span><span>${n}</span></button>`;
+  const kind = (value, label, color) => item('kind', value, label, data.partners.filter(p => isKind(p, value)).length, `<i class="dot" style="background:var(--${color})"></i>`);
+  const line = p => {
+    const bad = own(data.issues, p).length, unk = own(data.unknown, p).length + (p.needSourceCheck ? 1 : 0);
+    return item('partner', p.partner, p.partner, [bad ? `<b class="red">${bad}</b>` : '', unk ? `<b class="orange">${unk}</b>` : ''].filter(Boolean).join(' · ') || '✓', dot(p), `<em>총 계약 ${won(p.contract)}</em><em>금회 청구 ${won(claim(p))}</em>`);
+  };
+  const list = found(), done = list.filter(p => tone(p) === 'good');
+  $('nav').innerHTML = Object.entries(TABS).map(([k, v]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${v}${k === 'issues' ? ' ' + countBad(data.issues) + countWarn(data.unknown) + countSource(data.partners) : ''}</button>`).join('');
+  $('side').innerHTML = `<h3>${esc(data.month)} 대조 (단위: 원)</h3>
+    ${item('', '', '전체 협력사', data.partners.length)}
+    ${kind('bad', '초과·불일치', 'bad')}${kind('warn', '미확인', 'warn')}${kind('good', '완료', 'good')}
+    <hr>${list.filter(p => tone(p) !== 'good').map(line).join('')}
+    <details ${query || filter.key ? 'open' : ''}><summary>완료 ${done.length}곳</summary>${done.map(line).join('')}</details>
+    <div class="sub" style="padding:8px 12px;font-size:12px">초안입니다. 원본 대조와 현장소장 승인 전에는 확정이 아닙니다.</div>`;
+  const views = { home, items, issues };
+  $('app').innerHTML = Object.keys(views).map(k => `<section class="view ${k === tab ? 'on' : ''}">${views[k]()}</section>`).join('');
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button, tr[data-go]');
+  if (!b) return;
+  if (b.dataset.tab) tab = b.dataset.tab;
+  else if ('key' in b.dataset) filter = { key: b.dataset.key, value: b.dataset.value };
+  else if (b.dataset.go) { filter = { key: 'partner', value: b.dataset.go }; tab = 'items'; }
+  else return;
+  render();
+});
+$('q').oninput = e => { query = e.target.value.trim().toLowerCase(); filter = { key: '', value: '' }; render(); };
+// 인쇄할 때는 접힌 곳도 펼친다
+addEventListener('beforeprint', () => document.querySelectorAll('#app details').forEach(d => { d.open = true; }));
+$('file').onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const next = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+    if (!Array.isArray(next.partners) || !Array.isArray(next.items)) throw new Error();
+    data = next; filter = { key: '', value: '' }; query = ''; $('q').value = ''; render();
+  } catch { alert('대조 결과 파일(result.js)이 아닙니다.'); }
+  e.target.value = '';
+};
+$('csv').onclick = () => {
+  if (!data) return;
+  const keys = ['partner','code','name','spec','unit','price','contractQty','prevQty','curQty','cumQty','contractAmount','cumAmount','claimed','flags','where'];
+  const head = ['협력사','품목코드','품명','규격','단위','계약단가','계약수량','전회누계','금회','누계','계약금액','누계금액','청구금액','표시','원본위치'];
+  // 수식으로 해석되는 문자로 시작하는 문자열은 앞에 '를 붙인다
+  const cell = v => { let s = Array.isArray(v) ? v.join(' ') : String(v ?? ''); if (typeof v === 'string' && /^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  const text = [head, ...shown(data.items).map(i => keys.map(k => i[k]))].map(r => r.map(cell).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\uFEFF' + text], { type: 'text/csv' }));
+  a.download = `기성검토_품목_${data.month}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+render();
+</script>
+</body>
+</html>
